@@ -59,7 +59,7 @@ Resend
 NewsAPI, with a custom curation engine and a short lived in memory cache to stay within rate limits
 
 **Scheduling and hosting**
-GitHub Actions for the hourly delivery check, deployed on Vercel
+Upstash QStash for the hourly delivery check, deployed on Vercel
 
 ## Run it locally
 
@@ -92,4 +92,4 @@ npm test
 
 ## Deploying
 
-Connect the repository to Vercel, add the same environment variables from `.env.example`, and deploy. For scheduled delivery, add `VERCEL_URL` and `CRON_SECRET` as GitHub Actions secrets so the hourly workflow can reach your app.
+Connect the repository to Vercel, add the same environment variables from `.env.example`, and deploy. For scheduled delivery, create the hourly QStash schedule once with `QSTASH_TOKEN=... CRON_SECRET=... ./scripts/setup-qstash-schedule.sh` (`CRON_SECRET` must match the value in Vercel).
