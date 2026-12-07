@@ -172,5 +172,17 @@ describe('newsletter copy', () => {
     expect(text).toContain('Drop Crypto & Blockchain from your topics?');
     expect(renderTwo('Sam').html).not.toContain('from your topics?');
   });
+
+  it('marks milestones with a banner, in both versions', () => {
+    const at = (milestone: any, readSoFar?: { stories: number; topTopic: string | null }) =>
+      renderNewsletterEmail(twoStories, { baseUrl: 'https://brief.example', recipient: { email: 'sam@example.com' }, milestone, readSoFar });
+    expect(at({ kind: 'first' }).html).toContain('Your very first brief');
+    const tenth = at({ kind: 'issue', number: 10 }, { stories: 23, topTopic: 'research' });
+    for (const body of [tenth.html, tenth.text]) expect(body.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ')).toContain('Issue #10! You’ve read 23 stories so far, mostly Research Breakthroughs.');
+    expect(at({ kind: 'issue', number: 50 }, { stories: 0, topTopic: null }).html).not.toContain('read 0');
+    expect(at({ kind: 'anniversary', years: 1 }).html).toContain('One year');
+    expect(at({ kind: 'anniversary', years: 2 }).html).toContain('2 years');
+    expect(renderTwo('Sam').html).not.toContain('🎯');
+  });
 });
 

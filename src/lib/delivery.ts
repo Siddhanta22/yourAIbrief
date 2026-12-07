@@ -4,6 +4,7 @@ import { SimpleEmailService } from '@/lib/simple-email';
 import { renderNewsletterEmail } from '@/lib/newsletterEmail';
 import { applyPreferenceChange, readerPrefs, storiesPerSection } from '@/lib/readerPrefs';
 import { STORY_CLICK } from '@/lib/storyClicks';
+import { milestone, type Milestone } from '@/lib/lifecycle';
 import { REPORT_WINDOW_DAYS, STORY_VOTE, lowQualityOutlets, sectionOrder, topicToDrop, type Signal } from '@/lib/feedback';
 
 export interface DeliverableUser {
@@ -13,6 +14,8 @@ export interface DeliverableUser {
   timezone?: string | null;
   preferences: unknown;
   userInterests: { category: string }[];
+  createdAt: Date;
+  emailVerified: Date | null;
 }
 
 export type DeliveryResult = 'sent' | 'empty' | 'failed';
@@ -20,6 +23,7 @@ export type DeliveryResult = 'sent' | 'empty' | 'failed';
 const curation = new ContentCurationService();
 
 const DROP_TOPIC_ASKED = 'drop_topic_asked';
+const ANNIVERSARY_SHOWN = 'anniversary_shown';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface StoredEvent {
@@ -62,6 +66,41 @@ async function readerTaste(userId: string, interests: string[], now: Date) {
   } catch (error) {
     console.error('[Delivery] could not read reader taste:', error);
     return { order: interests, askToDrop: null };
+  }
+}
+
+// A banner for milestone issues, plus what the reader has read so far for the
+// #10/#50/#100 ones. Like taste, a failure only means no banner.
+async function milestoneFor(user: DeliverableUser, issueNumber: number, now: Date) {
+  try {
+    const shown = await prisma.userAnalytics.findMany({
+      where: { userId: user.id, eventType: ANNIVERSARY_SHOWN },
+      select: { eventData: true },
+    });
+    const m = milestone({
+      issueNumber,
+      joinedAt: user.emailVerified ?? user.createdAt,
+      now,
+      anniversariesShown: shown.map((e) => Number((e.eventData as { years?: unknown } | null)?.years)),
+    });
+    if (m?.kind !== 'issue') return { milestone: m, readSoFar: undefined };
+    const clicks = await prisma.userAnalytics.findMany({
+      where: { userId: user.id, eventType: STORY_CLICK },
+      select: { eventData: true },
+    });
+    const urls = new Set<string>();
+    const topics = new Map<string, number>();
+    for (const c of clicks) {
+      const d = (c.eventData ?? {}) as StoredEvent;
+      if (typeof d.url !== 'string' || urls.has(d.url)) continue;
+      urls.add(d.url);
+      if (typeof d.topic === 'string' && d.topic !== 'misc') topics.set(d.topic, (topics.get(d.topic) ?? 0) + 1);
+    }
+    const topTopic = [...topics].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
+    return { milestone: m, readSoFar: { stories: urls.size, topTopic } };
+  } catch (error) {
+    console.error('[Delivery] could not work out milestone:', error);
+    return { milestone: null as Milestone | null, readSoFar: undefined };
   }
 }
 
@@ -120,9 +159,11 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
     },
   });
 
+  let marked: Awaited<ReturnType<typeof milestoneFor>> = { milestone: null, readSoFar: undefined };
   try {
     // Includes this issue, so the first one a subscriber gets is #1.
     const issueNumber = await prisma.newsletterSubscription.count({ where: { userId: user.id } });
+    marked = await milestoneFor(user, issueNumber, now);
     const email = renderNewsletterEmail(
       { id: issue.id, title, summary: curated.summary, sections: curated.sections },
       {
@@ -132,6 +173,8 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
         length: prefs.length,
         welcomeBack,
         askToDrop: taste.askToDrop,
+        milestone: marked.milestone,
+        readSoFar: marked.readSoFar,
         interests,
         date: now,
         timeZone: user.timezone ?? undefined,
@@ -160,6 +203,12 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
       data: { to: user.email, subject: title, status: 'SENT', metadata: { userId: user.id, newsletterId: issue.id } },
     })
     .catch((logError) => console.error('[Delivery] could not log send:', logError));
+
+  if (marked.milestone?.kind === 'anniversary') {
+    await prisma.userAnalytics
+      .create({ data: { userId: user.id, eventType: ANNIVERSARY_SHOWN, eventData: { years: marked.milestone.years } } })
+      .catch((error) => console.error('[Delivery] could not record anniversary:', error));
+  }
 
   if (taste.askToDrop) {
     // Asked once; three more "Not my topic" taps before we ask again.

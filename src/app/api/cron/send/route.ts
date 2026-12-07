@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { isUserDue } from '@/lib/deliveryTime';
 import { deliverIssue } from '@/lib/delivery';
+import { runLifecycle } from '@/lib/lifecycleSend';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -70,6 +71,12 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  console.log('[Cron] run complete', counts);
-  return NextResponse.json({ ok: true, ...counts });
+  // Welcome-week tips and check-ins with quiet readers. Never blocks the briefs above.
+  const lifecycle = await runLifecycle(now).catch((error) => {
+    console.error('[Cron] lifecycle failed:', error);
+    return null;
+  });
+
+  console.log('[Cron] run complete', counts, lifecycle);
+  return NextResponse.json({ ok: true, ...counts, lifecycle });
 }

@@ -3,6 +3,7 @@ import GoogleProvider from 'next-auth/providers/google';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import { SessionStrategy } from 'next-auth';
 import { prisma } from './prisma';
+import { sendYoureIn } from './lifecycleSend';
 
 export const authOptions = {
   adapter: PrismaAdapter(prisma),
@@ -60,6 +61,7 @@ export const authOptions = {
             where: { email },
             data: { emailVerified: new Date() },
           });
+          await sendYoureIn(user.id);
         }
 
         return {
@@ -103,7 +105,8 @@ export const authOptions = {
     // subscription the same way clicking the emailed link does.
     async signIn({ user, account, profile }: { user: { id?: string }; account: { provider?: string } | null; profile?: any }) {
       if (account?.provider === 'google' && profile?.email_verified && user.id) {
-        await prisma.user.updateMany({ where: { id: user.id, emailVerified: null }, data: { emailVerified: new Date() } });
+        const confirmed = await prisma.user.updateMany({ where: { id: user.id, emailVerified: null }, data: { emailVerified: new Date() } });
+        if (confirmed.count > 0) await sendYoureIn(user.id);
       }
     },
   },

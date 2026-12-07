@@ -57,7 +57,7 @@ export function verifyClick(newsletterId: string, articleUrl: string, sig: strin
 // A reader's own settings page, no sign-in needed. `offer` highlights one change
 // for the reader to confirm (security scanners open every link in an email, so a
 // link alone never changes anything).
-export type PreferencesOffer = 'quick' | 'deep' | 'pause' | 'drop';
+export type PreferencesOffer = 'quick' | 'deep' | 'pause' | 'drop' | 'add' | 'stay' | 'weekly';
 
 export function buildPreferencesUrl(baseUrl: string, email: string, offer?: PreferencesOffer, topic?: string): string {
   const url = new URL('/preferences', baseUrl);

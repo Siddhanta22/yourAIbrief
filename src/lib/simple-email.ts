@@ -58,6 +58,11 @@ export class SimpleEmailService {
     this.resend = this.apiKey ? new Resend(this.apiKey) : null;
   }
 
+  // The address briefs come from, for asking readers to add it to their contacts.
+  get newsletterAddress(): string {
+    return this.fromEmail;
+  }
+
   private from(kind: 'newsletter' | 'account'): string {
     return `${this.fromName} <${kind === 'newsletter' ? this.fromEmail : this.accountFromEmail}>`;
   }

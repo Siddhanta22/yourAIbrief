@@ -1,3 +1,4 @@
+import type { Milestone } from './lifecycle';
 import type { NewsletterArticle, NewsletterSection } from '@/types';
 import { isKnownTimezone } from './subscribeInput';
 import { buildClickUrl, buildOneClickUnsubscribeUrl, buildPreferencesUrl, buildUnsubscribeUrl, buildVoteUrl } from './signedLinks';
@@ -57,8 +58,8 @@ const PERIOD: Record<string, { noun: string; next: string }> = {
 };
 
 const WORDS_PER_MINUTE = 230;
-const REPLY_LINE = 'Hit reply. A real person reads every one.';
-const SIGNATURE = `The ${BRAND_NAME} team`;
+export const REPLY_LINE = 'Hit reply. A real person reads every one.';
+export const SIGNATURE = `The ${BRAND_NAME} team`;
 
 function hourIn(date: Date, timeZone: string): number {
   return Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(date));
@@ -100,6 +101,8 @@ export function renderNewsletterEmail(
     length?: Length;
     welcomeBack?: boolean; // first issue after a pause ended
     askToDrop?: string | null; // a topic the reader keeps marking "Not my topic"
+    milestone?: Milestone | null;
+    readSoFar?: { stories: number; topTopic: string | null }; // for the #10/#50/#100 banners
   }
 ): RenderedEmail {
   const { baseUrl, recipient } = opts;
@@ -164,6 +167,30 @@ export function renderNewsletterEmail(
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;">
       <tr><td style="padding:12px 16px;background:${C.tint};border-radius:10px;font-family:${FONT};font-size:14px;line-height:1.6;color:${C.body};">
         👋 <strong style="color:${C.ink};">Welcome back!</strong> Your brief is on again. Need another break? <a href="${escapeHtml(pauseUrl)}" style="color:${C.brand};font-weight:700;">Pause again</a>
+      </td></tr>
+    </table>`
+    : '';
+
+  const milestoneLine = (() => {
+    const m = opts.milestone;
+    if (!m) return null;
+    if (m.kind === 'first') return { emoji: '🎉', bold: 'Your very first brief!', rest: 'Tap 👍 or 👎 on any story and your brief learns what you like.' };
+    if (m.kind === 'anniversary') {
+      return { emoji: '🎂', bold: `${m.years === 1 ? 'One year' : `${m.years} years`} of ${BRAND_NAME} together!`, rest: 'Thanks for reading with us.' };
+    }
+    const read = opts.readSoFar;
+    const topic = read?.topTopic ? TOPIC_LABELS[read.topTopic] ?? read.topTopic : null;
+    const rest =
+      read && read.stories > 0
+        ? `You’ve read ${read.stories} ${read.stories === 1 ? 'story' : 'stories'} so far${topic ? `, mostly ${topic}` : ''}.`
+        : 'Thanks for reading along.';
+    return { emoji: '🎯', bold: `Issue #${m.number}!`, rest };
+  })();
+  const milestoneHtml = milestoneLine
+    ? `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;">
+      <tr><td style="padding:12px 16px;background:${C.tint};border-radius:10px;font-family:${FONT};font-size:14px;line-height:1.6;color:${C.body};">
+        ${milestoneLine.emoji} <strong style="color:${C.ink};">${escapeHtml(milestoneLine.bold)}</strong> ${escapeHtml(milestoneLine.rest)}
       </td></tr>
     </table>`
     : '';
@@ -254,7 +281,7 @@ export function renderNewsletterEmail(
     title: subject,
     preheader,
     header,
-    content: welcomeBack + dropAsk + intro + leadHtml + sectionsHtml + outro,
+    content: milestoneHtml + welcomeBack + dropAsk + intro + leadHtml + sectionsHtml + outro,
     footer,
   });
 
@@ -269,6 +296,7 @@ export function renderNewsletterEmail(
     '',
     hello,
     ...(opts.welcomeBack ? [`Welcome back! Your brief is on again. Need another break? ${pauseUrl}`] : []),
+    ...(milestoneLine ? [`${milestoneLine.bold} ${milestoneLine.rest}`] : []),
     ...(dropLabel ? [`Drop ${dropLabel} from your topics? ${dropUrl}`] : []),
     `${count} ${storyWord} worth knowing ${period.noun}.`,
     '',

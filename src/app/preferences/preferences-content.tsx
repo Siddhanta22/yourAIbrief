@@ -181,6 +181,40 @@ export default function PreferencesContent() {
         ],
       };
     }
+    if (offer === 'add' && TOPICS.some((t) => t.id === offerTopic) && !reader.topics.includes(offerTopic)) {
+      const label = TOPICS.find((t) => t.id === offerTopic)!.label;
+      return {
+        title: `Add ${label}?`,
+        body: 'You’ve been reading these stories anyway. Your brief will include a section for them.',
+        actions: [
+          { label: `Yes, add ${label}`, run: () => save({ topics: [...reader.topics, offerTopic] }, `Done. ${label} is in your brief.`) },
+        ],
+      };
+    }
+    if (offer === 'stay') {
+      return {
+        title: 'Keep your brief coming?',
+        body: 'Tap below and we’ll keep sending it as usual.',
+        actions: [
+          {
+            label: 'Yes, keep it coming',
+            run: () => save({ change: paused ? { resume: true } : {} }, 'Great, glad you’re staying! Your brief keeps coming.'),
+          },
+        ],
+      };
+    }
+    if (offer === 'weekly' && reader.frequency !== 'weekly') {
+      return {
+        title: 'Switch to once a week?',
+        body: `One brief every ${reader.dayOfWeek} with the week’s best stories.`,
+        actions: [
+          {
+            label: 'Yes, make it weekly',
+            run: () => save({ change: { frequency: 'weekly', ...(paused ? { resume: true } : {}) } }, `Done. You’ll get one brief every ${reader.dayOfWeek}.`),
+          },
+        ],
+      };
+    }
     if (offer === 'pause' && !paused) {
       return {
         title: 'Take a break?',
@@ -231,7 +265,11 @@ export default function PreferencesContent() {
           <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
             <div>
               <h2 className={heading}>⏸️ Paused</h2>
-              <p className={muted}>No briefs until {untilText(paused)}. They start again on their own.</p>
+              <p className={muted}>
+                {new Date(paused).getTime() - Date.now() > 365 * 24 * 60 * 60 * 1000
+                  ? 'We paused your brief because it went unread for a while. It stays off until you turn it back on.'
+                  : `No briefs until ${untilText(paused)}. They start again on their own.`}
+              </p>
             </div>
             <button className={primary} disabled={busy} onClick={() => save({ change: { resume: true } }, 'Welcome back! Your brief is on again.')}>
               Resume now
