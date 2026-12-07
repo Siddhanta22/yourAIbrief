@@ -4,7 +4,7 @@
 
 <img width="1512" height="825" alt="YourAIbrief homepage" src="https://github.com/user-attachments/assets/6ef43728-d4b3-431f-87d7-84db99701312" /><img width="1512" height="826" alt="YourAIbrief topic selection" src="https://github.com/user-attachments/assets/be72b4c4-38a3-4ac2-906c-be1e0377ff5f" /><img width="1512" height="766" alt="YourAIbrief dashboard" src="https://github.com/user-attachments/assets/6d600797-73e5-43cb-abbd-6df2cd48bcee" />
 
-**Live now:** [https://your-a-ibrief.vercel.app](https://your-a-ibrief.vercel.app)
+**Live now:** [https://www.youraibrief.com](https://www.youraibrief.com)
 
 ## What is YourAIbrief?
 
