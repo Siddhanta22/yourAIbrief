@@ -79,7 +79,7 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
       const checkData = await checkResponse.json();
       console.log('Email check response:', checkData);
 
-      if (checkData.exists) {
+      if (checkData.exists && checkData.isActive) {
         // User exists - send a one-time sign-in link instead of creating a
         // session directly (typing an email alone is not proof of ownership)
         console.log('User exists, sending sign-in link');
@@ -127,7 +127,6 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
   const handleFinalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedInterests.length === 0) return;
-    if (isNewUser && (!name || name.trim() === '')) return;
 
     const deliveryPreferences = {
       frequency,
@@ -141,7 +140,7 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
 
   return (
     <div className="w-full max-w-md">
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" initial={false}>
       {showCheckEmail ? (
         <motion.div
           key="check-email"
@@ -211,7 +210,7 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
               What interests you most?
             </h3>
             <p className="text-sm text-neutral-600 dark:text-neutral-400">
-              Select 3-5 topics for personalized content
+              Pick at least one topic. We build a section for each.
             </p>
           </div>
 
@@ -219,7 +218,7 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
           {isNewUser && (
             <div>
               <label className="block mb-1 font-medium text-neutral-900 dark:text-neutral-100">
-                Your Name
+                Your name <span className="font-normal text-neutral-500">(optional)</span>
               </label>
               <input
                 type="text"
@@ -227,7 +226,6 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Enter your name"
                 className="input-field"
-                required
               />
             </div>
           )}
@@ -352,7 +350,7 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
             <button
               type="submit"
               className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={isSubmitting || (isNewUser && (!name || name.trim() === ''))}
+              disabled={isSubmitting}
             >
               {isSubmitting ? (
                 <span className="flex items-center justify-center">

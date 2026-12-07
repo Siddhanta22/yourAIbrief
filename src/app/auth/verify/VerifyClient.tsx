@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 
 export default function VerifyClient() {
   const router = useRouter();
@@ -45,9 +46,9 @@ export default function VerifyClient() {
             <p className="text-neutral-600 dark:text-neutral-400 mb-6">
               This sign-in link is no longer valid - it may have already been used or expired. Please request a new one.
             </p>
-            <a href="/" className="text-primary-600 hover:underline">
+            <Link href="/" className="text-primary-600 hover:underline">
               ← Back to Home
-            </a>
+            </Link>
           </>
         )}
       </div>

@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
 import { z } from 'zod';
+import { TOPIC_IDS } from '@/lib/topics';
+import { isKnownTimezone } from '@/lib/subscribeInput';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -19,10 +21,15 @@ export async function OPTIONS(request: NextRequest) {
 }
 
 const updateSchema = z.object({
-  name: z.string().optional(),
-  frequency: z.enum(['daily','weekly','monthly']).optional(),
-  preferredSendTime: z.string().min(1).optional(),
-  topics: z.array(z.string()).optional(),
+  name: z.string().trim().max(100).optional(),
+  frequency: z.enum(['daily', 'weekly', 'monthly']).optional(),
+  preferredSendTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM (24-hour)').optional(),
+  topics: z
+    .array(z.string())
+    .max(20)
+    .transform((ids) => [...new Set(ids)].filter((id) => (TOPIC_IDS as readonly string[]).includes(id)))
+    .optional(),
+  timezone: z.string().max(64).refine(isKnownTimezone, 'Unknown timezone').optional(),
 });
 
 export async function GET(req: NextRequest) {
@@ -77,6 +84,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       name: user.name,
+      isActive: user.isActive,
+      emailConfirmed: !!user.emailVerified,
+      timezone: user.timezone ?? 'UTC',
       preferredSendTime: user.preferredSendTime ?? null,
       preferences: user.preferences ?? {},
       topics: user.userInterests.map(ui => ui.category),
@@ -145,7 +155,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const { name, frequency, preferredSendTime, topics } = updateSchema.parse(body);
+    const { name, frequency, preferredSendTime, topics, timezone } = updateSchema.parse(body);
     const email = session.user.email;
 
     const existing = await prisma.user.findUnique({ where: { email } });
@@ -175,6 +185,7 @@ export async function POST(req: NextRequest) {
             name: name !== undefined ? name : existing.name,
             preferredSendTime: preferredSendTime ?? existing.preferredSendTime ?? null,
             preferences: newPrefs,
+            ...(timezone ? { timezone } : {}),
           },
         });
         await tx.userInterest.deleteMany({ where: { userId: u.id } });
@@ -193,6 +204,7 @@ export async function POST(req: NextRequest) {
           name: name !== undefined ? name : existing.name,
           preferredSendTime: preferredSendTime ?? existing.preferredSendTime ?? null,
           preferences: newPrefs,
+          ...(timezone ? { timezone } : {}),
         },
       });
     }

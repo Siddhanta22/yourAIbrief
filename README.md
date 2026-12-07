@@ -35,8 +35,8 @@ Responsive on every screen, with a light and dark theme and smooth animations th
 
 ## How it works
 
-1. You subscribe and choose your topics and delivery time.
-2. A scheduled job checks every hour to see whose delivery time has arrived.
+1. You subscribe, choose your topics and delivery time, and confirm your email.
+2. A scheduled job checks every hour to see whose delivery time has arrived in their own timezone.
 3. For each of those readers, the app gathers fresh articles, filters out the noise, and builds a personalized brief.
 4. The brief is saved to your archive and emailed to you.
 5. Opens and clicks are tracked per issue, so the dashboard shows real engagement.
@@ -81,6 +81,14 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) and you are in.
+
+Checks (the same ones CI runs on every pull request):
+
+```bash
+npm run type-check
+npm run lint
+npm test
+```
 
 ## Deploying
 

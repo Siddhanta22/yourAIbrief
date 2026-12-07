@@ -1,9 +1,6 @@
 import { PrismaAdapter } from '@next-auth/prisma-adapter';
 import GoogleProvider from 'next-auth/providers/google';
 import CredentialsProvider from 'next-auth/providers/credentials';
-// import GitHubProvider from 'next-auth/providers/github';
-// import AppleProvider from 'next-auth/providers/apple';
-import { AdapterUser } from 'next-auth/adapters';
 import { SessionStrategy } from 'next-auth';
 import { prisma } from './prisma';
 
@@ -72,14 +69,6 @@ export const authOptions = {
         };
       },
     }),
-    // GitHubProvider({
-    //   clientId: process.env.GITHUB_CLIENT_ID!,
-    //   clientSecret: process.env.GITHUB_CLIENT_SECRET!,
-    // }),
-    // AppleProvider({
-    //   clientId: process.env.APPLE_CLIENT_ID!,
-    //   clientSecret: process.env.APPLE_CLIENT_SECRET!,
-    // }),
   ],
   // NextAuth v4's CredentialsProvider cannot create database sessions - it only
   // supports JWT sessions. Since this app mixes Google OAuth with a Credentials
@@ -91,40 +80,31 @@ export const authOptions = {
     signIn: '/auth/signin',
   },
   callbacks: {
-    async session({ session, user, token }: { session: any; user?: AdapterUser; token?: any }) {
-      if (session.user) {
-        session.user.id = user?.id || token?.sub;
-        // Fetch hasOnboarded from DB if available
-        if (user) {
-          session.user.hasOnboarded = (user as any).hasOnboarded;
-          (session.user as any).role = (user as any).role;
-        } else if (token) {
-          // fallback: fetch from DB if needed
-          const dbUser = await prisma.user.findUnique({ where: { id: token.sub } });
-          session.user.hasOnboarded = (dbUser as any)?.hasOnboarded ?? false;
-          (session.user as any).role = dbUser?.role;
-        }
+    async session({ session, token }: { session: any; token?: any }) {
+      if (session.user && token?.sub) {
+        session.user.id = token.sub;
+        const dbUser = await prisma.user.findUnique({ where: { id: token.sub }, select: { role: true } });
+        session.user.role = dbUser?.role;
       }
       return session;
     },
-    async redirect({ url, baseUrl, user }: { url: string; baseUrl: string; user?: AdapterUser }) {
-      // If a callbackUrl is provided and is a relative path, use it
-      if (url && url.startsWith('/')) {
-        return `${baseUrl}${url}`;
-      }
-      // If a callbackUrl is a full URL and matches baseUrl, use it
-      if (url && url.startsWith(baseUrl)) {
-        return url;
-      }
-      // Only runs after sign in
-      if (user && typeof user === 'object' && 'id' in user) {
-        const dbUser = await prisma.user.findUnique({ where: { id: user.id } });
-        if ((dbUser as any)?.hasOnboarded === false) {
-          return `${baseUrl}/onboarding`;
-        }
-        return `${baseUrl}/dashboard`;
+    async redirect({ url, baseUrl }: { url: string; baseUrl: string }) {
+      if (url.startsWith('/')) return `${baseUrl}${url}`;
+      try {
+        if (new URL(url).origin === new URL(baseUrl).origin) return url;
+      } catch {
+        // not a valid absolute URL
       }
       return baseUrl;
+    },
+  },
+  events: {
+    // Google has already verified the address, so a Google sign-in confirms the
+    // subscription the same way clicking the emailed link does.
+    async signIn({ user, account, profile }: { user: { id?: string }; account: { provider?: string } | null; profile?: any }) {
+      if (account?.provider === 'google' && profile?.email_verified && user.id) {
+        await prisma.user.updateMany({ where: { id: user.id, emailVerified: null }, data: { emailVerified: new Date() } });
+      }
     },
   },
 }; 
