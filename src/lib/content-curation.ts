@@ -2,27 +2,58 @@ import { NewsletterArticle, NewsletterSection } from '@/types';
 import { categorizeArticle, isAboutAI } from './categorize';
 import { parseFeed, toPlainText, truncate, SUMMARY_MAX, type FeedItem } from './feeds';
 import { TOPICS } from './topics';
-import { clusterStories } from './storyClusters';
-import { sameAsMap } from './storyNoteStore';
 
 export interface FeedSource {
   name: string;
   url: string;
+  kind?: 'rss' | 'hf-papers'; // RSS or Atom unless said otherwise
+  aiFilter?: boolean; // the source covers more than AI: keep only stories about it
+  skip?: RegExp[]; // the source's own filler, ads and paywalled posts, matched against the title
 }
 
-// AI sections of outlets and lab blogs. Their editors already chose AI
-// stories, so these items skip the AI-relevance filter.
+// Chosen for quality after reading each one's recent posts (December 2026).
+// AI sections and AI-only writers need no filter; wider outlets get aiFilter.
 export const FEEDS: FeedSource[] = [
+  // News outlets' AI sections
   { name: 'TechCrunch', url: 'https://techcrunch.com/category/artificial-intelligence/feed/' },
   { name: 'The Verge', url: 'https://www.theverge.com/rss/ai-artificial-intelligence/index.xml' },
   { name: 'Ars Technica', url: 'https://arstechnica.com/ai/feed/' },
   { name: 'MIT Technology Review', url: 'https://www.technologyreview.com/topic/artificial-intelligence/feed' },
   { name: 'Wired', url: 'https://www.wired.com/feed/tag/ai/latest/rss' },
+  { name: 'The Decoder', url: 'https://the-decoder.com/feed/' },
+  { name: 'The Register', url: 'https://www.theregister.com/software/ai_ml/headlines.atom' },
+  { name: 'IEEE Spectrum', url: 'https://spectrum.ieee.org/feeds/topic/artificial-intelligence.rss', skip: [/^Video Friday/i] },
+  { name: 'IEEE Spectrum Robotics', url: 'https://spectrum.ieee.org/feeds/topic/robotics.rss', skip: [/^Video Friday/i] },
+  { name: 'The Conversation', url: 'https://theconversation.com/global/topics/artificial-intelligence-ai-90/articles.atom' },
+  { name: 'STAT', url: 'https://www.statnews.com/tag/artificial-intelligence/feed/', skip: [/^STAT\+/i] },
+  { name: 'MIT News', url: 'https://news.mit.edu/topic/mitartificial-intelligence2-rss.xml' },
+  // Wider outlets: only their AI stories
+  { name: 'Rest of World', url: 'https://restofworld.org/feed/latest', aiFilter: true },
+  { name: 'South China Morning Post', url: 'https://www.scmp.com/rss/36/feed', aiFilter: true },
+  { name: '404 Media', url: 'https://www.404media.co/rss/', aiFilter: true, skip: [/^Podcast:/i, /^Behind the Blog/i] },
+  { name: 'The Record', url: 'https://therecord.media/feed', aiFilter: true },
+  { name: 'Pew Research Center', url: 'https://www.pewresearch.org/internet/feed/', aiFilter: true, skip: [/^(Methodology|Acknowledgments)$/i] },
+  { name: 'Quanta Magazine', url: 'https://www.quantamagazine.org/computer-science/feed/', aiFilter: true },
+  // Writers and researchers
+  { name: 'Understanding AI', url: 'https://www.understandingai.org/feed' },
+  { name: 'One Useful Thing', url: 'https://www.oneusefulthing.org/feed' },
+  { name: 'AI as Normal Technology', url: 'https://www.normaltech.ai/feed' },
+  { name: 'Import AI', url: 'https://importai.substack.com/feed' },
+  { name: 'Interconnects', url: 'https://www.interconnects.ai/feed' },
+  { name: 'Latent Space', url: 'https://www.latent.space/feed' },
+  // Release notes and sponsor updates are not news.
+  { name: 'Simon Willison', url: 'https://simonwillison.net/atom/everything/', aiFilter: true, skip: [/^[\w-]+ \d+(\.\d+)+\w*$/, /sponsors-only/i] },
+  // Labs
   { name: 'OpenAI', url: 'https://openai.com/news/rss.xml' },
   { name: 'Google DeepMind', url: 'https://deepmind.google/blog/rss.xml' },
   { name: 'Google AI', url: 'https://blog.google/technology/ai/rss/' },
+  { name: 'Google Research', url: 'https://research.google/blog/rss/', aiFilter: true },
   { name: 'Hugging Face', url: 'https://huggingface.co/blog/feed.xml' },
+  { name: 'Hugging Face Papers', url: 'https://huggingface.co/api/daily_papers?limit=100', kind: 'hf-papers' },
 ];
+
+// A paper needs this many upvotes on Hugging Face's daily list: the votes are the quality filter.
+const HF_MIN_UPVOTES = 20;
 
 // Hacker News stories need this many points to count: the votes are the quality filter.
 const HN_MIN_POINTS = 150;
@@ -62,7 +93,6 @@ function isPromo(c: { title: string; summary: string }): boolean {
 
 const TOPIC_LABELS: Record<string, string> = Object.fromEntries(TOPICS.map((t) => [t.id, t.label]));
 
-type PoolArticle = NewsletterArticle & { categoryLabel: string };
 type Candidate = FeedItem & { source: string };
 
 // The first maxBytes of a text response. Binary responses (PDFs, videos) are
@@ -115,12 +145,38 @@ function dedupeKey(url: string): string {
 }
 
 async function fromFeed(fetchFn: typeof fetch, feed: FeedSource, now: Date): Promise<Candidate[]> {
+  if (feed.kind === 'hf-papers') return fromHuggingFacePapers(fetchFn, feed, now);
   const items = await parseFeed(await getText(fetchFn, feed.url, MAX_FEED_BYTES));
   return items
     .filter((i) => now.getTime() - i.publishedAt.getTime() < MAX_AGE_MS)
+    .filter((i) => !feed.skip?.some((rx) => rx.test(i.title)))
     .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
     .slice(0, MAX_PER_FEED)
     .map((i) => ({ ...i, source: feed.name }));
+}
+
+// Hugging Face's daily list of papers, as JSON. Each links to its page there.
+async function fromHuggingFacePapers(fetchFn: typeof fetch, feed: FeedSource, now: Date): Promise<Candidate[]> {
+  type Entry = { paper?: { id?: unknown; title?: unknown; summary?: unknown; upvotes?: unknown; publishedAt?: unknown }; publishedAt?: unknown; thumbnail?: unknown };
+  const entries = JSON.parse(await getText(fetchFn, feed.url, MAX_FEED_BYTES)) as unknown;
+  if (!Array.isArray(entries)) throw new Error('not a list of papers');
+  const stories: Candidate[] = [];
+  for (const e of entries as Entry[]) {
+    const p = e.paper;
+    if (!p || typeof p.id !== 'string' || typeof p.title !== 'string' || !/^[\w.-]+$/.test(p.id)) continue;
+    if (typeof p.upvotes !== 'number' || p.upvotes < HF_MIN_UPVOTES) continue;
+    const publishedAt = new Date(String(e.publishedAt ?? p.publishedAt ?? ''));
+    if (Number.isNaN(publishedAt.getTime()) || now.getTime() - publishedAt.getTime() >= MAX_AGE_MS) continue;
+    stories.push({
+      title: toPlainText(p.title),
+      url: `https://huggingface.co/papers/${p.id}`,
+      summary: truncate(toPlainText(typeof p.summary === 'string' ? p.summary : ''), SUMMARY_MAX),
+      publishedAt,
+      image: typeof e.thumbnail === 'string' && e.thumbnail.startsWith('https://') ? e.thumbnail : undefined,
+      source: feed.name,
+    });
+  }
+  return stories.sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime()).slice(0, MAX_PER_FEED);
 }
 
 // Stories are named after the outlet when it is one of the feeds, else its host.
@@ -154,13 +210,15 @@ function metaContent(html: string, keys: string[]): string | undefined {
 }
 
 // Fill a missing image or summary from the article page's Open Graph tags.
-async function withPageMeta(fetchFn: typeof fetch, c: Candidate, deadline: AbortSignal): Promise<Candidate> {
+// A page the time budget cut off is marked, so the story waits for the next run.
+async function withPageMeta<C extends Candidate>(fetchFn: typeof fetch, c: C, deadline: AbortSignal): Promise<C & { cutOff?: boolean }> {
   if (c.image && c.summary) return c;
+  if (deadline.aborted) return { ...c, cutOff: true };
   let html: string;
   try {
     html = await getText(fetchFn, c.url, MAX_PAGE_BYTES, deadline);
   } catch {
-    return c;
+    return deadline.aborted ? { ...c, cutOff: true } : c;
   }
   let image = c.image;
   if (!image) {
@@ -188,76 +246,77 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
   return results;
 }
 
-function toPoolArticle(c: Candidate): PoolArticle {
-  const category = categorizeArticle({ title: c.title, description: c.summary });
-  return {
-    id: c.url,
-    title: c.title,
-    summary: c.summary,
-    url: c.url,
-    source: c.source,
-    publishedAt: c.publishedAt,
-    tags: [],
-    relevance: 1,
-    category,
-    categoryLabel: TOPIC_LABELS[category],
-    image: c.image,
-  };
+// A story as the library stores it. key is the URL normalised (see dedupeKey),
+// so the same article linked two ways is stored once.
+export interface NewStory {
+  key: string;
+  url: string;
+  title: string;
+  summary: string;
+  source: string;
+  publishedAt: Date;
+  image?: string;
+  category: string;
 }
 
-// Every story from the last week across the feeds and Hacker News, deduplicated,
-// with an image, newest first. A source that fails is skipped, not fatal.
-export async function buildArticlePool({
+export interface SourceOutcome {
+  source: string;
+  ok: boolean;
+  error?: string;
+}
+
+// The new stories from the last week across every source, newest first, and
+// how each source fared. Stories the library already has (known keys) are
+// skipped before any page is fetched. A source that fails is skipped, not fatal.
+export async function collectStories({
   fetch: fetchFn = fetch,
   now = new Date(),
   feeds = FEEDS,
-}: { fetch?: typeof fetch; now?: Date; feeds?: FeedSource[] } = {}): Promise<PoolArticle[]> {
+  known = new Set<string>(),
+}: { fetch?: typeof fetch; now?: Date; feeds?: FeedSource[]; known?: ReadonlySet<string> } = {}): Promise<{ stories: NewStory[]; outcomes: SourceOutcome[] }> {
   const sources = [
-    ...feeds.map((f) => ({ name: f.name, load: () => fromFeed(fetchFn, f, now) })),
-    { name: 'Hacker News', load: () => fromHackerNews(fetchFn, now, feeds) },
+    ...feeds.map((f) => ({ name: f.name, aiFilter: !!f.aiFilter, load: () => fromFeed(fetchFn, f, now) })),
+    { name: 'Hacker News', aiFilter: false, load: () => fromHackerNews(fetchFn, now, feeds) },
   ];
   const settled = await Promise.allSettled(sources.map((s) => s.load()));
 
-  const seen = new Set<string>();
-  const candidates: Candidate[] = [];
-  settled.forEach((result, i) => {
+  const seen = new Set<string>(known);
+  const candidates: (Candidate & { aiFilter: boolean })[] = [];
+  const outcomes: SourceOutcome[] = settled.map((result, i) => {
     if (result.status === 'rejected') {
-      console.error(`[Feeds] ${sources[i].name} failed:`, result.reason?.message ?? result.reason);
-      return;
+      const error = String(result.reason?.message ?? result.reason);
+      console.error(`[Feeds] ${sources[i].name} failed:`, error);
+      return { source: sources[i].name, ok: false, error };
     }
     for (const c of result.value) {
       const key = dedupeKey(c.url);
       if (seen.has(key)) continue;
       seen.add(key);
-      candidates.push(c);
+      candidates.push({ ...c, aiFilter: sources[i].aiFilter });
     }
+    return { source: sources[i].name, ok: true };
   });
 
+  // Rejected stories are never stored, so they come back every hour: turn down
+  // the ones the feed already shows are off-topic before spending page fetches.
+  const wanted = (c: Candidate & { aiFilter: boolean }) => !isPromo(c) && (!c.aiFilter || isAboutAI({ title: c.title, description: c.summary }));
   const deadline = AbortSignal.timeout(PAGE_PHASE_BUDGET_MS);
-  const filled = await mapLimit(candidates, PAGE_FETCH_CONCURRENCY, (c) => withPageMeta(fetchFn, c, deadline));
-  return filled
-    .filter((c) => c.image && !isPromo(c))
+  const worthFetching = candidates.filter((c) => !c.summary || wanted(c));
+  const filled = await mapLimit(worthFetching, PAGE_FETCH_CONCURRENCY, (c) => withPageMeta(fetchFn, c, deadline));
+  const stories = filled
+    .filter((c) => !c.cutOff && wanted(c))
     .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
-    .map(toPoolArticle);
-}
-
-// Fetched at most once per TTL per warm instance and shared by the homepage
-// preview and every send.
-const POOL_TTL_MS = 15 * 60 * 1000;
-let pool: { articles: PoolArticle[]; fetchedAt: number } | null = null;
-
-// The same news from several outlets is merged into one story (see storyClusters).
-export async function getArticlePool(): Promise<PoolArticle[]> {
-  if (pool && Date.now() - pool.fetchedAt < POOL_TTL_MS) return pool.articles;
-  const fresh = await buildArticlePool();
-  const sameAs = await sameAsMap(fresh.map((a) => a.url)).catch((error) => {
-    console.error('[Feeds] could not read same-news groups:', error);
-    return new Map<string, string>();
-  });
-  const articles = clusterStories(fresh, sameAs);
-  // Don't cache an empty result: a failed fetch should be retried on the next call.
-  if (articles.length > 0) pool = { articles, fetchedAt: Date.now() };
-  return articles;
+    .map((c) => ({
+      key: dedupeKey(c.url),
+      url: c.url,
+      title: c.title,
+      summary: c.summary,
+      source: c.source,
+      publishedAt: c.publishedAt,
+      image: c.image,
+      category: categorizeArticle({ title: c.title, description: c.summary }),
+    }));
+  return { stories, outcomes };
 }
 
 export interface CuratedContent {
@@ -273,20 +332,30 @@ export interface CuratedContent {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const DEFAULT_PER_SECTION = 5;
+export const DEFAULT_PER_SECTION = 5;
 
 export interface SectionOptions {
+  since: Date; // the reader's last brief (see issueWindow): only stories first seen after it
   perSection: number;
   extraStories: boolean; // add a closing section of the best stories outside the reader's topics
   demoted?: Set<string>; // outlets readers flagged as low quality: their stories go last
 }
 
-// A section per chosen topic (stories from the last 2 days), then, if wanted,
-// a section of the best remaining AI stories from the last week.
-export function pickSections(pool: NewsletterArticle[], userInterests: string[], now: Date, opts: SectionOptions): NewsletterSection[] {
+// A post first seen after the last brief but published this long before it is
+// a backdated one (still news); anything older is an old post just found.
+const BACKDATE_GRACE_MS = 2 * DAY_MS;
+
+export function inWindow(a: NewsletterArticle, since: Date): boolean {
+  const seen = new Date(a.firstSeenAt ?? a.publishedAt).getTime();
+  return seen > since.getTime() && new Date(a.publishedAt).getTime() >= since.getTime() - BACKDATE_GRACE_MS;
+}
+
+// A section per chosen topic, then, if wanted, a section of the best
+// remaining AI stories, all from the reader's window.
+export function pickSections(pool: NewsletterArticle[], userInterests: string[], opts: SectionOptions): NewsletterSection[] {
   const used = new Set<string>();
   const sections: NewsletterSection[] = [];
-  const age = (a: NewsletterArticle) => now.getTime() - new Date(a.publishedAt).getTime();
+  pool = pool.filter((a) => inWindow(a, opts.since));
   if (opts.demoted?.size) {
     const demoted = opts.demoted;
     pool = [...pool.filter((a) => !demoted.has(a.source)), ...pool.filter((a) => demoted.has(a.source))];
@@ -294,7 +363,7 @@ export function pickSections(pool: NewsletterArticle[], userInterests: string[],
 
   for (const topic of userInterests) {
     if (!TOPIC_LABELS[topic]) continue;
-    const picked = pool.filter((a) => a.category === topic && !used.has(a.url) && age(a) < 2 * DAY_MS).slice(0, opts.perSection);
+    const picked = pool.filter((a) => a.category === topic && !used.has(a.url)).slice(0, opts.perSection);
     if (picked.length === 0) continue;
     picked.forEach((a) => used.add(a.url));
     sections.push({
@@ -308,7 +377,7 @@ export function pickSections(pool: NewsletterArticle[], userInterests: string[],
   }
 
   if (opts.extraStories) {
-    const more = pool.filter((a) => !used.has(a.url) && age(a) < 7 * DAY_MS).slice(0, opts.perSection);
+    const more = pool.filter((a) => !used.has(a.url)).slice(0, opts.perSection);
     if (more.length > 0) {
       sections.push({
         id: 'whats-popping',
@@ -321,36 +390,6 @@ export function pickSections(pool: NewsletterArticle[], userInterests: string[],
     }
   }
   return sections;
-}
-
-export class ContentCurationService {
-  // Homepage preview: one page of the shared pool.
-  async fetchContent(page = 1, pageSize = 6): Promise<{ articles: NewsletterArticle[]; totalResults: number }> {
-    const articles = await getArticlePool();
-    const start = (page - 1) * pageSize;
-    return { articles: articles.slice(start, start + pageSize), totalResults: articles.length };
-  }
-
-  // One issue for one reader, shaped by their length and extra-stories settings.
-  async curateContent(
-    userInterests: string[] = [],
-    now = new Date(),
-    opts: SectionOptions = { perSection: DEFAULT_PER_SECTION, extraStories: true }
-  ): Promise<CuratedContent> {
-    const sections = pickSections(await getArticlePool(), userInterests, now, opts);
-    const articles = sections.flatMap((s) => s.articles);
-    return {
-      articles,
-      sections,
-      summary: `${articles.length} curated stories across ${sections.length} sections: ${sections.map((s) => s.title).join(', ')}.`,
-      metadata: {
-        totalArticles: articles.length,
-        sources: [...new Set(articles.map((a) => a.source))],
-        categories: sections.map((s) => s.category),
-        publishedAt: now,
-      },
-    };
-  }
 }
 
 const TOPIC_DESCRIPTIONS: Record<string, string> = {

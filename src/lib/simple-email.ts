@@ -272,6 +272,22 @@ export class SimpleEmailService {
     }
   }
 
+  // A note to whoever runs the site, such as a news source that has stopped working.
+  // Throws on failure.
+  public async sendAdminNotice(subject: string, lines: string[]): Promise<void> {
+    await this.send({
+      kind: 'account',
+      to: this.replyTo ?? this.accountFromEmail,
+      subject,
+      html: emailShell({
+        title: subject,
+        preheader: lines[0] ?? subject,
+        content: `${h1(escapeHtml(subject))}${lines.map((line) => p(escapeHtml(line))).join('')}`,
+      }),
+      text: [subject, '', ...lines].join('\n'),
+    });
+  }
+
   public async sendContactFormNotification(
     contactEmail: string,
     contactName: string,
