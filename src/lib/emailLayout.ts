@@ -25,6 +25,30 @@ export const C = {
   page: '#f1f5f9',
 };
 
+// Dark mode follows the device setting (Apple Mail, iOS Mail, Outlook for Mac
+// and others that honour prefers-color-scheme). Every inline color from the
+// palette gets a dark twin here, matched by its exact inline declaration, so
+// templates stay plain inline styles. Gmail ignores this and applies its own.
+const DARK: Record<string, string> = {
+  'background:#f1f5f9': 'background:#0b1120', // page
+  'background:#ffffff': 'background:#111827', // card
+  'background:#f8fafc': 'background:#1e293b', // soft boxes
+  'background:#eff6ff': 'background:#172554', // blue tint
+  'color:#0f172a': 'color:#f1f5f9', // ink
+  'color:#334155': 'color:#cbd5e1', // body
+  'color:#64748b': 'color:#94a3b8', // muted
+  'color:#2563eb': 'color:#60a5fa', // brand links
+  'color:#1d4ed8': 'color:#93c5fd', // brandDeep
+  'color:#0284c7': 'color:#38bdf8', // logo
+  'color:#f1f5f9': 'color:#0b1120', // hidden preheader text, kept the page color
+  'solid #e2e8f0': 'border-color:#334155', // lines
+  'solid #dbeafe': 'border-color:#1e3a8a', // top story border
+};
+
+const darkCss = Object.entries(DARK)
+  .map(([light, dark]) => `[style*="${light}"] { ${dark} !important; }`)
+  .join('\n      ');
+
 export const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
 // Text shown next to the subject in the inbox list. The trailing filler stops
@@ -78,12 +102,16 @@ export function emailShell(opts: { title: string; preheader: string; header?: st
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="light">
-  <meta name="supported-color-schemes" content="light">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
   <title>${escapeHtml(opts.title)}</title>
   <style>
     @media (max-width: 620px) {
       .px { padding-left: 20px !important; padding-right: 20px !important; }
+    }
+    :root { color-scheme: light dark; }
+    @media (prefers-color-scheme: dark) {
+      ${darkCss}
     }
   </style>
 </head>
