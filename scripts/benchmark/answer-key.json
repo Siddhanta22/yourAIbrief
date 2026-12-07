@@ -1,0 +1,1217 @@
+[
+ {
+  "url": "https://www.unite.ai/amd-acquires-robotec-ai-to-link-robotics-simulation-with-its-hardware/",
+  "title": "AMD Acquires Robotec.ai to Link Robotics Simulation with Its Hardware",
+  "source": "Unite.AI",
+  "summary": "AMD announced on December 7, 2026 that it has acquired Robotec.ai, a Warsaw-based robotics simulation company. The acquisition expands AMD’s physical AI work by adding simulation technology intended to accelerate the development and deployment of robotics and autonomous systems on AMD hardware. The…",
+  "sections": [
+   "money"
+  ],
+  "topics": [
+   "robots",
+   "chips"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://techcrunch.com/2026/12/07/nvidias-secret-deal-with-beijing-regulators-helped-chinese-ai-labs-catch-up/",
+  "title": "Nvidia’s secret deal with Beijing regulators helped Chinese AI labs catch up",
+  "source": "TechCrunch",
+  "summary": "DeepSeek said it used technology subject to a secret deal between Nvidia and the Chinese government to train a frontier LLM in 2024.",
+  "sections": [
+   "rulebook",
+   "money"
+  ],
+  "topics": [
+   "chips",
+   "policy"
+  ],
+  "score": 5,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.unite.ai/reflection-ai-completes-pretraining-for-839b-parameter-beam-2/",
+  "title": "Reflection AI Completes Pretraining for 839B-Parameter Beam 2",
+  "source": "Unite.AI",
+  "summary": "Reflection AI announced the completion of Beam 2 pretraining on December 8, 2026. Beam 2 Base has 839 billion total parameters and 39 billion active parameters in a sparse mixture-of-experts design, while midtraining and post-training are still underway. The model was pretrained on 30.7 trillion…",
+  "sections": [
+   "drops",
+   "hood"
+  ],
+  "topics": [
+   "models"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://the-decoder.com/sans-ai-font-turns-scraped-web-text-into-gibberish-for-ai-bots/",
+  "title": "Sans AI font turns scraped web text into gibberish for AI bots",
+  "source": "The Decoder",
+  "summary": "Australia's RMIT University developed Sans AI, a font that makes text unreadable to AI bots while people can still read it normally. A Chrome extension randomly swaps out the code behind each letter, so scrapers get gibberish. The tool can't protect text in screenshots, though. The article Sans AI…",
+  "sections": [
+   "drops",
+   "lab"
+  ],
+  "topics": [
+   "culture",
+   "safety",
+   "everyday"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.unite.ai/claude-code-access-raised-project-starts-without-clear-paper-gains/",
+  "title": "Claude Code Access Raised Project Starts Without Clear Paper Gains",
+  "source": "Unite.AI",
+  "summary": "Anthropic researchers reported on December 7, 2026, that quantitative social scientists given two months of free Claude Max accounts and a Claude Code tutorial started 14% more empirical research projects over six months than a control group. The randomized trial found no statistically detectable…",
+  "sections": [
+   "lab"
+  ],
+  "topics": [
+   "agents",
+   "work",
+   "science"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.unite.ai/vance-urges-congress-to-strengthen-ai-chip-export-controls/",
+  "title": "Vance Urges Congress to Strengthen AI Chip Export Controls",
+  "source": "Unite.AI",
+  "summary": "CNBC reported on December 7, 2026, that Vice President JD Vance urged Congress to strengthen export controls after Nvidia CEO Jensen Huang’s congressional testimony, saying the hearings demonstrated the need to keep advanced American technology away from unauthorized end users. His call ties the…",
+  "sections": [
+   "rulebook"
+  ],
+  "topics": [
+   "chips",
+   "policy"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://techcrunch.com/2026/12/07/suno-wants-to-redefine-what-counts-as-ai-generated-music-with-new-label/",
+  "title": "Suno wants to redefine what counts as AI-generated music with new label",
+  "source": "TechCrunch",
+  "summary": "The new label doesn't indicate that there was no or minimal use of AI in the creation process.",
+  "sections": [
+   "drops"
+  ],
+  "topics": [
+   "culture"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://the-decoder.com/more-us-companies-are-blaming-ai-for-layoffs-though-economic-conditions-remain-the-top-driver/",
+  "title": "More US companies are blaming AI for layoffs, though economic conditions remain the top driver",
+  "source": "The Decoder",
+  "summary": "US employers attributed nearly 21,000 planned job cuts to AI in November 2026, up from 1,265 in October, according to Challenger, Gray & Christmas. That sounds like a lot. But in a late 2025 survey, 59 percent of HR leaders said they had deliberately overstated AI's role in layoffs because…",
+  "sections": [
+   "lab",
+   "money"
+  ],
+  "topics": [
+   "work"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://the-decoder.com/coheres-transcribe-2-tops-open-weight-speech-recognition-benchmarks/",
+  "title": "Cohere's Transcribe 2 tops open-weight speech recognition benchmarks",
+  "source": "The Decoder",
+  "summary": "With Transcribe 2 and Transcribe 2 Nano, Cohere has released two new open-weight models for automatic speech recognition (ASR). The article Cohere's Transcribe 2 tops open-weight speech recognition benchmarks appeared first on The Decoder.",
+  "sections": [
+   "drops",
+   "hood"
+  ],
+  "topics": [
+   "models"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.technologyreview.com/2026/12/07/1151431/ais-cryptography-scare-exposed-a-communication-problem-that-isnt-going-away/",
+  "title": "AI’s cryptography scare exposed a communication problem that isn’t going away",
+  "source": "MIT Technology Review",
+  "summary": "This story originally appeared in The Algorithm, our weekly newsletter on AI. To get stories like this in your inbox first, sign up here. Cryptography—which hides sensitive data like bank information and state secrets behind exceedingly difficult math—is something you rarely hear about when it’s…",
+  "sections": [
+   "lab",
+   "rulebook"
+  ],
+  "topics": [
+   "safety"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": true
+ },
+ {
+  "url": "https://www.theverge.com/ai-artificial-intelligence/1051371/nvidia-microsoft-openai-ai-agents-connect",
+  "title": "Nvidia, Microsoft, and OpenAI team up to connect AI agents",
+  "source": "The Verge",
+  "summary": "OpenAI, Nvidia, Microsoft, and Notion are backing a new initiative that aims to connect AI agents across platforms, as reported earlier by Bloomberg. In an announcement on Monday, the companies commit to adopting new and existing \"Interoperable Context\" standards that will allow them to share…",
+  "sections": [
+   "drops",
+   "hood"
+  ],
+  "topics": [
+   "agents"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.pewresearch.org/short-reads/2026/12/07/americans-increasingly-say-they-see-ai-summaries-in-search-results/",
+  "title": "Americans Increasingly Say They See AI Summaries in Search Results",
+  "source": "Pew Research Center",
+  "summary": "About three-quarters of U.S. adults (77%) come across AI summaries in search results at least sometimes.",
+  "sections": [
+   "lab"
+  ],
+  "topics": [
+   "everyday"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.pewresearch.org/short-reads/2026/12/07/the-share-of-americans-who-get-news-from-ai-chatbots-has-ticked-up-since-2025/",
+  "title": "The Share of Americans Who Get News From AI Chatbots Has Ticked Up Since 2025",
+  "source": "Pew Research Center",
+  "summary": "More than half of Americans who ever get news from AI chatbots say they encounter information that’s inaccurate at least sometimes (57%).",
+  "sections": [
+   "lab"
+  ],
+  "topics": [
+   "culture",
+   "everyday"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://the-decoder.com/anthropic-ceo-amodei-says-an-investor-used-mafia-style-threats-to-fight-state-safety-rules/",
+  "title": "Anthropic CEO Amodei says an investor used \"mafia-style threats\" to fight state safety rules",
+  "source": "The Decoder",
+  "summary": "Anthropic CEO Dario Amodei writes that an investor made \"mafia-style\" threats in 2024 to pressure the company to oppose California's SB 1047 outright. By his account, Anthropic pursued a compromise anyway and drew fire from both opponents of regulation and AI safety advocates. The article Anthropic…",
+  "sections": [
+   "rulebook"
+  ],
+  "topics": [
+   "policy",
+   "models"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.404media.co/state-attorneys-general-are-looking-into-apple-watchs-always-listening-ai-features/",
+  "title": "State Attorneys General Are Looking Into Apple Watch’s Always Listening AI Features",
+  "source": "404 Media",
+  "summary": "The comments come after 404 Media tested the new Apple Watch features Live Rewind and Siri Recap, which can constantly listen to people around the wearer. In our tests, it captured conversations in a cafe without peoples’ consent.",
+  "sections": [
+   "rulebook"
+  ],
+  "topics": [
+   "safety",
+   "everyday"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://techcrunch.com/2026/12/07/openai-moves-to-dismiss-school-shooting-lawsuits-after-judge-rejects-bid-to-seal-chatgpt-conversations/",
+  "title": "OpenAI seeks to dismiss school shooting lawsuits as judge rejects bid to seal ChatGPT conversations",
+  "source": "TechCrunch",
+  "summary": "OpenAI seeks to dismiss the Tumbler Ridge school shooting lawsuits, denying legal responsibility days after a federal judge rejected its bid to keep excerpts of ChatGPT conversations under seal.",
+  "sections": [
+   "rulebook"
+  ],
+  "topics": [
+   "models",
+   "safety"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://arstechnica.com/gadgets/2026/12/tidal-is-kicking-ai-music-off-its-streaming-service/",
+  "title": "Tidal is getting rid of 29 million AI songs nobody asked for",
+  "source": "Ars Technica",
+  "summary": "About 85,000 AI songs hit Tidal daily, and 96% never get a single listen.",
+  "sections": [
+   "drops",
+   "rulebook"
+  ],
+  "topics": [
+   "culture"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://spectrum.ieee.org/brazil-ai-supercomputers-llms",
+  "title": "Brazil Bets on Building Its Own AI Capabilities",
+  "source": "IEEE Spectrum",
+  "summary": "Brazil has announced it would invest 2.3 billion reals (about US $410 million) into two projects to expand its computing capacity with the goal of training and running its own AI systems. Brazil is the leader in Latin America when it comes to AI computing capacity. And while these investments…",
+  "sections": [
+   "money",
+   "rulebook"
+  ],
+  "topics": [
+   "chips",
+   "policy"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://techcrunch.com/2026/12/07/qiz-security-raises-19-million-series-a-promising-better-encryption-in-a-time-of-cyber-anxiety/",
+  "title": "QIZ Security raises $19M Series A, promising better encryption in a time of cyber anxiety",
+  "source": "TechCrunch",
+  "summary": "QIZ Security is honing in on an omnipresent but often overlooked part of online security: encryption.",
+  "sections": [
+   "money"
+  ],
+  "topics": [
+   "safety",
+   "business"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.scmp.com/tech/tech-trends/article/3377176/restricted-closed-source-ai-may-be-needed-amid-encryption-concerns-minimax-safety-head",
+  "title": "Restricted, closed-source AI may be needed amid encryption concerns: MiniMax safety head",
+  "source": "South China Morning Post",
+  "summary": "Chinese artificial intelligence developer MiniMax has begun restricting access to certain capabilities of its latest model and delayed its open-sourcing amid growing fears that AI systems could compromise the advanced encryption systems underpinning global cyberspace, according to the company’s new…",
+  "sections": [
+   "drops",
+   "rulebook"
+  ],
+  "topics": [
+   "safety",
+   "models"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.technologyreview.com/2026/12/07/1151253/openais-chief-scientist-we-must-establish-a-stopping-point/",
+  "title": "OpenAI’s chief scientist: “We must establish a stopping point”",
+  "source": "MIT Technology Review",
+  "summary": "Each time I speak to OpenAI’s chief scientist, Jakub Pachocki, he sounds more worried about the future than he did the time before. “The scenario I am most concerned about is that we will enter an arms race on AI,” he told me last Tuesday. “I’m worried that unchecked development could lead to…",
+  "sections": [
+   "lab",
+   "rulebook"
+  ],
+  "topics": [
+   "safety",
+   "models"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://restofworld.org/2026/gulf-labs-arabic-ai-chatbots/?utm_source=rss&utm_medium=rss&utm_campaign=feeds",
+  "title": "The Gulf is putting AI models to the test on local customs and language",
+  "source": "Rest of World",
+  "summary": "The UAE, Qatar, and Saudi Arabia have started setting exams for chatbots that work in Arabic, and the marks are shaping what the region builds next.",
+  "sections": [
+   "rulebook",
+   "lab"
+  ],
+  "topics": [
+   "policy",
+   "culture"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://the-decoder.com/us-intelligence-wants-new-limits-on-ai-research-that-could-one-day-help-crack-the-internets-encryption/",
+  "title": "US intelligence wants new limits on AI research that could one day help crack the internet's encryption",
+  "source": "The Decoder",
+  "summary": "The NSA is considering restrictions on AI-assisted cryptography research after Anthropic, OpenAI, and Google reported unexpectedly rapid progress on mathematical methods that could break encryption. According to a joint statement from OpenAI and Anthropic, there is no immediate threat, and the…",
+  "sections": [
+   "rulebook"
+  ],
+  "topics": [
+   "safety",
+   "policy"
+  ],
+  "score": 5,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.scmp.com/plus/business/article/3377136/ais-cybersecurity-concerns-just-keep-growing",
+  "title": "AI’s cybersecurity concerns just keep on growing",
+  "source": "South China Morning Post",
+  "summary": "DeepSeek signalled that it may no longer offer downloads of cutting-edge artificial intelligence (AI) models as it became the first Chinese AI developer to publish a formal risk-management framework amid rising global cybersecurity concerns. Public downloads would only be supported if an assessment…",
+  "sections": [
+   "drops",
+   "rulebook"
+  ],
+  "topics": [
+   "safety",
+   "models"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://huggingface.co/blog/harness-adapters-for-all",
+  "title": "Harness Adapters for All, Now!",
+  "source": "Hugging Face",
+  "summary": "We’re on a journey to advance and democratize artificial intelligence through open source and open science.",
+  "sections": [
+   "hood"
+  ],
+  "topics": [
+   "agents",
+   "models"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://techcrunch.com/2026/12/06/attorney-general-todd-blanche-doesnt-think-nvidia-committed-any-crimes/",
+  "title": "Attorney General Todd Blanche doesn’t think Nvidia committed any crimes",
+  "source": "TechCrunch",
+  "summary": "The U.S. attorney general appeared on multiple Sunday news shows to defend Nvidia.",
+  "sections": [
+   "rulebook"
+  ],
+  "topics": [
+   "chips",
+   "policy"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://theconversation.com/human-babies-are-better-than-ai-at-learning-language-297507",
+  "title": "Human babies are better than AI at learning language",
+  "source": "The Conversation",
+  "summary": "Making computers learn and use language the way humans do has utterly failed as an engineering technique",
+  "sections": [
+   "lab"
+  ],
+  "topics": [
+   "science",
+   "culture"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://the-decoder.com/why-you-shouldnt-blindly-trust-ai-predictions-from-silicon-valley/",
+  "title": "Why you shouldn't blindly trust AI predictions from Silicon Valley",
+  "source": "The Decoder",
+  "summary": "Geoffrey Hinton based his viral 2016 prediction that AI would replace radiologists on one former PhD student who spent most of his time looking at scans and didn't talk to patients. His offhand remark went around the world. It's a good example of why you shouldn't take every prediction from Silicon…",
+  "sections": [
+   "lab"
+  ],
+  "topics": [
+   "work",
+   "culture"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": true
+ },
+ {
+  "url": "https://simonwillison.net/2026/Dec/5/datasette-agent/",
+  "title": "Datasette Agent - an AI assistant for analyzing data in SQLite (Datasette Advent Day 5)",
+  "source": "Simon Willison",
+  "summary": "Datasette Agent - an AI assistant for analyzing data in SQLite (Datasette Advent Day 5) A video introduction to Datasette Agent, the AI assistant for Datasette that can help analyze and explore data held in a SQLite database. This demo also shows Datasette Agent's integration with Datasette Charts,…",
+  "sections": [
+   "drops"
+  ],
+  "topics": [
+   "agents"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://techcrunch.com/2026/12/05/jensen-huang-does-not-recall/",
+  "title": "Jensen Huang does not recall",
+  "source": "TechCrunch",
+  "summary": "Nvidia CEO Jensen Huang said, “I do not recall” 138 times and “I don’t know” 122 times during his closed door congressional testimony.",
+  "sections": [
+   "rulebook"
+  ],
+  "topics": [
+   "chips",
+   "policy"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://spectrum.ieee.org/robot-sounds",
+  "title": "The Ups and Downs of Robot Sounds",
+  "source": "IEEE Spectrum Robotics",
+  "summary": "Some of the most beloved robots of science fiction don’t use speech to communicate. Instead, robots like R2-D2, WALL-E, and Iron Giant rely on functional sounds (beeps, whirs), transformative sounds (altered versions of other sounds), and emotional sounds (melodic patterns that signal feelings like…",
+  "sections": [
+   "lab",
+   "hood"
+  ],
+  "topics": [
+   "robots"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://openai.com/index/joint-statement-recent-advances-cryptography",
+  "title": "Joint statement from OpenAI and Anthropic on recent advances in cryptography",
+  "source": "OpenAI",
+  "summary": "OpenAI and Anthropic report weaknesses in some cryptography used online and support faster adoption of NIST’s post-quantum standards, which are unaffected.",
+  "sections": [
+   "drops",
+   "lab"
+  ],
+  "topics": [
+   "safety"
+  ],
+  "score": 5,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.scmp.com/business/cryptocurrency/article/3376870/extreme-panic-over-code-red-crypto-sector-assets-lose-us200b-nsa-warning",
+  "title": "‘Extreme panic’ over ‘code red’ in crypto sector as assets lose US$200b on NSA warning",
+  "source": "South China Morning Post",
+  "summary": "Cryptocurrency firms are scrambling to upgrade their systems in what some called one of the sector’s biggest tests to date, as looming AI threats to encryption wiped US$200 billion off digital assets. Industry executives have rushed to allay investor concerns that recent artificial intelligence…",
+  "sections": [
+   "money"
+  ],
+  "topics": [
+   "safety",
+   "business"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://techcrunch.com/2026/12/04/in-new-sec-filing-nvidia-faults-its-own-bosses-as-huang-probe-continues/",
+  "title": "In new SEC filing, Nvidia faults its own bosses as Huang probe continues",
+  "source": "TechCrunch",
+  "summary": "Explaining why its quarterly report is late, the company pointed to a problem with the \"tone at the top.\"",
+  "sections": [
+   "rulebook",
+   "money"
+  ],
+  "topics": [
+   "chips",
+   "business"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://techcrunch.com/2026/12/04/openais-annualized-revenue-reportedly-hovers-at-50b/",
+  "title": "OpenAI’s annualized revenue reportedly hovers at $50B",
+  "source": "TechCrunch",
+  "summary": "Revenue was reportedly stagnant for the quarter, but the company also had a billing issue with its two new frontier models, it said, and ad revenue may be improving.",
+  "sections": [
+   "money"
+  ],
+  "topics": [
+   "business",
+   "models"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.theregister.com/ai-and-ml/2026/12/04/latest-brain-reading-llm-can-see-into-your-minds-eye-with-startling-accuracy/5314721",
+  "title": "Latest brain-reading LLM can see into your mind's eye with startling accuracy",
+  "source": "The Register",
+  "summary": "Model gets it right 36% of the time from individual 10-second recordings",
+  "sections": [
+   "lab"
+  ],
+  "topics": [
+   "science"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://spectrum.ieee.org/anthropic-ipo-security",
+  "title": "Anthropic’s Claude Still Falls for Old Jailbreak Exploits",
+  "source": "IEEE Spectrum",
+  "summary": "Last month, I was watching news of Anthropic’s initial public offering with a mix of awe and trepidation. Awe because this was the biggest IPO in history, valuing the company at a trillion and a half dollars; trepidation because of my security concerns with chatbots in general, and Claude in…",
+  "sections": [
+   "lab"
+  ],
+  "topics": [
+   "safety"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.theverge.com/tech/1050304/doordash-november-cyberattack-ai-tools-data-breach",
+  "title": "DoorDash systems were hacked using ‘automated AI tools’",
+  "source": "The Verge",
+  "summary": "DoorDash has revealed a data breach that exposed the address and contact information of its users after being hit by a cyberattack in November. According to the notice released by DoorDash, hackers accessed its systems using \"automated AI tools,\" and users who have had their information exposed…",
+  "sections": [
+   "drops",
+   "rulebook",
+   "lab"
+  ],
+  "topics": [
+   "safety"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.wired.com/story/ai-kids-toys-are-close-to-extinction-this-christmas/",
+  "title": "AI Kids Toys Are Close to Extinction This Christmas",
+  "source": "Wired",
+  "summary": "Delisted on Amazon, soon to be banned in New York and California, and pivoting toward the elderly, AI toy makers don’t have much holiday cheer left.",
+  "sections": [
+   "rulebook",
+   "money"
+  ],
+  "topics": [
+   "everyday",
+   "culture",
+   "safety"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://restofworld.org/2026/character-ai-bankruptcy-auction-user-data-privacy/?utm_source=rss&utm_medium=rss&utm_campaign=feeds",
+  "title": "If Character.AI is sold, who protects the private chats of its global users?",
+  "source": "Rest of World",
+  "summary": "Companion chatbot maker Character.AI will transfer the data and accounts of tens of millions of global users to a company backed by an investment firm.",
+  "sections": [
+   "rulebook",
+   "money"
+  ],
+  "topics": [
+   "safety",
+   "business"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://theconversation.com/chinas-ai-industry-may-be-helping-to-destabilise-western-economies-296801",
+  "title": "China’s AI industry may be helping to destabilise Western economies",
+  "source": "The Conversation",
+  "summary": "China’s open-weight AI models put pressure on Western frontier labs to control prices, reducing their profits.",
+  "sections": [
+   "money",
+   "rulebook"
+  ],
+  "topics": [
+   "policy",
+   "business",
+   "models"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": true
+ },
+ {
+  "url": "https://www.marktechpost.com/2026/12/04/alibaba-qwen4-35b-a3b-open-weight-moe-1m-context/",
+  "title": "Alibaba Releases Qwen4-35B-A3B: Open-Weight MoE Model With 1M Context",
+  "source": "MarkTechPost",
+  "summary": "Alibaba's Qwen team released Qwen4-35B-A3B, an Apache 2.0 open-weight MoE model with 3B active parameters, native 1M-token context and text, image and video input. It beats Qwen3.8-27B on 8 charted benchmarks. The post Alibaba Releases Qwen4-35B-A3B: Open-Weight MoE Model With 1M Context appeared…",
+  "sections": [
+   "drops",
+   "hood"
+  ],
+  "topics": [
+   "models"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.marktechpost.com/2026/12/04/google-medgemma-2-open-medical-model/",
+  "title": "Google AI Releases MedGemma 2: Open Medical AI Model With Tool Calling",
+  "source": "MarkTechPost",
+  "summary": "Google released MedGemma 2, an open-weight medical model built on Gemma 4. The 26B MoE scores 86.3 on MedAgentBench, while the E4B version runs offline on phones, tablets, and laptops. The post Google AI Releases MedGemma 2: Open Medical AI Model With Tool Calling appeared first on MarkTechPost.",
+  "sections": [
+   "drops"
+  ],
+  "topics": [
+   "science",
+   "models"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.marktechpost.com/2026/12/03/minimax-m4-open-weight-2-74t-moe-model/",
+  "title": "Meet MiniMax M4: A 2.74T Open-Weight MoE Model Built for Chip Limits",
+  "source": "MarkTechPost",
+  "summary": "MiniMax released M4, a 2.74T-parameter open-weight MoE model with 66B active parameters and a 1M-token context. It offloads KV cache to SSDs, costs $0.80/$3.10 per 1M tokens, and leads open-weight peers on 27 of 30 benchmarks. The post Meet MiniMax M4: A 2.74T Open-Weight MoE Model Built for Chip…",
+  "sections": [
+   "drops",
+   "hood"
+  ],
+  "topics": [
+   "models"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://latent.space/p/ainews-bots-drive-cognition-to-78b-baseten-at-30b-bots-are-hot/",
+  "title": "[AINews] Bots drive Cognition to $78B, Baseten at $30B — Bots are Hot!",
+  "source": "Latent Space",
+  "summary": "December 3, 2026 — More than $6B for the company behind Devin and one of its inference providers.",
+  "sections": [
+   "money"
+  ],
+  "topics": [
+   "business",
+   "agents"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://arstechnica.com/ai/2026/12/amazon-tightens-safety-rules-after-ai-toys-teach-kids-about-knives-and-sex/",
+  "title": "Amazon tightens safety rules after AI toys teach kids about knives and sex",
+  "source": "Ars Technica",
+  "summary": "Chatbot-powered toys need \"pre-approval,\" content filtering before being sold.",
+  "sections": [
+   "rulebook"
+  ],
+  "topics": [
+   "safety",
+   "everyday"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://huggingface.co/papers/2612.07395",
+  "title": "MiniMax Sparse Attention 2: Hardware-Efficient Long-Context Modeling at Frontier Scale",
+  "source": "Hugging Face Papers",
+  "summary": "Sparse attention bounds the number of tokens each query attends to, yet reducing theoretical FLOPs does not automatically translate into end-to-end speedups. On modern GPUs, realized efficiency is governed by matrix-units arithmetic intensity, special-function hardware throughput, and the…",
+  "sections": [
+   "hood",
+   "lab"
+  ],
+  "topics": [
+   "models"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://arstechnica.com/tech-policy/2026/12/microsoft-sued-by-families-sick-of-data-centers-24-7-noise-high-pitched-squealing/",
+  "title": "Microsoft sued by families sick of data center’s 24/7 noise, high-pitched squealing",
+  "source": "Ars Technica",
+  "summary": "Microsoft-linked New Jersey data center is destroying kids’ lives, lawsuit says.",
+  "sections": [
+   "rulebook"
+  ],
+  "topics": [
+   "chips"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://blog.google/innovation-and-ai/technology/developers-tools/gemini-api-mid-conversation-updates/",
+  "title": "Introducing mid-conversation instructions in the Gemini API",
+  "source": "Google AI",
+  "summary": "Update system instructions and tools mid-conversation while preserving your prompt cache.",
+  "sections": [
+   "hood",
+   "drops"
+  ],
+  "topics": [
+   "models",
+   "agents"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://theconversation.com/many-teachers-use-ai-for-lesson-plans-which-rarely-suggest-meaningful-uses-of-technology-for-students-295229",
+  "title": "Many teachers use AI for lesson plans, which rarely suggest meaningful uses of technology for students",
+  "source": "The Conversation",
+  "summary": "As educators and parents question using AI for learning, research shows that what matters most is how teachers use AI.",
+  "sections": [
+   "lab"
+  ],
+  "topics": [
+   "work",
+   "culture"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://openai.com/index/how-we-measure-alignment",
+  "title": "How we measure alignment",
+  "source": "OpenAI",
+  "summary": "We measure alignment through static evals, monitoring during training and deployment, and adversarial auditing. We explain what each approach can reveal and where it falls short.",
+  "sections": [
+   "hood",
+   "lab"
+  ],
+  "topics": [
+   "safety"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.wired.com/story/new-human-rights-complaint-targets-openais-emissions/",
+  "title": "New Human Rights Complaint Targets OpenAI’s Emissions",
+  "source": "Wired",
+  "summary": "A complaint filed to the United Nations includes an estimate that OpenAI could be responsible for a medium-size country’s level of emissions by 2030.",
+  "sections": [
+   "rulebook"
+  ],
+  "topics": [
+   "chips",
+   "policy",
+   "culture"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://arstechnica.com/ai/2026/12/google-reveals-gemini-4-live-and-gemini-4-live-translate-with-a-major-speed-boost/",
+  "title": "Google reveals Gemini 4 Live and Gemini 4 Live Translate with a major speed boost",
+  "source": "Ars Technica",
+  "summary": "Google's voice models are finally getting the Gemini 4 treatment.",
+  "sections": [
+   "drops"
+  ],
+  "topics": [
+   "models",
+   "everyday"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://huggingface.co/papers/2612.05699",
+  "title": "What Transfers to Action: Linking VLM Capabilities to VLA Performance",
+  "source": "Hugging Face Papers",
+  "summary": "Robotic manipulation requires generalization across diverse tasks, objects, and scenes. To develop policies that generalize across these settings, researchers have sought to leverage world priors learned by vision-language models (VLMs) during pretraining, giving rise to the vision-language-action…",
+  "sections": [
+   "lab",
+   "hood"
+  ],
+  "topics": [
+   "robots"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.wired.com/story/deepfake-nude-ban-in-europe-not-working/",
+  "title": "Popular Deepfake ‘Nudify’ Apps Are Still Available in Europe Despite Ban",
+  "source": "Wired",
+  "summary": "Despite a new prohibition, apps that remove people’s clothing using AI are still readily available from within the EU.",
+  "sections": [
+   "rulebook"
+  ],
+  "topics": [
+   "safety",
+   "policy"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://spectrum.ieee.org/riemann-ai-proof",
+  "title": "The Proof That Shook Mathematics",
+  "source": "IEEE Spectrum",
+  "summary": "On 20 November, Anthropic mathematician Levent Alpöge announced that he and Anthropic AI Claude had proven the Riemann hypothesis: one of the most important open problems in mathematics. What followed was a mad rush to post a competing entirely human-written proof, and a coffee- and compute-fueled…",
+  "sections": [
+   "lab"
+  ],
+  "topics": [
+   "science"
+  ],
+  "score": 5,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.statnews.com/2026/12/02/medical-ai-benchmarks-taxonomy-stanford-medhelm-consortium/?utm_campaign=rss",
+  "title": "Opinion: Medical AI benchmarks are a mess. Here’s what should change",
+  "source": "STAT",
+  "summary": "“In lieu of clarity, medical AI has a sprawling, incoherent patchwork of scores,” write Simar Bajaj and Nigam Shah.",
+  "sections": [
+   "lab"
+  ],
+  "topics": [
+   "science"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": true
+ },
+ {
+  "url": "https://openai.com/index/joint-statement-post-quantum-cryptography",
+  "title": "Joint statement on transition to post-quantum cryptography",
+  "source": "OpenAI",
+  "summary": "Amazon, Anthropic, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI, and Oracle back the U.S. call for faster adoption of NIST’s post-quantum cryptography standards.",
+  "sections": [
+   "rulebook",
+   "drops"
+  ],
+  "topics": [
+   "safety"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt",
+  "title": "Bringing dots to more people in ChatGPT",
+  "source": "OpenAI",
+  "summary": "Dots are now available with ChatGPT Plus worldwide. Get a proactive assistant that handles everyday tasks, works across your apps, and helps at home and at work.",
+  "sections": [
+   "drops"
+  ],
+  "topics": [
+   "everyday",
+   "agents"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://news.mit.edu/2026/new-form-memory-helps-robots-learn-complex-skills-1201",
+  "title": "A new form of memory helps robots learn complex skills",
+  "source": "MIT News",
+  "summary": "The method uses large vision-language models to teach smaller models how to remember key details about a robot’s surroundings, making the machines more reactive and resourceful.",
+  "sections": [
+   "lab"
+  ],
+  "topics": [
+   "robots"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://deepmind.google/blog/cellgemma-predicting-cell-responses-to-help-accelerate-cancer-research/",
+  "title": "CellGemma: Predicting cell responses to help accelerate cancer research",
+  "source": "Google DeepMind",
+  "summary": "CellGemma predicts how human cells respond to candidate treatments to help researchers prioritize cancer therapy strategies.",
+  "sections": [
+   "drops",
+   "lab"
+  ],
+  "topics": [
+   "science"
+  ],
+  "score": 4,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://spectrum.ieee.org/aws-greenlight-formal-logic-agents",
+  "title": "AWS Bets Formal Logic Can Keep AI Agents in Line",
+  "source": "IEEE Spectrum",
+  "summary": "Companies are racing to deploy AI agents in everything from customer service to software engineering, but there’s no reliable way to stop them from misbehaving. Amazon Web Services (AWS) is now unveiling a tool that turns developers’ plain-English rules into mathematically verifiable policies that…",
+  "sections": [
+   "hood",
+   "drops"
+  ],
+  "topics": [
+   "agents",
+   "safety"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://analyticsindiamag.com/ai-features/ai-skills-gcc-job-ads-asked-for-in-2026",
+  "title": "Agents Became the Most-Wanted AI Skill in India's GCC Job Ads in 2026",
+  "source": "Analytics India Magazine",
+  "summary": "Agents, RAG, MCP and AI governance led 2026's GCC job ads while deep learning, NLP and computer vision slipped. Data from 1.54 lakh ads.",
+  "sections": [
+   "lab",
+   "money"
+  ],
+  "topics": [
+   "work"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://analyticsindiamag.com/ai-news/hcltech-explores-500-million-ai-and-deeptech-investment-fund-report",
+  "title": "HCLTech Explores $500 Million AI and Deeptech Investment Fund: Report",
+  "source": "Analytics India Magazine",
+  "summary": "The proposed vehicle comes as the IT major increases its exposure to AI startups, semiconductor technology and data centre infrastructure.",
+  "sections": [
+   "money"
+  ],
+  "topics": [
+   "business"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://arstechnica.com/gadgets/2026/12/iran-claims-it-captured-us-drone-boat-that-rescued-f-16-pilot-near-strait-of-hormuz/",
+  "title": "Iran claims it captured US drone boat that rescued F-16 pilot near Strait of Hormuz",
+  "source": "Ars Technica",
+  "summary": "Iran posted photos and video of a beached US Saronic Corsair drone boat.",
+  "sections": [
+   "rulebook",
+   "drops"
+  ],
+  "topics": [
+   "robots",
+   "policy"
+  ],
+  "score": 3,
+  "junk": false,
+  "opinion": false
+ },
+ {
+  "url": "https://www.unite.ai/vadim-solovey-co-founder-and-ceo-of-doit-interview-series/",
+  "title": "Vadim Solovey, Co-Founder and CEO of DoiT – Interview Series",
+  "source": "Unite.AI",
+  "summary": "Vadim Solovey is co-founder and CEO of DoiT, where he has worked since its founding in 2011. His career spans data centers, virtualization, and cloud computing, and he continues to write code while leading the company. His work focuses on connecting the technical realities of cloud and AI…",
+  "sections": [],
+  "topics": [],
+  "score": 2,
+  "junk": true,
+  "opinion": false
+ },
+ {
+  "url": "https://theconversation.com/why-europes-progressive-parties-should-use-strategic-foresight-to-reclaim-the-future-297560",
+  "title": "Why Europe’s progressive parties should use strategic foresight to reclaim the future",
+  "source": "The Conversation",
+  "summary": "Europe’s dense run of national elections is underway, but its progressive parties are approaching them without a compelling vision of the future. Can foresight help close that gap?",
+  "sections": [],
+  "topics": [],
+  "score": 1,
+  "junk": true,
+  "opinion": false
+ },
+ {
+  "url": "https://analyticsindiamag.com/ai-news/lg-energy-solution-resumes-production-at-seven-plants-after-cyberattack",
+  "title": "LG Energy Solution Resumes Production at 7 Plants After Cyberattack",
+  "source": "Analytics India Magazine",
+  "summary": "The company detected an external cyberattack on its network early on December 6 and proactively shut down its network systems to prevent further damage.",
+  "sections": [],
+  "topics": [],
+  "score": 1,
+  "junk": true,
+  "opinion": false
+ },
+ {
+  "url": "https://www.producthunt.com/products/centaur-video",
+  "title": "Centaur Video",
+  "source": "Product Hunt",
+  "summary": "Create more human videos with help of an AI harness. Discussion | Link",
+  "sections": [],
+  "topics": [],
+  "score": 2,
+  "junk": true,
+  "opinion": false
+ },
+ {
+  "url": "https://www.producthunt.com/products/egomemo",
+  "title": "egomemo",
+  "source": "Product Hunt",
+  "summary": "A Mac notes app that keeps your references in view Discussion | Link",
+  "sections": [],
+  "topics": [],
+  "score": 1,
+  "junk": true,
+  "opinion": false
+ },
+ {
+  "url": "https://www.producthunt.com/products/dimble",
+  "title": "Dimble",
+  "source": "Product Hunt",
+  "summary": "A different menu bar manager for macOS 27 Discussion | Link",
+  "sections": [],
+  "topics": [],
+  "score": 1,
+  "junk": true,
+  "opinion": false
+ },
+ {
+  "url": "https://www.producthunt.com/products/miga",
+  "title": "Miga",
+  "source": "Product Hunt",
+  "summary": "Turn TikTok and Instagram recipes into real recipes Discussion | Link",
+  "sections": [],
+  "topics": [],
+  "score": 1,
+  "junk": true,
+  "opinion": false
+ },
+ {
+  "url": "https://www.producthunt.com/products/virtual-audio-cable",
+  "title": "Virtual Audio Cable",
+  "source": "Product Hunt",
+  "summary": "Record, route and mix audio between Windows apps Discussion | Link",
+  "sections": [],
+  "topics": [],
+  "score": 1,
+  "junk": true,
+  "opinion": false
+ },
+ {
+  "url": "https://analyticsindiamag.com/deep-tech/satellite-internet-wants-a-seat-on-indias-telecom-tower-not-every-rooftop",
+  "title": "Satellite Internet Wants a Seat on India’s Telecom Tower, Not Every Rooftop",
+  "source": "Analytics India Magazine",
+  "summary": "TRAI’s proposed wholesale model and direct-to-device rules could shift satcom from household dishes to mobile networks. Its recommendations offer a clearer",
+  "sections": [],
+  "topics": [],
+  "score": 1,
+  "junk": true,
+  "opinion": false
+ },
+ {
+  "url": "https://drawsolve.com/blog/building-with-ai",
+  "title": "I quit big tech to build with AI",
+  "source": "drawsolve.com",
+  "summary": "I Quit My Big Tech Job to Build with AI. Here's What I Learned.",
+  "sections": [],
+  "topics": [],
+  "score": 2,
+  "junk": true,
+  "opinion": false
+ },
+ {
+  "url": "https://www.pewresearch.org/newsletter/the-briefing/the-briefing-12-3-2026/",
+  "title": "How Americans followed the 2026 midterm results",
+  "source": "Pew Research Center",
+  "summary": "The Briefing ☀️ Happy Thursday! The Briefing is your guide to the world of news and information. Sign up here! In today’s email: 🔥 Featured story Apple announced this week that it is partnering with more than 20 news organizations, aiming to give the AI-powered version of Siri more accurate news…",
+  "sections": [],
+  "topics": [],
+  "score": 1,
+  "junk": true,
+  "opinion": false
+ },
+ {
+  "url": "https://blog.google/innovation-and-ai/products/gemini-app/holiday-trends-tips-prompts-2026/",
+  "title": "3 Gemini holiday trends — and prompts to try",
+  "source": "Google AI",
+  "summary": "See what Gemini trends reveal about 2026 holiday gift shopping, travel plans, and kitchen swaps — plus prompts to try.",
+  "sections": [],
+  "topics": [],
+  "score": 2,
+  "junk": true,
+  "opinion": false
+ },
+ {
+  "url": "https://openai.com/business/customer-stories/leave-a-nest",
+  "title": "How Leave a Nest’s CIO caught an outdated slide with his dot",
+  "source": "OpenAI",
+  "summary": "The day before a seminar, George Yoshida’s dot spotted an outdated slide. The CIO of Leave a Nest shares how his dot also helps him handle IT requests in Slack.",
+  "sections": [],
+  "topics": [],
+  "score": 2,
+  "junk": true,
+  "opinion": false
+ },
+ {
+  "url": "https://blog.google/innovation-and-ai/technology/ai/google-ai-updates-november-2026/",
+  "title": "The latest AI news we announced in November 2026",
+  "source": "Google AI",
+  "summary": "Here are Google’s latest AI updates from November 2026",
+  "sections": [],
+  "topics": [],
+  "score": 2,
+  "junk": true,
+  "opinion": false
+ },
+ {
+  "url": "https://openai.com/business/customer-stories/pillsbury",
+  "title": "Pillsbury is rethinking access to its collective legal knowledge",
+  "source": "OpenAI",
+  "summary": "Chief AI Officer Oz Benamram explains how AI could help lawyers draw on the firm’s prior work while keeping legal judgment in their hands.",
+  "sections": [],
+  "topics": [],
+  "score": 2,
+  "junk": true,
+  "opinion": false
+ }
+]
