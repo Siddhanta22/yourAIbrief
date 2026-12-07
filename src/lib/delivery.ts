@@ -7,6 +7,7 @@ export interface DeliverableUser {
   id: string;
   email: string;
   name: string | null;
+  timezone?: string | null;
   preferences: unknown;
   userInterests: { category: string }[];
 }
@@ -52,6 +53,7 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
         frequency: frequencyOf(user.preferences),
         interests,
         date: now,
+        timeZone: user.timezone ?? undefined,
       }
     );
     await new SimpleEmailService().sendNewsletter(user.email, email);

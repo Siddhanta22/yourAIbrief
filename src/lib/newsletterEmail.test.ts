@@ -71,3 +71,16 @@ describe('renderNewsletterEmail', () => {
     expect(headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
   });
 });
+
+describe('issue date', () => {
+  it("dates the issue in the subscriber's timezone, not the server's", () => {
+    // 02:32 UTC on Dec 7 is still the evening of Dec 6 in New York.
+    const { subject } = renderNewsletterEmail(issue, {
+      baseUrl: 'https://brief.example',
+      recipient: { email: 'alice@example.com', name: 'Alice' },
+      date: new Date('2026-12-07T02:32:00Z'),
+      timeZone: 'America/New_York',
+    });
+    expect(subject).toBe('Your AI Brief - Dec 6, 2026');
+  });
+});

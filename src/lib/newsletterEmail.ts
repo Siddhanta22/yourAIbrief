@@ -1,4 +1,5 @@
 import type { NewsletterSection } from '@/types';
+import { isKnownTimezone } from './subscribeInput';
 import { buildClickUrl, buildOneClickUnsubscribeUrl, buildUnsubscribeUrl } from './signedLinks';
 import { TOPICS } from './topics';
 
@@ -33,10 +34,12 @@ const TOPIC_LABELS: Record<string, string> = Object.fromEntries(TOPICS.map((t) =
 
 export function renderNewsletterEmail(
   issue: IssueForEmail,
-  opts: { baseUrl: string; recipient: EmailRecipient; frequency?: string; interests?: string[]; date?: Date }
+  opts: { baseUrl: string; recipient: EmailRecipient; frequency?: string; interests?: string[]; date?: Date; timeZone?: string }
 ): RenderedEmail {
   const { baseUrl, recipient } = opts;
   const date = opts.date ?? new Date();
+  // Dates read as the subscriber's own calendar day; the server runs in UTC.
+  const timeZone = opts.timeZone && isKnownTimezone(opts.timeZone) ? opts.timeZone : 'UTC';
   const greetingName = recipient.name || recipient.email.split('@')[0];
   const unsubscribeUrl = buildUnsubscribeUrl(baseUrl, recipient.email);
   const openPixel = new URL('/api/track/open', baseUrl);
@@ -54,7 +57,7 @@ export function renderNewsletterEmail(
               <a href="${escapeHtml(buildClickUrl(baseUrl, issue.id, article.url))}" style="color: #2563eb; text-decoration: none;">${escapeHtml(article.title)}</a>
             </div>
             <p class="article-summary">${escapeHtml(article.summary)}</p>
-            <div class="article-meta">${escapeHtml(article.source)} • ${escapeHtml(new Date(article.publishedAt).toLocaleDateString('en-US'))}</div>
+            <div class="article-meta">${escapeHtml(article.source)} • ${escapeHtml(new Date(article.publishedAt).toLocaleDateString('en-US', { timeZone }))}</div>
           </div>`
         )
         .join('');
@@ -118,7 +121,7 @@ export function renderNewsletterEmail(
 </html>`;
 
   return {
-    subject: `${issue.title} - ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`,
+    subject: `${issue.title} - ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone })}`,
     html,
     headers: {
       'List-Unsubscribe': `<${buildOneClickUnsubscribeUrl(baseUrl, recipient.email)}>`,
