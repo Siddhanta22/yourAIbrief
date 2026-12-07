@@ -39,10 +39,12 @@ DATABASE_URL="your-production-database-url"
 NEXTAUTH_URL="https://your-domain.vercel.app"
 NEXTAUTH_SECRET="your-production-secret-key"
 
-# Email Services
-SENDGRID_API_KEY="your-sendgrid-api-key"
-SENDGRID_FROM_EMAIL="newsletter@youraibrief.com"
-SENDGRID_FROM_NAME="AI Newsletter"
+# Email (Resend). The domain must be verified in Resend; see "Sending email" below.
+RESEND_API_KEY="your-resend-api-key"
+RESEND_FROM_EMAIL="brief@youraibrief.com"          # sends the newsletter
+RESEND_ACCOUNT_FROM_EMAIL="hello@youraibrief.com"  # sends sign-in, confirmation and other account emails
+RESEND_REPLY_TO="hello@youraibrief.com"            # where readers' replies go; must reach a real inbox
+RESEND_FROM_NAME="YourAIbrief"
 
 # Cron Job
 CRON_SECRET="your-cron-secret"
@@ -74,6 +76,26 @@ NEXT_PUBLIC_APP_URL="https://your-domain.vercel.app"
 2. **Default Domain**:
    - Vercel provides: `your-project.vercel.app`
 
+## Sending email
+
+Resend only delivers to other people once the sending domain is verified. Until then
+(including when `RESEND_FROM_EMAIL` is unset and the code falls back to
+`onboarding@resend.dev`) email reaches only the address on your own Resend account.
+
+1. **Verify the domain in Resend.** Resend → Domains → Add Domain → `youraibrief.com`.
+   Resend lists a few DNS records (DKIM, SPF and an MX on `send.youraibrief.com`).
+2. **Add those records where the domain's DNS lives** (Squarespace → Domains →
+   `youraibrief.com` → DNS → Custom records), copying each name, type and value exactly.
+   Then press Verify in Resend; it can take from minutes to a few hours.
+3. **Add a DMARC record**, which Gmail and Yahoo require from bulk senders:
+   type `TXT`, host `_dmarc`, value `v=DMARC1; p=none; rua=mailto:hello@youraibrief.com`.
+4. **Make `hello@youraibrief.com` reach a real inbox.** Set up forwarding to your own
+   address (Squarespace → Domains → `youraibrief.com` → Email, if offered, or a free
+   forwarder such as ImprovMX, which adds its own MX records).
+5. **Set the `RESEND_*` variables above in Vercel** for Production and Preview, then redeploy.
+6. **Test:** sign up with an address that is not your Resend account's, and check the
+   confirmation arrives, comes from `hello@youraibrief.com`, and that replying reaches you.
+
 ## Cron Job Setup
 
 1. **Set up automated newsletter delivery**:
@@ -96,7 +118,7 @@ NEXT_PUBLIC_APP_URL="https://your-domain.vercel.app"
 ## Monitoring
 
 - **Vercel Analytics**: Built-in performance monitoring
-- **SendGrid Dashboard**: Email delivery tracking
+- **Resend Dashboard**: Email delivery, bounces and complaints
 - **Database Monitoring**: Check your database provider's dashboard
 
 ## Support

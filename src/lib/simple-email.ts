@@ -41,7 +41,9 @@ export function describeSchedule(d: SignupDetails): string {
 
 export class SimpleEmailService {
   private apiKey: string;
-  private fromEmail: string;
+  private fromEmail: string; // the newsletter
+  private accountFromEmail: string; // sign-in, confirmation and other account emails
+  private replyTo: string | undefined; // an inbox someone reads
   private fromName: string;
   private baseUrl: string;
   private resend: Resend | null;
@@ -49,13 +51,15 @@ export class SimpleEmailService {
   constructor() {
     this.apiKey = process.env.RESEND_API_KEY || '';
     this.fromEmail = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
+    this.accountFromEmail = process.env.RESEND_ACCOUNT_FROM_EMAIL || this.fromEmail;
+    this.replyTo = process.env.RESEND_REPLY_TO || undefined;
     this.fromName = process.env.RESEND_FROM_NAME || BRAND_NAME;
     this.baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
     this.resend = this.apiKey ? new Resend(this.apiKey) : null;
   }
 
-  private get from(): string {
-    return `${this.fromName} <${this.fromEmail}>`;
+  private from(kind: 'newsletter' | 'account'): string {
+    return `${this.fromName} <${kind === 'newsletter' ? this.fromEmail : this.accountFromEmail}>`;
   }
 
   private url(path: string): string {
@@ -75,6 +79,7 @@ export class SimpleEmailService {
   }
 
   private async send(msg: {
+    kind: 'newsletter' | 'account';
     to: string;
     subject: string;
     html: string;
@@ -86,12 +91,12 @@ export class SimpleEmailService {
       throw new Error('Resend API key not configured');
     }
     const { error } = await this.resend.emails.send({
-      from: this.from,
+      from: this.from(msg.kind),
       to: msg.to,
       subject: msg.subject,
       html: msg.html,
       text: msg.text,
-      replyTo: msg.replyTo,
+      replyTo: msg.replyTo ?? this.replyTo,
       headers: msg.headers,
     });
     if (error) {
@@ -101,7 +106,7 @@ export class SimpleEmailService {
 
   // Sends one rendered newsletter. Throws on failure so the caller can record it.
   async sendNewsletter(to: string, email: RenderedEmail): Promise<void> {
-    await this.send({ to, subject: email.subject, html: email.html, text: email.text, headers: email.headers });
+    await this.send({ kind: 'newsletter', to, subject: email.subject, html: email.html, text: email.text, headers: email.headers });
   }
 
   // Double opt-in: nothing is delivered until verifyLink is clicked.
@@ -169,7 +174,7 @@ export class SimpleEmailService {
         "Didn't sign up? Just ignore this email. We won't send you anything unless you confirm.",
       ].join('\n');
 
-      await this.send({ to: email, subject, html, text });
+      await this.send({ kind: 'account', to: email, subject, html, text });
       console.log(`[SimpleEmail] Welcome email sent to ${email}`);
       return true;
     } catch (error) {
@@ -209,7 +214,7 @@ export class SimpleEmailService {
         "Didn't ask to sign in? You can ignore this email.",
       ].join('\n');
 
-      await this.send({ to: toEmail, subject, html, text });
+      await this.send({ kind: 'account', to: toEmail, subject, html, text });
       console.log(`[SimpleEmailService] Sign-in email sent to ${toEmail}`);
       return true;
     } catch (error: any) {
@@ -253,7 +258,7 @@ export class SimpleEmailService {
         this.baseUrl,
       ].join('\n');
 
-      await this.send({ to: toEmail, subject, html, text });
+      await this.send({ kind: 'account', to: toEmail, subject, html, text });
       console.log(`[SimpleEmailService] Unsubscribe confirmation email sent to ${toEmail}`);
       return true;
     } catch (error: any) {
@@ -283,7 +288,8 @@ export class SimpleEmailService {
       await Promise.all([
         // Notification to admin (from address)
         this.send({
-          to: this.fromEmail,
+          kind: 'account',
+          to: this.replyTo ?? this.accountFromEmail,
           replyTo: contactEmail,
           subject: `Contact form: ${subject}`,
           html: emailShell({
@@ -300,6 +306,7 @@ export class SimpleEmailService {
         }),
         // Confirmation to user
         this.send({
+          kind: 'account',
           to: contactEmail,
           subject: 'Got your message 📨',
           html: emailShell({

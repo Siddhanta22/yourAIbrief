@@ -120,6 +120,14 @@ describe('newsletter copy', () => {
     expect(html).not.toMatch(/<p[^>]*>\s*<\/p>/);
   });
 
+  it('invites replies and signs off as the team, in both versions', () => {
+    const { html, text } = renderTwo('Sam');
+    for (const body of [html, text]) {
+      expect(body).toContain('Hit reply. A real person reads every one.');
+      expect(body).toContain('The YourAIbrief team');
+    }
+  });
+
   it('shows the issue number and includes a plain-text version with every link', () => {
     const { html, text } = renderTwo('Sam');
     expect(html).toContain('Issue #12');

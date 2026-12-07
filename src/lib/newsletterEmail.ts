@@ -56,6 +56,8 @@ const PERIOD: Record<string, { noun: string; next: string }> = {
 };
 
 const WORDS_PER_MINUTE = 230;
+const REPLY_LINE = 'Hit reply. A real person reads every one.';
+const SIGNATURE = `The ${BRAND_NAME} team`;
 
 function hourIn(date: Date, timeZone: string): number {
   return Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(date));
@@ -201,7 +203,8 @@ export function renderNewsletterEmail(
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 0;border-top:1px solid ${C.line};">
       <tr><td style="padding-top:24px;">
         <p style="margin:0 0 6px;font-family:${FONT};font-size:16px;line-height:1.6;color:${C.ink};font-weight:700;">${escapeHtml(signOff)}</p>
-        <p style="margin:0 0 20px;font-family:${FONT};font-size:16px;line-height:1.6;color:${C.body};">${period.next}. 👋</p>
+        <p style="margin:0 0 14px;font-family:${FONT};font-size:16px;line-height:1.6;color:${C.body};">Got a take on any of these? ${REPLY_LINE}</p>
+        <p style="margin:0 0 20px;font-family:${FONT};font-size:16px;line-height:1.6;color:${C.body};">${period.next}. 👋<br><span style="color:${C.muted};">— ${SIGNATURE}</span></p>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
           <tr><td style="padding:16px 18px;background:#f8fafc;border-radius:10px;font-family:${FONT};font-size:14px;line-height:1.6;color:${C.body};">
             💌 <strong style="color:${C.ink};">Know someone who’d like this?</strong> <a href="${escapeHtml(forwardHref)}" style="color:${C.brand};font-weight:700;">Send them the brief</a>. It’s free, and they pick their own topics.
@@ -243,7 +246,9 @@ export function renderNewsletterEmail(
     }),
     '',
     signOff,
+    `Got a take on any of these? ${REPLY_LINE}`,
     `${period.next}.`,
+    `— ${SIGNATURE}`,
     '',
     '---',
     `Change topics or schedule: ${manageUrl}`,
