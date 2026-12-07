@@ -44,9 +44,6 @@ SENDGRID_API_KEY="your-sendgrid-api-key"
 SENDGRID_FROM_EMAIL="newsletter@youraibrief.com"
 SENDGRID_FROM_NAME="AI Newsletter"
 
-# Content Sources
-NEWS_API_KEY="your-news-api-key"
-
 # Cron Job
 CRON_SECRET="your-cron-secret"
 

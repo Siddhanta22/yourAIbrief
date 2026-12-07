@@ -1,74 +1,46 @@
 import { NewsletterArticle, NewsletterSection } from '@/types';
-import axios from 'axios';
 import { categorizeArticle, isAboutAI } from './categorize';
+import { parseFeed, toPlainText, truncate, SUMMARY_MAX, type FeedItem } from './feeds';
 import { TOPICS } from './topics';
 
-const NEWS_API_URL = 'https://newsapi.org/v2/everything';
-const AI_QUERY = '"artificial intelligence" OR AI OR "machine learning" OR "deep learning" OR "neural network" OR "generative ai" OR LLM';
+export interface FeedSource {
+  name: string;
+  url: string;
+}
 
-// Whitelist of reputable sources (finalized)
-const SOURCE_WHITELIST = [
-  // Tech & AI News
-  'TechCrunch', 'VentureBeat', 'The Verge', 'Wired', 'Ars Technica', 'ZDNet', 'Engadget', 'The Register', 'TechRepublic', 'The Information', 'MarkTechPost', 'Analytics India Magazine', 'Towards Data Science', 'AI Weirdness', 'CurrentAI.news',
-  // Business & Finance
-  'Bloomberg', 'Wall Street Journal', 'WSJ', 'Financial Times', 'FT', 'CNBC', 'Reuters', 'Forbes', 'Business Insider', 'Yahoo Finance', 'Quartz',
-  // Science & Academic
-  'MIT Technology Review', 'Nature', 'Science', 'Scientific American', 'arXiv', 'Tech Xplore', 'Phys.org',
-  // Industry & Policy
-  'Fast Company', 'Harvard Business Review', 'McKinsey Insights', 'Gartner', 'CB Insights',
-  // Mainstream/High-Frequency
-  'Futurism', 'The Guardian', 'BBC', 'New York Times', 'LA Times', 'Associated Press', 'Axios',
-  // Global/Emerging Market
-  'Rest of World', 'Analytics Vidhya', 'SyncedReview',
-  // Previously added sources
-  'SiliconANGLE News', 'Biztoc.com', 'Raw Story', 'The Conversation Africa', 'The Drum', 'NBC News', 'Digital Journal', 'The Times of India', 'Malwarebytes.com',
+// AI sections of outlets and lab blogs. Their editors already chose AI
+// stories, so these items skip the AI-relevance filter.
+export const FEEDS: FeedSource[] = [
+  { name: 'TechCrunch', url: 'https://techcrunch.com/category/artificial-intelligence/feed/' },
+  { name: 'The Verge', url: 'https://www.theverge.com/rss/ai-artificial-intelligence/index.xml' },
+  { name: 'Ars Technica', url: 'https://arstechnica.com/ai/feed/' },
+  { name: 'MIT Technology Review', url: 'https://www.technologyreview.com/topic/artificial-intelligence/feed' },
+  { name: 'Wired', url: 'https://www.wired.com/feed/tag/ai/latest/rss' },
+  { name: 'OpenAI', url: 'https://openai.com/news/rss.xml' },
+  { name: 'Google DeepMind', url: 'https://deepmind.google/blog/rss.xml' },
+  { name: 'Google AI', url: 'https://blog.google/technology/ai/rss/' },
+  { name: 'Hugging Face', url: 'https://huggingface.co/blog/feed.xml' },
 ];
 
-// Blocklist of sources to exclude (add to this as you find spam/ads)
-const SOURCE_BLOCKLIST: string[] = [
-  'Just Jared',
-  'Onefootball',
-  'Bleeding Cool',
-  'Biztoc',
-  'PBS',
-  'PAUL TAN\'S AUTOMOTIVE NEWS',
-  'CarScoops',
-  'Motor1',
-  'AutoBlog',
-  'Car and Driver',
-  'Motor Trend',
-  'Automotive News',
-  // Finance/press-release wires and low-signal feeds
-  'GlobeNewswire',
-  'PR Newswire',
-  'Business Wire',
-  'ETF Daily News',
-  'American Banking News',
-  'PYMNTS',
-  'Poynter',
-  // Deal aggregators and non-editorial noise
-  'Dealnews.com',
-  'PyPI',
-  'Pypi.org',
-  'Lawyersgunsmoneyblog.com',
-  // Example: 'Some Spam Source', 'Clickbait News',
-];
+// Hacker News stories need this many points to count: the votes are the quality filter.
+const HN_MIN_POINTS = 150;
+const HN_SKIPPED_HOSTS = ['twitter.com', 'x.com'];
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_PER_FEED = 15;
+const HN_MAX_STORIES = 30;
+const FETCH_TIMEOUT_MS = 5000;
+// Filling images and summaries from article pages stops after this long, so a
+// cold pool build fits inside a serverless request. Unfilled stories without
+// an image are left out.
+const PAGE_PHASE_BUDGET_MS = 10_000;
+const PAGE_FETCH_CONCURRENCY = 12;
+// Open Graph tags sit in the page head; feeds can carry years of history.
+const MAX_PAGE_BYTES = 512 * 1024;
+const MAX_FEED_BYTES = 10 * 1024 * 1024;
+const USER_AGENT = 'ai-newsletter-bot/1.0';
 
-// Hard keyword blocklist – drop if these look finance/ticker-centric or PR-only
-const KEYWORD_BLOCKLIST: RegExp[] = [
-  /\betf[s]?\b/i,
-  /\bdividend[s]?\b/i,
-  /\bdistribution[s]?\b/i,
-  /\bearnings\b/i,
-  /\beps\b/i,
-  /\bprice target\b/i,
-  /\boptions volume\b/i,
-  /\bNYSE\b/i,
-  /\bNASDAQ\b/i,
-  /\bDow Jones\b/i,
-  /\bpress release\b/i,
-  /\bquarterly results\b/i,
-  // Deal listicles / promotional content (e.g. "(PR) ...", "up to 93% off", "Reg. $97")
+// Deals and paid placements that AI sections of outlets carry alongside news.
+const PROMO_PATTERNS: RegExp[] = [
   /^\(PR\)/i,
   /\bsponsored\b/i,
   /\bpromo code\b/i,
@@ -76,90 +48,205 @@ const KEYWORD_BLOCKLIST: RegExp[] = [
   /\breg\.?\s*\$\d/i,
   /\d+%\s*off\b/i,
   /\$\d+\s*off\b/i,
+  /\bbest (?:\w+ )?deals?\b/i,
   /\bfree shipping\b/i,
-  /\bbuy now\b/i,
+  /\bpress release\b/i,
 ];
 
-function isSourceWhitelisted(sourceName: string): boolean {
-  if (!sourceName) return false;
-  return SOURCE_WHITELIST.some((w) => sourceName.toLowerCase().includes(w.toLowerCase()));
+function isPromo(c: { title: string; summary: string }): boolean {
+  const text = `${c.title} ${c.summary}`;
+  return PROMO_PATTERNS.some((rx) => rx.test(text));
 }
 
 const TOPIC_LABELS: Record<string, string> = Object.fromEntries(TOPICS.map((t) => [t.id, t.label]));
 
 type PoolArticle = NewsletterArticle & { categoryLabel: string };
+type Candidate = FeedItem & { source: string };
 
-function toPoolArticle(raw: any): PoolArticle | null {
-  if (typeof raw?.urlToImage !== 'string' || !raw.urlToImage.trim()) return null;
-  const source: string = raw.source?.name || '';
-  const text = `${raw.title} ${raw.description || ''}`;
-  if (SOURCE_BLOCKLIST.some((b) => source.toLowerCase().includes(b.toLowerCase()))) return null;
-  if (KEYWORD_BLOCKLIST.some((rx) => rx.test(text))) return null;
-  if (!isAboutAI(raw)) return null;
+// The first maxBytes of a text response. Binary responses (PDFs, videos) are
+// refused rather than downloaded.
+async function getText(fetchFn: typeof fetch, url: string, maxBytes: number, deadline?: AbortSignal): Promise<string> {
+  const timeout = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+  const res = await fetchFn(url, {
+    headers: { 'User-Agent': USER_AGENT },
+    signal: deadline ? AbortSignal.any([timeout, deadline]) : timeout,
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const type = res.headers.get('content-type') ?? '';
+  if (type && !/text\/|xml|json/i.test(type)) {
+    await res.body?.cancel();
+    throw new Error(`not text: ${type}`);
+  }
+  if (!res.body) return res.text();
 
-  const category = categorizeArticle({ title: raw.title, description: raw.description });
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+  let bytes = 0;
+  while (bytes < maxBytes) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    bytes += value.byteLength;
+    text += decoder.decode(value, { stream: true });
+  }
+  await reader.cancel();
+  return text;
+}
+
+function hostOf(url: string): string | undefined {
+  try {
+    return new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return undefined;
+  }
+}
+
+// The same article linked two ways (www, trailing slash, tracking parameters)
+// gets one key.
+function dedupeKey(url: string): string {
+  try {
+    const u = new URL(url);
+    return `${u.hostname.toLowerCase().replace(/^www\./, '')}${u.pathname.replace(/\/+$/, '')}`;
+  } catch {
+    return url;
+  }
+}
+
+async function fromFeed(fetchFn: typeof fetch, feed: FeedSource, now: Date): Promise<Candidate[]> {
+  const items = await parseFeed(await getText(fetchFn, feed.url, MAX_FEED_BYTES));
+  return items
+    .filter((i) => now.getTime() - i.publishedAt.getTime() < MAX_AGE_MS)
+    .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
+    .slice(0, MAX_PER_FEED)
+    .map((i) => ({ ...i, source: feed.name }));
+}
+
+// Stories are named after the outlet when it is one of the feeds, else its host.
+async function fromHackerNews(fetchFn: typeof fetch, now: Date, feeds: FeedSource[]): Promise<Candidate[]> {
+  const since = Math.floor((now.getTime() - MAX_AGE_MS) / 1000);
+  const url = `https://hn.algolia.com/api/v1/search_by_date?tags=story&query=AI&hitsPerPage=${HN_MAX_STORIES}&numericFilters=points>=${HN_MIN_POINTS},created_at_i>${since}`;
+  type Hit = { title?: unknown; url?: unknown; points?: number; created_at?: string };
+  const { hits = [] } = JSON.parse(await getText(fetchFn, url, MAX_FEED_BYTES)) as { hits?: Hit[] };
+  const stories: Candidate[] = [];
+  for (const h of hits) {
+    if (typeof h.url !== 'string' || typeof h.title !== 'string' || (h.points ?? 0) < HN_MIN_POINTS) continue;
+    const host = hostOf(h.url);
+    const publishedAt = new Date(h.created_at ?? '');
+    if (!host || HN_SKIPPED_HOSTS.includes(host) || Number.isNaN(publishedAt.getTime())) continue;
+    if (!isAboutAI({ title: h.title })) continue;
+    const source = feeds.find((f) => hostOf(f.url) === host)?.name ?? host;
+    stories.push({ title: h.title, url: h.url, summary: '', publishedAt, image: undefined, source });
+  }
+  return stories;
+}
+
+function metaContent(html: string, keys: string[]): string | undefined {
+  for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
+    const key = tag.match(/\b(?:property|name)=(["'])(.*?)\1/i)?.[2]?.toLowerCase();
+    if (key && keys.includes(key)) {
+      const content = tag.match(/\bcontent=(["'])(.*?)\1/i)?.[2];
+      if (content) return toPlainText(content);
+    }
+  }
+  return undefined;
+}
+
+// Fill a missing image or summary from the article page's Open Graph tags.
+async function withPageMeta(fetchFn: typeof fetch, c: Candidate, deadline: AbortSignal): Promise<Candidate> {
+  if (c.image && c.summary) return c;
+  let html: string;
+  try {
+    html = await getText(fetchFn, c.url, MAX_PAGE_BYTES, deadline);
+  } catch {
+    return c;
+  }
+  let image = c.image;
+  if (!image) {
+    const found = metaContent(html, ['og:image', 'twitter:image']);
+    try {
+      image = found ? new URL(found, c.url).toString() : undefined;
+    } catch {
+      image = undefined;
+    }
+  }
+  const summary = c.summary || truncate(metaContent(html, ['og:description', 'description', 'twitter:description']) ?? '', SUMMARY_MAX);
+  return { ...c, image, summary };
+}
+
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await fn(items[i]);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
+function toPoolArticle(c: Candidate): PoolArticle {
+  const category = categorizeArticle({ title: c.title, description: c.summary });
   return {
-    id: raw.url,
-    title: raw.title,
-    summary: raw.description || raw.content || '',
-    url: raw.url,
-    source,
-    publishedAt: raw.publishedAt ? new Date(raw.publishedAt) : new Date(),
+    id: c.url,
+    title: c.title,
+    summary: c.summary,
+    url: c.url,
+    source: c.source,
+    publishedAt: c.publishedAt,
     tags: [],
     relevance: 1,
     category,
     categoryLabel: TOPIC_LABELS[category],
-    image: raw.urlToImage,
+    image: c.image,
   };
 }
 
-// Whitelisted outlets first, then newest first.
-function byQuality(a: PoolArticle, b: PoolArticle): number {
-  const w = Number(isSourceWhitelisted(b.source)) - Number(isSourceWhitelisted(a.source));
-  return w || new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime();
+// Every story from the last week across the feeds and Hacker News, deduplicated,
+// with an image, newest first. A source that fails is skipped, not fatal.
+export async function buildArticlePool({
+  fetch: fetchFn = fetch,
+  now = new Date(),
+  feeds = FEEDS,
+}: { fetch?: typeof fetch; now?: Date; feeds?: FeedSource[] } = {}): Promise<PoolArticle[]> {
+  const sources = [
+    ...feeds.map((f) => ({ name: f.name, load: () => fromFeed(fetchFn, f, now) })),
+    { name: 'Hacker News', load: () => fromHackerNews(fetchFn, now, feeds) },
+  ];
+  const settled = await Promise.allSettled(sources.map((s) => s.load()));
+
+  const seen = new Set<string>();
+  const candidates: Candidate[] = [];
+  settled.forEach((result, i) => {
+    if (result.status === 'rejected') {
+      console.error(`[Feeds] ${sources[i].name} failed:`, result.reason?.message ?? result.reason);
+      return;
+    }
+    for (const c of result.value) {
+      const key = dedupeKey(c.url);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      candidates.push(c);
+    }
+  });
+
+  const deadline = AbortSignal.timeout(PAGE_PHASE_BUDGET_MS);
+  const filled = await mapLimit(candidates, PAGE_FETCH_CONCURRENCY, (c) => withPageMeta(fetchFn, c, deadline));
+  return filled
+    .filter((c) => c.image && !isPromo(c))
+    .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
+    .map(toPoolArticle);
 }
 
-// NewsAPI's free plan allows 100 requests a day, so the filtered pool is fetched
-// at most once per TTL per warm instance and shared by the preview and every send.
+// Fetched at most once per TTL per warm instance and shared by the homepage
+// preview and every send.
 const POOL_TTL_MS = 15 * 60 * 1000;
-const RAW_PAGE_SIZE = 100;
-const MAX_RAW_PAGES = 5;
 let pool: { articles: PoolArticle[]; fetchedAt: number } | null = null;
 
 async function getArticlePool(): Promise<PoolArticle[]> {
   if (pool && Date.now() - pool.fetchedAt < POOL_TTL_MS) return pool.articles;
-
-  const apiKey = process.env.NEWS_API_KEY;
-  if (!apiKey) {
-    console.error('[NewsAPI] NEWS_API_KEY is missing');
-    return [];
-  }
-
-  const seen = new Set<string>();
-  const articles: PoolArticle[] = [];
-  for (let page = 1; page <= MAX_RAW_PAGES; page++) {
-    let raw: any[];
-    try {
-      const res = await axios.get(NEWS_API_URL, {
-        params: { apiKey, language: 'en', pageSize: RAW_PAGE_SIZE, page, sortBy: 'publishedAt', q: AI_QUERY },
-      });
-      raw = res.data?.articles ?? [];
-    } catch (e: any) {
-      // Keep whatever earlier pages returned rather than failing the whole fetch.
-      console.error(`[NewsAPI] page ${page} failed:`, e?.response?.status || e?.message);
-      break;
-    }
-    if (raw.length === 0) break;
-    for (const r of raw) {
-      const a = toPoolArticle(r);
-      if (a && !seen.has(a.url)) {
-        seen.add(a.url);
-        articles.push(a);
-      }
-    }
-  }
-
-  articles.sort(byQuality);
+  const articles = await buildArticlePool();
   // Don't cache an empty result: a failed fetch should be retried on the next call.
   if (articles.length > 0) pool = { articles, fetchedAt: Date.now() };
   return articles;

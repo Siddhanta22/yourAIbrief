@@ -56,14 +56,14 @@ NextAuth with Google OAuth and passwordless email links
 Resend
 
 **News content**
-NewsAPI, with a custom curation engine and a short lived in memory cache to stay within rate limits
+The AI sections of outlets like TechCrunch, The Verge and Ars Technica, AI lab blogs, and well-voted Hacker News stories, read from their public RSS feeds and cached in memory for 15 minutes
 
 **Scheduling and hosting**
-GitHub Actions for the hourly delivery check, deployed on Vercel
+Upstash QStash for the hourly delivery check, deployed on Vercel
 
 ## Run it locally
 
-You will need Node.js 18 or newer, a PostgreSQL database, a Resend account, and a NewsAPI key.
+You will need Node.js 20 or newer, a PostgreSQL database, and a Resend account.
 
 ```bash
 git clone https://github.com/Siddhanta22/yourAIbrief.git
@@ -92,4 +92,4 @@ npm test
 
 ## Deploying
 
-Connect the repository to Vercel, add the same environment variables from `.env.example`, and deploy. For scheduled delivery, add `VERCEL_URL` and `CRON_SECRET` as GitHub Actions secrets so the hourly workflow can reach your app.
+Connect the repository to Vercel, add the same environment variables from `.env.example`, and deploy. For scheduled delivery, create the hourly QStash schedule once with `QSTASH_TOKEN=... CRON_SECRET=... ./scripts/setup-qstash-schedule.sh` (`CRON_SECRET` must match the value in Vercel).

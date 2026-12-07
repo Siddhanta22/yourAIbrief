@@ -40,7 +40,7 @@ export default function PrivacyPage() {
           <div>
             <h2 className="text-2xl font-semibold text-gray-900 dark:text-neutral-100 mb-3">Third-party services</h2>
             <p>
-              We use SendGrid to deliver emails, Google for optional sign-in, and NewsAPI to source
+              We use Resend to deliver emails, Google for optional sign-in, and public news feeds to source
               article content for curation. Each of these providers processes data only as needed
               to perform their respective service for us.
             </p>

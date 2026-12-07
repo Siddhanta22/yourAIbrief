@@ -3,6 +3,8 @@ import { ContentCurationService } from '@/lib/content-curation';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
+// A cold start builds the article pool from every feed before answering.
+export const maxDuration = 60;
 
 const PAGE_SIZE = 6;
 
