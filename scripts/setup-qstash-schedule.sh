@@ -5,7 +5,7 @@
 #   QSTASH_TOKEN   from the Upstash console, QStash tab
 #   CRON_SECRET    the same value as CRON_SECRET in Vercel's production env
 #   APP_URL        optional, defaults to https://your-a-ibrief.vercel.app
-#   QSTASH_URL     optional, the console shows it; defaults to https://qstash.upstash.io
+#   QSTASH_URL     optional, the console shows it (it differs by region); defaults to US east
 #
 # Usage: QSTASH_TOKEN=... CRON_SECRET=... ./scripts/setup-qstash-schedule.sh
 set -euo pipefail
@@ -13,7 +13,7 @@ set -euo pipefail
 : "${QSTASH_TOKEN:?Set QSTASH_TOKEN (Upstash console, QStash tab)}"
 : "${CRON_SECRET:?Set CRON_SECRET to the value in Vercel production env}"
 APP_URL="${APP_URL:-https://your-a-ibrief.vercel.app}"
-QSTASH_URL="${QSTASH_URL:-https://qstash.upstash.io}"
+QSTASH_URL="${QSTASH_URL:-https://qstash-us-east-1.upstash.io}"
 DESTINATION="${APP_URL%/}/api/cron/send"
 SCHEDULE_ID="hourly-newsletter-send"
 
