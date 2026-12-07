@@ -19,7 +19,7 @@ const RECENT_SEND_MS = 20 * 60 * 60 * 1000;
 // Meant to run hourly. Sends each confirmed subscriber their issue when it is
 // their chosen hour (and day, for weekly/monthly) in their own timezone.
 export async function GET(request: NextRequest) {
-  // Vercel Cron sends `Authorization: Bearer <CRON_SECRET>`; other schedulers may pass ?key=.
+  // The QStash schedule sends `Authorization: Bearer <CRON_SECRET>`; ?key= also works.
   const expected = process.env.CRON_SECRET;
   if (!expected) {
     return NextResponse.json({ ok: false, error: 'Cron secret not configured' }, { status: 500 });
@@ -46,8 +46,8 @@ export async function GET(request: NextRequest) {
         continue;
       }
 
-      // Claim this period's send atomically, so overlapping runs (Vercel cron
-      // and an external scheduler, or a retried request) can't both send.
+      // Claim this period's send atomically, so overlapping runs (a QStash retry,
+      // or a manual run) can't both send.
       const claim = await prisma.user.updateMany({
         where: {
           id: user.id,

@@ -93,7 +93,7 @@ Delivery runs from an hourly Upstash QStash schedule that calls `/api/cron/send`
 with `Authorization: Bearer $CRON_SECRET`. Create it once:
 
 ```bash
-QSTASH_TOKEN=... CRON_SECRET=... APP_URL=https://youraibrief.com ./scripts/setup-qstash-schedule.sh
+QSTASH_TOKEN=... CRON_SECRET=... APP_URL=https://www.youraibrief.com ./scripts/setup-qstash-schedule.sh
 ```
 
 ## Sending "Your year in AI" (mid-December)
@@ -103,10 +103,10 @@ gets one recap a year. Run it by hand from a terminal:
 
 ```bash
 # 1. See who would get one, the numbers, and the year's top stories. Sends nothing.
-curl -H "Authorization: Bearer $CRON_SECRET" "https://youraibrief.com/api/admin/send-recap?dryRun=1"
+curl -H "Authorization: Bearer $CRON_SECRET" "https://www.youraibrief.com/api/admin/send-recap?dryRun=1"
 
 # 2. Send in batches of 50; repeat until "remaining" is 0. Nobody gets two.
-curl -H "Authorization: Bearer $CRON_SECRET" "https://youraibrief.com/api/admin/send-recap?limit=50"
+curl -H "Authorization: Bearer $CRON_SECRET" "https://www.youraibrief.com/api/admin/send-recap?limit=50"
 ```
 
 ## "Why it matters" lines (Claude)
@@ -161,7 +161,7 @@ their stories, without per-issue touches like the issue number or boxes.
 **Before deploying this change, run `npx prisma db push` against production**
 (it only adds the `DailyBrief` table and the nullable `Newsletter.html`
 column). Set `NEXT_PUBLIC_APP_URL` to the public address (for example
-`https://youraibrief.com`) so canonical links and the sitemap use it; without
+`https://www.youraibrief.com`) so canonical links and the sitemap use it; without
 it they fall back to `NEXTAUTH_URL`. The
 cron response shows `"dailyPages": 2` once it is working.
 
