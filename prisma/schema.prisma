@@ -229,12 +229,18 @@ model Story {
   summary      String    @db.Text // the source's own
   source       String
   image        String?
-  category     String
+  category     String // the old topics, for the current email until the new one ships
+  topic        String    @default("everyday") // see taxonomy: keyword sorting until Claude's note replaces it
+  section      String    @default("drops")
   publishedAt  DateTime
   firstSeenAt  DateTime  @default(now())
   // Claude's note: in flight while batchId is set and writtenAt is empty;
   // written once writtenAt is set (it may be empty if Claude had nothing to say).
-  whyItMatters String?
+  whyItMatters String? // for curious readers
+  builderWhy   String? // for builders
+  score        Int? // 1-5; below 3 never reaches an issue
+  opinion      Boolean   @default(false)
+  otherSide    String? // the fair counterpoint to an opinion piece
   noteSummary  String?   @db.Text // Claude's summary, where the source's says too little
   figure       String? // a striking number copied from the story, for the number box
   figureLabel  String?

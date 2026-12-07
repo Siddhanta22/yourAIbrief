@@ -20,7 +20,16 @@ type RawItem = {
   enclosure?: { url?: string; type?: string };
   mediaContent?: MediaField;
   mediaThumbnail?: MediaField;
+  categories?: Category[];
+  tags?: Category[];
 };
+
+// Posts an outlet itself tags as paid for: never news, whatever they say.
+const PAID = /\b(?:sponsored|partner content|paid post|advertorial|brand ?studio)\b/i;
+// RSS gives a category as text; Atom as a term attribute.
+type Category = string | { _?: string; $?: { term?: string } };
+const categoryText = (c: Category) => (typeof c === 'string' ? c : c._ ?? c.$?.term ?? '');
+const isPaid = (raw: RawItem) => [...(raw.categories ?? []), ...(raw.tags ?? [])].some((c) => PAID.test(categoryText(c)));
 
 const parser: Parser<object, RawItem> = new Parser({
   customFields: {
@@ -29,6 +38,7 @@ const parser: Parser<object, RawItem> = new Parser({
       ['summary', 'summary'],
       ['media:content', 'mediaContent'],
       ['media:thumbnail', 'mediaThumbnail'],
+      ['category', 'tags', { keepArray: true }], // Atom categories, which rss-parser otherwise drops
     ],
   },
 });
@@ -94,7 +104,7 @@ export async function parseFeed(xml: string): Promise<FeedItem[]> {
   for (const raw of feed.items) {
     const url = raw.link?.trim();
     const publishedAt = raw.isoDate ? new Date(raw.isoDate) : undefined;
-    if (!raw.title || !url || !publishedAt || Number.isNaN(publishedAt.getTime())) continue;
+    if (!raw.title || !url || !publishedAt || Number.isNaN(publishedAt.getTime()) || isPaid(raw)) continue;
     items.push({
       title: toPlainText(raw.title),
       url,

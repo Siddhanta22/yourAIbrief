@@ -1,4 +1,5 @@
 import type { Extras, Figure } from './extras';
+import type { SectionId, StoryTopicId } from './taxonomy';
 
 // "Why it matters" lines (and a summary where the source gave none), written
 // by Claude ahead of the sends. Each hour: save what the last batch wrote,
@@ -15,9 +16,16 @@ export interface StoryInput {
 
 export interface StoryNote {
   url: string;
-  whyItMatters: string | null;
+  whyItMatters: string | null; // for curious readers, in plain words
+  builderWhy?: string | null; // for readers who build with AI
   summary: string | null; // only when the source had no usable summary
   figure?: Figure | null; // a striking number from the story, for the number box
+  // Claude's filing; null keeps the keyword sorting (see storySort)
+  section?: SectionId | null;
+  topic?: StoryTopicId | null;
+  score?: number | null; // 1-5; stories below 3 never reach an issue
+  opinion?: boolean; // an opinion or analysis piece (the 💬 tag)
+  otherSide?: string | null; // the strongest fair counterpoint, opinion pieces only
 }
 
 export type ExtrasDraft = Omit<Extras, 'id'>;

@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import type { BatchCreateParams, MessageBatchIndividualResponse } from '@anthropic-ai/sdk/resources/messages/batches';
 import { z } from 'zod';
+import { SECTION_IDS, STORY_SECTIONS, STORY_TOPICS, STORY_TOPIC_IDS, isSectionId, isStoryTopicId } from './taxonomy';
 import type { BatchOutcome, ExtrasDraft, Headline, StoryInput, StoryNote, StoryWriter } from './storyNotes';
 
 // Writes story notes with Claude through the Message Batches API (half price;
@@ -9,40 +10,72 @@ import type { BatchOutcome, ExtrasDraft, Headline, StoryInput, StoryNote, StoryW
 // Batch requests can't carry server-side refusal fallbacks, so a refused story
 // simply goes out with its source summary.
 
+// Chosen by the benchmark (scripts/benchmark): Haiku if it passes, else Sonnet.
 export const STORY_MODEL = 'claude-sonnet-5-5';
+export type StoryModel = 'claude-haiku-5-5' | 'claude-sonnet-5-5';
+// The day's extras and the same-news grouping: two requests a run, where judgement matters more than price.
+const SUPPORT_MODEL = 'claude-sonnet-5-5';
 
-const SYSTEM = `You write for YourAIbrief, a short daily email of AI news. For one story, you write a "Why it matters" line, and sometimes a one-sentence summary.
+const list = (items: readonly { id: string; label: string; description: string }[]) =>
+  items.map((i) => `- ${i.id}: ${i.label}. ${i.description}`).join('\n');
 
-Why it matters:
-- One sentence, at most 25 words, in plain words. Name one concrete consequence and who it affects: people building with AI, using it at work, investing, or just following it.
+export const STORY_SYSTEM = `You file and annotate stories for YourAIbrief, an email of AI news read at two levels: "curious" readers who follow AI but don't build with it, and "builders" who make products with AI. For one story you get its headline, outlet and the source's summary. Never add specifics the story doesn't contain: numbers, names, dates, events or product details. Drawing the plain, widely understood consequence of the news is your job; inventing facts is not.
+
+Section: where the story belongs in the email. Pick the one that best fits what happened, not what it mentions.
+${list(STORY_SECTIONS)}
+A launch with technical detail is drops; pick hood only when the engineering itself is the story. A study about a company's product is lab. A lawsuit or regulator's move is rulebook even when it is about money.
+
+Topic: what the story is about, for readers who want more or less of a subject.
+${list(STORY_TOPICS)}
+Pick the subject the story is mainly about: a lawsuit against OpenAI over news articles is models; a hospital using AI is science; a chip export ban is chips.
+
+Score: how much this story deserves a reader's time, from 1 to 5. First ask whether the story is about AI. If AI is absent or incidental (a cyberattack, a telecom rule, a political story where AI plays no part), score 1 however important the news.
+- 5: major news most people following AI will hear about this week, or a rare original insight.
+- 4: solid news or analysis with something new and concrete.
+- 3: worth a line: real but minor news, or a decent take.
+- 2: thin: a rewritten press release, a company's own customer story (a client explaining how it uses the company's product) or roundup of its announcements, generic thought leadership with no news, a product update few will notice, a rumour.
+- 1: not news: an ad, a sponsored post, an SEO explainer, a listicle, a giveaway, or not about AI at all.
+Judge substance, originality and how much it will matter in a week, not the outlet's fame.
+
+Opinion: true when the piece mainly argues a view (an essay, column, op-ed or opinionated analysis), false for reporting and announcements.
+
+Why it matters, curious (whyItMatters): plain words, no jargon. Say how the news touches ordinary people: their privacy, money, work, safety, or the apps and services they use. Don't just restate what happened.
+Why it matters, builder (builderWhy): for someone shipping AI products: what changes for their cost, capabilities, tooling, APIs, licensing, compliance or risk, or the practical lesson to take. Technical terms are fine.
+For both:
+- Exactly one sentence of 25 words or fewer. Count them.
+- State the consequence plainly. At most one hedge word in the whole sentence ("may", "could", "potentially"); never two. Skip filler such as "worth watching" or "should watch for".
+  Not this: "Robots may get tested in simulation first, which could make them safer and cheaper."
+  This: "Robot makers can test more in simulation before building anything, which cuts the cost of new robots."
 - Direct and calm, like Axios. No hype words (revolutionary, game-changing, groundbreaking), no exclamation marks, no emojis, no questions.
-- Don't guess at motives or hidden reasons, and don't stack hedges ("could", "may", "suggests"). Skip filler such as "worth watching" or "worth tracking".
+- Don't guess at motives or hidden reasons. Don't repeat the headline, and don't start with "This story" or "Why it matters".
 - If the story is clearly fun or quirky, a light, dry touch of humour is welcome. Otherwise keep it straight.
-- Use only what the headline and summary say. Never add numbers, names, dates or claims that aren't there.
-- Don't repeat the headline, and don't start with "This story" or "Why it matters".
-- If there is too little to say anything useful, return an empty string.
+- Write both lines for every story you score 3 or more; if the angle for one level is thin, give the most useful takeaway at that level. Leave a line empty only for stories you score 1 or 2.
 
-Summary:
-- Only if the source summary is missing or shorter than 15 words: one neutral sentence of what happened, from the headline and summary only.
-- Otherwise return an empty string.
+Other side (otherSide): only for opinion pieces, one sentence of at most 25 words with the strongest fair counterpoint, starting "Others argue" or "Critics say". Otherwise an empty string.
 
-Figure:
-- If the headline or summary contains one striking number (money raised, a percentage, a count, a size), copy it exactly as written there, for example "$19 million" or "29 million", and give a label of at most 10 words saying what it counts.
-- Otherwise, and for dates, versions and model names, return empty strings for both.`;
+Summary: only if the source summary is missing or shorter than 15 words, one neutral sentence of what happened. Otherwise an empty string.
+
+Figure: if the headline or summary contains one striking number (money raised, a percentage, a count, a size), copy it exactly as written, for example "$19 million" or "29 million", with a label of at most 10 words saying what it counts. Otherwise, and for dates, versions and model names, empty strings for both.`;
 
 const SCHEMA = {
   type: 'object',
   properties: {
+    section: { type: 'string', enum: [...SECTION_IDS] },
+    topic: { type: 'string', enum: [...STORY_TOPIC_IDS] },
+    score: { type: 'integer', enum: [1, 2, 3, 4, 5] },
+    opinion: { type: 'boolean' },
     whyItMatters: { type: 'string' },
+    builderWhy: { type: 'string' },
+    otherSide: { type: 'string' },
     summary: { type: 'string' },
     figure: { type: 'string' },
     figureLabel: { type: 'string' },
   },
-  required: ['whyItMatters', 'summary', 'figure', 'figureLabel'],
+  required: ['section', 'topic', 'score', 'opinion', 'whyItMatters', 'builderWhy', 'otherSide', 'summary', 'figure', 'figureLabel'],
   additionalProperties: false,
 } as const;
 
-const MAX_WORDS = { whyItMatters: 30, summary: 60, figureLabel: 12, figure: 4 };
+const MAX_WORDS = { whyItMatters: 30, builderWhy: 30, otherSide: 32, summary: 60, figureLabel: 12, figure: 4 };
 
 // Batch ids allow only [a-zA-Z0-9_-]{1,64}, so a story is known by a hash of its URL.
 export function storyId(url: string): string {
@@ -95,12 +128,22 @@ export function readGroups(r: MessageBatchIndividualResponse, known: string[]): 
   return groups;
 }
 
+// Loose on purpose: a field that is missing or not one of ours is left out of
+// the note rather than throwing the whole answer away.
 const answerSchema = z.object({
+  section: z.unknown(),
+  topic: z.unknown(),
+  score: z.unknown(),
+  opinion: z.boolean().default(false),
   whyItMatters: z.string(),
+  builderWhy: z.string().default(''),
+  otherSide: z.string().default(''),
   summary: z.string(),
   figure: z.string().default(''),
   figureLabel: z.string().default(''),
 });
+
+const EMPTY_NOTE = { whyItMatters: null, builderWhy: null, summary: null, figure: null, section: null, topic: null, score: null, opinion: false, otherSide: null };
 
 function clean(text: string, maxWords: number): string | null {
   const line = text.replace(/^\s*why it matters\s*:\s*/i, '').trim();
@@ -112,7 +155,10 @@ function clean(text: string, maxWords: number): string | null {
 export function readResult(r: MessageBatchIndividualResponse, urls: Map<string, string>): { note: StoryNote } | { retry: string } | null {
   const url = urls.get(r.custom_id);
   if (!url) return null;
-  const none = { note: { url, whyItMatters: null, summary: null, figure: null } };
+  // A refusal or bad request leaves the story unscored, so it goes out with the
+  // keyword sorting, as when Claude is down. Dropping refusals would also lose
+  // real security news that safety checks sometimes decline.
+  const none = { note: { url, ...EMPTY_NOTE } };
   const res = r.result;
   if (res.type === 'expired' || res.type === 'canceled') return { retry: url };
   if (res.type === 'errored') return res.error.error.type === 'invalid_request_error' ? none : { retry: url };
@@ -126,12 +172,19 @@ export function readResult(r: MessageBatchIndividualResponse, urls: Map<string, 
   }
   const value = clean(answer.figure, MAX_WORDS.figure);
   const label = clean(answer.figureLabel, MAX_WORDS.figureLabel);
+  const score = Number.isInteger(answer.score) && (answer.score as number) >= 1 && (answer.score as number) <= 5 ? (answer.score as number) : null;
   return {
     note: {
       url,
       whyItMatters: clean(answer.whyItMatters, MAX_WORDS.whyItMatters),
+      builderWhy: clean(answer.builderWhy, MAX_WORDS.builderWhy),
       summary: clean(answer.summary, MAX_WORDS.summary),
       figure: value && label ? { value, label } : null,
+      section: isSectionId(answer.section) ? answer.section : null,
+      topic: isStoryTopicId(answer.topic) ? answer.topic : null,
+      score,
+      opinion: answer.opinion,
+      otherSide: answer.opinion ? clean(answer.otherSide, MAX_WORDS.otherSide) : null,
     },
   };
 }
@@ -238,6 +291,19 @@ function prompt(s: StoryInput): string {
   return [`Headline: ${s.title}`, `Outlet: ${s.source}`, `Source summary: ${s.summary.trim() || '(none)'}`].join('\n');
 }
 
+// One story's request. The benchmark sends the same one, so it tests what runs here.
+export function noteRequest(s: StoryInput, model: StoryModel = STORY_MODEL) {
+  return {
+    model,
+    max_tokens: 800,
+    // Short answers need no thinking. Sonnet 5.5 turns it off with between_tools, Haiku 5.5 with disabled.
+    thinking: model === 'claude-haiku-5-5' ? ({ type: 'disabled' } as const) : ({ type: 'between_tools' } as const),
+    output_config: { effort: 'low' as const, format: { type: 'json_schema' as const, schema: SCHEMA } },
+    system: STORY_SYSTEM,
+    messages: [{ role: 'user' as const, content: prompt(s) }],
+  };
+}
+
 export class ClaudeStoryWriter implements StoryWriter {
   constructor(private client = new Anthropic()) {}
 
@@ -247,7 +313,7 @@ export class ClaudeStoryWriter implements StoryWriter {
           {
             custom_id: EXTRAS_ID,
             params: {
-              model: STORY_MODEL,
+              model: SUPPORT_MODEL,
               max_tokens: 4000,
               // A fair quiz takes a little thought.
               output_config: { effort: 'medium', format: { type: 'json_schema', schema: EXTRAS_SCHEMA } },
@@ -264,7 +330,7 @@ export class ClaudeStoryWriter implements StoryWriter {
             {
               custom_id: GROUPS_ID,
               params: {
-                model: STORY_MODEL,
+                model: SUPPORT_MODEL,
                 max_tokens: 4000,
                 // Comparing many headlines benefits from a little thought.
                 output_config: { effort: 'medium', format: { type: 'json_schema', schema: GROUPS_SCHEMA } },
@@ -275,18 +341,7 @@ export class ClaudeStoryWriter implements StoryWriter {
               },
             },
           ];
-    const notes: BatchCreateParams.Request[] = stories.map((s) => ({
-        custom_id: storyId(s.url),
-        params: {
-          model: STORY_MODEL,
-          max_tokens: 400,
-          // One short sentence needs no thinking; this is how Sonnet 5.5 turns it off.
-          thinking: { type: 'between_tools' },
-          output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
-          system: SYSTEM,
-          messages: [{ role: 'user', content: prompt(s) }],
-        },
-      }));
+    const notes: BatchCreateParams.Request[] = stories.map((s) => ({ custom_id: storyId(s.url), params: noteRequest(s) }));
     const batch = await this.client.messages.batches.create({ requests: [...extras, ...grouping, ...notes] });
     return batch.id;
   }

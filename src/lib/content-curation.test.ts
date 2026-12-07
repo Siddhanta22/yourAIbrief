@@ -9,11 +9,12 @@ const FEEDS: FeedSource[] = [
   { name: 'Beta Blog', url: 'https://beta.test/feed' },
 ];
 
-function rss(items: { title: string; link: string; date: Date; description?: string; image?: string }[]): string {
+function rss(items: { title: string; link: string; date: Date; description?: string; image?: string; categories?: string[] }[]): string {
   return `<?xml version="1.0"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel><title>t</title>${items
     .map(
       (i) => `<item><title>${i.title}</title><link>${i.link}</link><pubDate>${i.date.toUTCString()}</pubDate>` +
-        `<description>${i.description ?? ''}</description>${i.image ? `<media:content url="${i.image}" medium="image"/>` : ''}</item>`,
+        `<description>${i.description ?? ''}</description>${i.image ? `<media:content url="${i.image}" medium="image"/>` : ''}` +
+        `${(i.categories ?? []).map((c) => `<category><![CDATA[${c}]]></category>`).join('')}</item>`,
     )
     .join('')}</channel></rss>`;
 }
@@ -190,6 +191,31 @@ describe('collectStories', () => {
     expect(fetched).not.toContain('https://wide.test/mahjong');
   });
 
+  it('drops posts the feed itself marks as sponsored, from any source', async () => {
+    const fetch = fakeFetch({
+      'https://mag.test/feed': rss([
+        { title: 'Building the next cognitive network', link: 'https://mag.test/ad', date: hoursAgo(1), description: 'AI for enterprise networks.', image: 'https://mag.test/1.jpg', categories: ['Artificial intelligence', 'sponsored'] },
+        { title: 'Partner post about AI', link: 'https://mag.test/partner', date: hoursAgo(1), description: 'x', image: 'https://mag.test/2.jpg', categories: ['Sponsored Content'] },
+        { title: 'OpenAI’s chief scientist on AI risk', link: 'https://mag.test/news', date: hoursAgo(1), description: 'x', image: 'https://mag.test/3.jpg', categories: ['Artificial intelligence'] },
+      ]),
+    });
+
+    const { stories } = await collectStories({ fetch, now: NOW, feeds: [{ name: 'Mag', url: 'https://mag.test/feed' }] });
+
+    expect(stories.map((s) => s.url)).toEqual(['https://mag.test/news']);
+  });
+
+  it('drops sponsored posts from Atom feeds too', async () => {
+    const atom = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>t</title>` +
+      `<entry><title>Paid AI post</title><link href="https://atom.test/ad"/><updated>${hoursAgo(1).toISOString()}</updated><summary>AI things.</summary><category term="Sponsored Content"/></entry>` +
+      `<entry><title>Real AI news</title><link href="https://atom.test/news"/><updated>${hoursAgo(1).toISOString()}</updated><summary>AI things.</summary><category term="AI"/></entry></feed>`;
+    const fetch = fakeFetch({ 'https://atom.test/feed': atom, 'https://atom.test/news': page({ image: 'https://atom.test/1.jpg' }), 'https://atom.test/ad': page({}) });
+
+    const { stories } = await collectStories({ fetch, now: NOW, feeds: [{ name: 'Atom', url: 'https://atom.test/feed' }] });
+
+    expect(stories.map((s) => s.url)).toEqual(['https://atom.test/news']);
+  });
+
   it('drops a source’s filler and paywalled posts by its own rules', async () => {
     const fetch = fakeFetch({
       'https://stat.test/feed': rss([
@@ -278,6 +304,19 @@ describe('pickSections', () => {
     expect(quick.map((s) => [s.id, s.articles.length])).toEqual([['research', 3], ['whats-popping', 3]]);
     const deep = pickSections(pool, ['research'], { since: hoursAgo(24), perSection: 8, extraStories: true });
     expect(deep[0].articles).toHaveLength(8);
+  });
+
+  it('never sends a story Claude scored below 3, but sends one it hasn’t scored yet', () => {
+    const scored = [
+      { ...story(0, 'research'), score: 2 },
+      { ...story(1, 'research'), score: 1 },
+      { ...story(2, 'research'), score: 3 },
+      { ...story(3, 'research'), score: null },
+      { ...story(4, 'research') },
+      { ...story(5, 'ai-news'), score: 2 },
+    ];
+    const sections = pickSections(scored, ['research'], { since: hoursAgo(24), perSection: 10, extraStories: true });
+    expect(sections.flatMap((s) => s.articles.map((a) => a.id))).toEqual(['research-2', 'research-3', 'research-4']);
   });
 
   it('leaves out the extra stories section when the reader turned it off', () => {
