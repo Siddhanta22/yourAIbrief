@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { buildUnsubscribeUrl, verifyUnsubscribe, buildClickUrl, verifyClick } from './signedLinks';
+import { buildUnsubscribeUrl, verifyUnsubscribe, buildClickUrl, verifyClick, buildPreferencesUrl, verifyPreferences } from './signedLinks';
 
 const BASE = 'https://brief.example';
 
@@ -34,5 +34,21 @@ describe('click-tracking links', () => {
   it('cannot be reused as an unsubscribe link', () => {
     const p = params(buildClickUrl(BASE, 'alice@example.com', ''));
     expect(verifyUnsubscribe('alice@example.com', p.get('sig')!)).toBe(false);
+  });
+});
+
+describe('preferences links', () => {
+  it('open the reader’s own settings, and stop working if the address is changed', () => {
+    const url = new URL(buildPreferencesUrl('https://brief.example', 'sam@example.com', 'quick'));
+    expect(url.pathname).toBe('/preferences');
+    expect(url.searchParams.get('offer')).toBe('quick');
+    const sig = url.searchParams.get('sig');
+    expect(verifyPreferences('sam@example.com', sig)).toBe(true);
+    expect(verifyPreferences('someone-else@example.com', sig)).toBe(false);
+  });
+
+  it('cannot be swapped with an unsubscribe signature', () => {
+    const unsub = new URL(buildUnsubscribeUrl('https://brief.example', 'sam@example.com'));
+    expect(verifyPreferences('sam@example.com', unsub.searchParams.get('sig'))).toBe(false);
   });
 });

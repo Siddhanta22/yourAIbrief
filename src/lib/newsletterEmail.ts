@@ -1,6 +1,7 @@
 import type { NewsletterArticle, NewsletterSection } from '@/types';
 import { isKnownTimezone } from './subscribeInput';
-import { buildClickUrl, buildOneClickUnsubscribeUrl, buildUnsubscribeUrl } from './signedLinks';
+import { buildClickUrl, buildOneClickUnsubscribeUrl, buildPreferencesUrl, buildUnsubscribeUrl } from './signedLinks';
+import type { Length } from './readerPrefs';
 import { TOPICS } from './topics';
 import { BRAND_NAME, C, FONT, chip, emailShell, escapeHtml } from './emailLayout';
 
@@ -96,6 +97,8 @@ export function renderNewsletterEmail(
     date?: Date;
     timeZone?: string;
     issueNumber?: number;
+    length?: Length;
+    welcomeBack?: boolean; // first issue after a pause ended
   }
 ): RenderedEmail {
   const { baseUrl, recipient } = opts;
@@ -104,7 +107,12 @@ export function renderNewsletterEmail(
   const timeZone = opts.timeZone && isKnownTimezone(opts.timeZone) ? opts.timeZone : 'UTC';
   const period = PERIOD[opts.frequency ?? 'daily'] ?? PERIOD.daily;
   const unsubscribeUrl = buildUnsubscribeUrl(baseUrl, recipient.email);
-  const manageUrl = new URL('/dashboard', baseUrl).toString();
+  const manageUrl = buildPreferencesUrl(baseUrl, recipient.email);
+  const pauseUrl = buildPreferencesUrl(baseUrl, recipient.email, 'pause');
+  const lengthSwitch =
+    opts.length === 'quick'
+      ? { url: buildPreferencesUrl(baseUrl, recipient.email, 'deep'), label: 'Want more? Go Deep 📚' }
+      : { url: buildPreferencesUrl(baseUrl, recipient.email, 'quick'), label: 'Too long? Switch to Quick ⚡' };
   const openPixel = new URL('/api/track/open', baseUrl);
   openPixel.searchParams.set('nId', issue.id);
 
@@ -145,6 +153,15 @@ export function renderNewsletterEmail(
   const lineup = sections
     .map((s) => `${SECTION_EMOJI[s.id] ?? '•'}&nbsp;${escapeHtml(s.title).replace(/ /g, '&nbsp;')}&nbsp;<span style="color:${C.faint};">(${s.articles.length})</span>`)
     .join('&nbsp;&nbsp; ');
+
+  const welcomeBack = opts.welcomeBack
+    ? `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;">
+      <tr><td style="padding:12px 16px;background:${C.tint};border-radius:10px;font-family:${FONT};font-size:14px;line-height:1.6;color:${C.body};">
+        👋 <strong style="color:${C.ink};">Welcome back!</strong> Your brief is on again. Need another break? <a href="${escapeHtml(pauseUrl)}" style="color:${C.brand};font-weight:700;">Pause again</a>
+      </td></tr>
+    </table>`
+    : '';
 
   const intro = `
     <p style="margin:0 0 6px;font-family:${FONT};font-size:24px;font-weight:800;color:${C.ink};letter-spacing:-0.3px;">${escapeHtml(hello)}</p>
@@ -216,14 +233,14 @@ export function renderNewsletterEmail(
   const footer = `
     ${interests.length > 0 ? `<p style="margin:0 0 10px;">Tuned to: ${interests.map((i) => chip(i)).join('')}</p>` : ''}
     <p style="margin:0 0 6px;">You get this ${escapeHtml(opts.frequency ?? 'daily')} because you subscribed to ${BRAND_NAME}.</p>
-    <p style="margin:0;"><a href="${escapeHtml(manageUrl)}" style="color:${C.muted};">Change topics or schedule</a> &nbsp;·&nbsp; <a href="${escapeHtml(unsubscribeUrl)}" style="color:${C.muted};">Unsubscribe</a></p>
+    <p style="margin:0;"><a href="${escapeHtml(manageUrl)}" style="color:${C.muted};">⚙️ Manage preferences</a> &nbsp;·&nbsp; <a href="${escapeHtml(lengthSwitch.url)}" style="color:${C.muted};">${lengthSwitch.label}</a> &nbsp;·&nbsp; <a href="${escapeHtml(unsubscribeUrl)}" style="color:${C.muted};">Unsubscribe</a></p>
     <img src="${escapeHtml(openPixel.toString())}" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px;" />`;
 
   const html = emailShell({
     title: subject,
     preheader,
     header,
-    content: intro + leadHtml + sectionsHtml + outro,
+    content: welcomeBack + intro + leadHtml + sectionsHtml + outro,
     footer,
   });
 
@@ -237,6 +254,7 @@ export function renderNewsletterEmail(
     `${BRAND_NAME} · ${kicker}`,
     '',
     hello,
+    ...(opts.welcomeBack ? [`Welcome back! Your brief is on again. Need another break? ${pauseUrl}`] : []),
     `${count} ${storyWord} worth knowing ${period.noun}.`,
     '',
     lead ? `TOP STORY\n${textStory(lead)}` : '',
@@ -251,7 +269,8 @@ export function renderNewsletterEmail(
     `— ${SIGNATURE}`,
     '',
     '---',
-    `Change topics or schedule: ${manageUrl}`,
+    `Manage preferences: ${manageUrl}`,
+    `${lengthSwitch.label}: ${lengthSwitch.url}`,
     `Unsubscribe: ${unsubscribeUrl}`,
   ]
     .filter((line) => line !== null)

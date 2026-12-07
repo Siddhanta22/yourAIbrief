@@ -128,6 +128,23 @@ describe('newsletter copy', () => {
     }
   });
 
+  it('links to the reader’s own preferences and offers the other length', () => {
+    const links = (length: 'quick' | 'standard') =>
+      hrefs(renderNewsletterEmail(twoStories, {
+        baseUrl: 'https://brief.example', recipient: { email: 'sam.lee@example.com' }, length,
+      }).html).filter((u) => u.pathname === '/preferences');
+    expect(links('standard').map((u) => u.searchParams.get('offer'))).toEqual([null, 'quick']);
+    expect(links('quick').map((u) => u.searchParams.get('offer'))).toEqual([null, 'deep']);
+  });
+
+  it('welcomes readers back after a pause, with a way to pause again', () => {
+    const { html } = renderNewsletterEmail(twoStories, {
+      baseUrl: 'https://brief.example', recipient: { email: 'sam.lee@example.com' }, welcomeBack: true,
+    });
+    expect(html).toContain('Welcome back');
+    expect(hrefs(html).some((u) => u.pathname === '/preferences' && u.searchParams.get('offer') === 'pause')).toBe(true);
+  });
+
   it('shows the issue number and includes a plain-text version with every link', () => {
     const { html, text } = renderTwo('Sam');
     expect(html).toContain('Issue #12');

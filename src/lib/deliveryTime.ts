@@ -1,3 +1,4 @@
+import { isPaused } from './readerPrefs';
 // User.preferredSendTime is stored as 24-hour "HH:MM" (that's what the native
 // <input type="time"> in SubscriptionForm produces, and what /api/subscribe
 // stores as-is). The 12-hour "HH:MM AM/PM" fallback below only exists for any
@@ -66,6 +67,7 @@ const HOUR_MS = 60 * 60 * 1000;
 // previous one, so a late or skipped run still delivers. The caller's
 // once-per-period claim stops the second hour from sending again.
 export function isUserDue(user: DeliverySchedule, now: Date): { due: boolean; reason: string } {
+  if (isPaused(user.preferences, now)) return { due: false, reason: 'paused' };
   const current = matchesSlot(user, now);
   if (current.due) return current;
   const late = matchesSlot(user, new Date(now.getTime() - HOUR_MS));

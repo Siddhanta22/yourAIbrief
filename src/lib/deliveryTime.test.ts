@@ -64,3 +64,16 @@ describe('isUserDue', () => {
     expect(isUserDue(user('31'), new Date('2027-02-27T07:00:00Z')).due).toBe(false);
   });
 });
+
+describe('pausing', () => {
+  const user = (pausedUntil?: string) => ({
+    preferredSendTime: '08:00',
+    timezone: 'UTC',
+    preferences: { frequency: 'daily', ...(pausedUntil ? { pausedUntil } : {}) },
+  });
+
+  it('sends nothing while a pause is running, and resumes once it ends', () => {
+    expect(isUserDue(user('2026-12-20T00:00:00Z'), new Date('2026-12-10T08:00:00Z')).due).toBe(false);
+    expect(isUserDue(user('2026-12-20T00:00:00Z'), new Date('2026-12-20T08:00:00Z')).due).toBe(true);
+  });
+});

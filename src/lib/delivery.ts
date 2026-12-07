@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { ContentCurationService } from '@/lib/content-curation';
 import { SimpleEmailService } from '@/lib/simple-email';
 import { renderNewsletterEmail } from '@/lib/newsletterEmail';
+import { applyPreferenceChange, readerPrefs, storiesPerSection } from '@/lib/readerPrefs';
 
 export interface DeliverableUser {
   id: string;
@@ -16,11 +17,6 @@ export type DeliveryResult = 'sent' | 'empty' | 'failed';
 
 const curation = new ContentCurationService();
 
-function frequencyOf(preferences: unknown): string {
-  const f = (preferences as { frequency?: unknown } | null)?.frequency;
-  return typeof f === 'string' ? f : 'daily';
-}
-
 // Curates, stores and emails one issue to one user. The issue row is kept only
 // if the email actually went out, and an issue with no stories is never sent.
 export async function deliverIssue(user: DeliverableUser, opts: { title?: string; now?: Date } = {}): Promise<DeliveryResult> {
@@ -28,7 +24,14 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
   const title = opts.title ?? 'Your AI Brief';
   const interests = user.userInterests.map((i) => i.category);
 
-  const curated = await curation.curateContent(interests, now);
+  const prefs = readerPrefs(user.preferences);
+  // A pause that has run out: this is the first issue back.
+  const welcomeBack = prefs.pausedUntil !== null && new Date(prefs.pausedUntil).getTime() <= now.getTime();
+
+  const curated = await curation.curateContent(interests, now, {
+    perSection: storiesPerSection(prefs.length),
+    extraStories: prefs.extraStories,
+  });
   if (curated.articles.length === 0) return 'empty';
 
   const issue = await prisma.newsletter.create({
@@ -52,7 +55,9 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
       {
         baseUrl: process.env.NEXTAUTH_URL || 'http://localhost:3000',
         recipient: { email: user.email, name: user.name },
-        frequency: frequencyOf(user.preferences),
+        frequency: prefs.frequency,
+        length: prefs.length,
+        welcomeBack,
         interests,
         date: now,
         timeZone: user.timezone ?? undefined,
@@ -81,5 +86,12 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
       data: { to: user.email, subject: title, status: 'SENT', metadata: { userId: user.id, newsletterId: issue.id } },
     })
     .catch((logError) => console.error('[Delivery] could not log send:', logError));
+
+  if (welcomeBack) {
+    // Welcome them back only once.
+    await prisma.user
+      .update({ where: { id: user.id }, data: { preferences: applyPreferenceChange(user.preferences, { resume: true }, now) as any } })
+      .catch((error) => console.error('[Delivery] could not clear finished pause:', error));
+  }
   return 'sent';
 }

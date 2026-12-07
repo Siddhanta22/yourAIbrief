@@ -53,3 +53,20 @@ export function buildClickUrl(baseUrl: string, newsletterId: string, articleUrl:
 export function verifyClick(newsletterId: string, articleUrl: string, sig: string | null | undefined): boolean {
   return matches(sign('click', newsletterId, articleUrl), sig);
 }
+
+// A reader's own settings page, no sign-in needed. `offer` highlights one change
+// for the reader to confirm (security scanners open every link in an email, so a
+// link alone never changes anything).
+export type PreferencesOffer = 'quick' | 'deep' | 'pause';
+
+export function buildPreferencesUrl(baseUrl: string, email: string, offer?: PreferencesOffer): string {
+  const url = new URL('/preferences', baseUrl);
+  url.searchParams.set('email', email);
+  url.searchParams.set('sig', sign('preferences', email));
+  if (offer) url.searchParams.set('offer', offer);
+  return url.toString();
+}
+
+export function verifyPreferences(email: string, sig: string | null | undefined): boolean {
+  return matches(sign('preferences', email), sig);
+}
