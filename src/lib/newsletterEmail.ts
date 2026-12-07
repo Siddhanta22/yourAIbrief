@@ -1,6 +1,6 @@
 import type { NewsletterArticle, NewsletterSection } from '@/types';
 import { isKnownTimezone } from './subscribeInput';
-import { buildClickUrl, buildOneClickUnsubscribeUrl, buildPreferencesUrl, buildUnsubscribeUrl } from './signedLinks';
+import { buildClickUrl, buildOneClickUnsubscribeUrl, buildPreferencesUrl, buildUnsubscribeUrl, buildVoteUrl } from './signedLinks';
 import type { Length } from './readerPrefs';
 import { TOPICS } from './topics';
 import { BRAND_NAME, C, FONT, chip, emailShell, escapeHtml } from './emailLayout';
@@ -99,6 +99,7 @@ export function renderNewsletterEmail(
     issueNumber?: number;
     length?: Length;
     welcomeBack?: boolean; // first issue after a pause ended
+    askToDrop?: string | null; // a topic the reader keeps marking "Not my topic"
   }
 ): RenderedEmail {
   const { baseUrl, recipient } = opts;
@@ -140,6 +141,10 @@ export function renderNewsletterEmail(
   const clickUrl = (a: NewsletterArticle) => buildClickUrl(baseUrl, issue.id, a.url);
   const meta = (a: NewsletterArticle) =>
     `${escapeHtml(a.source)} · ${escapeHtml(ago(new Date(a.publishedAt), date, timeZone))}`;
+  const votes = (a: NewsletterArticle) =>
+    `<a href="${escapeHtml(buildVoteUrl(baseUrl, issue.id, a.url, 'up'))}" title="More like this" style="text-decoration:none;">👍</a>&nbsp;&nbsp;<a href="${escapeHtml(buildVoteUrl(baseUrl, issue.id, a.url, 'down'))}" title="Less like this" style="text-decoration:none;">👎</a>`;
+  const dropLabel = opts.askToDrop ? TOPIC_LABELS[opts.askToDrop] ?? opts.askToDrop : null;
+  const dropUrl = opts.askToDrop ? buildPreferencesUrl(baseUrl, recipient.email, 'drop', opts.askToDrop) : null;
 
   // ---------- HTML ----------
   const kicker = [longDate, opts.issueNumber ? `Issue #${opts.issueNumber}` : null, `${minutes}-min read`]
@@ -163,6 +168,15 @@ export function renderNewsletterEmail(
     </table>`
     : '';
 
+  const dropAsk = dropLabel
+    ? `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;">
+      <tr><td style="padding:12px 16px;background:${C.tint};border-radius:10px;font-family:${FONT};font-size:14px;line-height:1.6;color:${C.body};">
+        🤔 You’ve said a few ${escapeHtml(dropLabel)} stories aren’t your thing. <strong style="color:${C.ink};">Drop ${escapeHtml(dropLabel)} from your topics?</strong> <a href="${escapeHtml(dropUrl!)}" style="color:${C.brand};font-weight:700;">Yes, drop it</a>
+      </td></tr>
+    </table>`
+    : '';
+
   const intro = `
     <p style="margin:0 0 6px;font-family:${FONT};font-size:24px;font-weight:800;color:${C.ink};letter-spacing:-0.3px;">${escapeHtml(hello)}</p>
     <p style="margin:0 0 20px;font-family:${FONT};font-size:16px;line-height:1.6;color:${C.body};">
@@ -181,7 +195,7 @@ export function renderNewsletterEmail(
         <p style="margin:0 0 8px;font-family:${FONT};font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${C.brand};">🏆 Top story</p>
         <a href="${escapeHtml(clickUrl(lead))}" style="font-family:${FONT};font-size:22px;line-height:1.3;font-weight:800;color:${C.ink};text-decoration:none;">${escapeHtml(lead.title)}</a>
         ${lead.summary ? `<p style="margin:10px 0 0;font-family:${FONT};font-size:16px;line-height:1.6;color:${C.body};">${escapeHtml(lead.summary)}</p>` : ''}
-        <p style="margin:14px 0 0;font-family:${FONT};font-size:13px;color:${C.muted};">${meta(lead)} &nbsp;·&nbsp; <a href="${escapeHtml(clickUrl(lead))}" style="color:${C.brand};font-weight:700;text-decoration:none;">Read the full story →</a></p>
+        <p style="margin:14px 0 0;font-family:${FONT};font-size:13px;color:${C.muted};">${meta(lead)} &nbsp;·&nbsp; <a href="${escapeHtml(clickUrl(lead))}" style="color:${C.brand};font-weight:700;text-decoration:none;">Read the full story →</a> &nbsp;·&nbsp; ${votes(lead)}</p>
       </td></tr>
     </table>`
     : '';
@@ -200,7 +214,7 @@ export function renderNewsletterEmail(
           <td valign="top" style="padding:0 0 20px;">
             <a href="${escapeHtml(clickUrl(a))}" style="font-family:${FONT};font-size:17px;line-height:1.4;font-weight:700;color:${C.ink};text-decoration:none;">${escapeHtml(a.title)}</a>
             ${a.summary ? `<p style="margin:6px 0 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${C.body};">${escapeHtml(a.summary)}</p>` : ''}
-            <p style="margin:6px 0 0;font-family:${FONT};font-size:13px;color:${C.muted};">${meta(a)} &nbsp;·&nbsp; <a href="${escapeHtml(clickUrl(a))}" style="color:${C.brand};font-weight:600;text-decoration:none;">Read →</a></p>
+            <p style="margin:6px 0 0;font-family:${FONT};font-size:13px;color:${C.muted};">${meta(a)} &nbsp;·&nbsp; <a href="${escapeHtml(clickUrl(a))}" style="color:${C.brand};font-weight:600;text-decoration:none;">Read →</a> &nbsp;·&nbsp; ${votes(a)}</p>
           </td>
         </tr>`;
         })
@@ -240,7 +254,7 @@ export function renderNewsletterEmail(
     title: subject,
     preheader,
     header,
-    content: welcomeBack + intro + leadHtml + sectionsHtml + outro,
+    content: welcomeBack + dropAsk + intro + leadHtml + sectionsHtml + outro,
     footer,
   });
 
@@ -255,6 +269,7 @@ export function renderNewsletterEmail(
     '',
     hello,
     ...(opts.welcomeBack ? [`Welcome back! Your brief is on again. Need another break? ${pauseUrl}`] : []),
+    ...(dropLabel ? [`Drop ${dropLabel} from your topics? ${dropUrl}`] : []),
     `${count} ${storyWord} worth knowing ${period.noun}.`,
     '',
     lead ? `TOP STORY\n${textStory(lead)}` : '',

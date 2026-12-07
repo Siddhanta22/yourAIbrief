@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { buildUnsubscribeUrl, verifyUnsubscribe, buildClickUrl, verifyClick, buildPreferencesUrl, verifyPreferences, buildRecapShareUrl, readRecapShare } from './signedLinks';
+import { buildUnsubscribeUrl, verifyUnsubscribe, buildClickUrl, verifyClick, buildPreferencesUrl, verifyPreferences, buildRecapShareUrl, readRecapShare, buildVoteUrl, readVote } from './signedLinks';
 
 const BASE = 'https://brief.example';
 
@@ -64,5 +64,20 @@ describe('recap share links', () => {
 
     url.searchParams.set('b', '999');
     expect(readRecapShare(2026, url.searchParams)).toBeNull();
+  });
+});
+
+describe('vote links', () => {
+  it('record a vote on one story in one issue, and reject any edit', () => {
+    const url = new URL(buildVoteUrl(BASE, 'issue-1', 'https://news.example/a?x=1&y=2', 'down'));
+    expect(url.pathname).toBe('/feedback');
+    const p = url.searchParams;
+    expect(readVote(p)).toEqual({ newsletterId: 'issue-1', url: 'https://news.example/a?x=1&y=2', vote: 'down' });
+
+    for (const [key, value] of [['v', 'up'], ['n', 'issue-2'], ['u', 'https://evil.example']] as const) {
+      const edited = new URLSearchParams(p);
+      edited.set(key, value);
+      expect(readVote(edited)).toBeNull();
+    }
   });
 });

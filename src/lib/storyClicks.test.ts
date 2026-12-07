@@ -8,7 +8,7 @@ const sections = [
 
 describe('clickedStory', () => {
   it('finds the clicked story and the topic it was filed under', () => {
-    expect(clickedStory(sections, 'https://a.test/1')).toEqual({ title: 'Protein model', url: 'https://a.test/1', topic: 'research' });
+    expect(clickedStory(sections, 'https://a.test/1')).toEqual({ title: 'Protein model', url: 'https://a.test/1', topic: 'research', source: 'a.test' });
   });
 
   it('uses the story’s own topic for extra stories outside the reader’s topics', () => {

@@ -270,6 +270,7 @@ const DEFAULT_PER_SECTION = 5;
 export interface SectionOptions {
   perSection: number;
   extraStories: boolean; // add a closing section of the best stories outside the reader's topics
+  demoted?: Set<string>; // outlets readers flagged as low quality: their stories go last
 }
 
 // A section per chosen topic (stories from the last 2 days), then, if wanted,
@@ -278,6 +279,10 @@ export function pickSections(pool: NewsletterArticle[], userInterests: string[],
   const used = new Set<string>();
   const sections: NewsletterSection[] = [];
   const age = (a: NewsletterArticle) => now.getTime() - new Date(a.publishedAt).getTime();
+  if (opts.demoted?.size) {
+    const demoted = opts.demoted;
+    pool = [...pool.filter((a) => !demoted.has(a.source)), ...pool.filter((a) => demoted.has(a.source))];
+  }
 
   for (const topic of userInterests) {
     if (!TOPIC_LABELS[topic]) continue;

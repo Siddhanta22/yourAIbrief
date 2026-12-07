@@ -179,4 +179,15 @@ describe('pickSections', () => {
     const sections = pickSections(pool, ['research'], NOW, { perSection: 5, extraStories: false });
     expect(sections.map((s) => s.id)).toEqual(['research']);
   });
+
+  it('puts stories from flagged outlets after the rest, without leaving them out', () => {
+    const mixed = [
+      { ...story(0, 'research'), source: 'Hype Daily' },
+      { ...story(1, 'research'), source: 'Hype Daily' },
+      story(2, 'research'),
+      story(3, 'research'),
+    ];
+    const [research] = pickSections(mixed, ['research'], NOW, { perSection: 3, extraStories: false, demoted: new Set(['Hype Daily']) });
+    expect(research.articles.map((a) => a.id)).toEqual(['research-2', 'research-3', 'research-0']);
+  });
 });

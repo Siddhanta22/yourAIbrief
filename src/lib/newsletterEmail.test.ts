@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { renderNewsletterEmail } from './newsletterEmail';
-import { verifyClick, verifyUnsubscribe } from './signedLinks';
+import { readVote, verifyClick, verifyUnsubscribe } from './signedLinks';
 
 beforeAll(() => {
   process.env.NEXTAUTH_SECRET = 'test-secret';
@@ -153,4 +153,24 @@ describe('newsletter copy', () => {
     expect(text.match(/\/api\/track\/click/g)).toHaveLength(2);
     expect(text).toContain('/unsubscribe');
   });
+
+  it('puts signed 👍 and 👎 links under every story', () => {
+    const votes = hrefs(renderTwo('Sam').html).filter((u) => u.pathname === '/feedback').map((u) => readVote(u.searchParams));
+    expect(votes).toHaveLength(4);
+    expect(votes).toContainEqual({ newsletterId: twoStories.id, url: twoStories.sections[0].articles[1].url, vote: 'down' });
+    expect(votes).toContainEqual({ newsletterId: twoStories.id, url: twoStories.sections[0].articles[0].url, vote: 'up' });
+  });
+
+  it('asks whether to drop a topic the reader keeps marking as not theirs', () => {
+    const { html, text } = renderNewsletterEmail(twoStories, {
+      baseUrl: 'https://brief.example', recipient: { email: 'sam.lee@example.com' }, askToDrop: 'crypto',
+    });
+    expect(html).toContain('Drop Crypto &amp; Blockchain from your topics?');
+    const yes = hrefs(html).find((u) => u.searchParams.get('offer') === 'drop')!;
+    expect(yes.pathname).toBe('/preferences');
+    expect(yes.searchParams.get('topic')).toBe('crypto');
+    expect(text).toContain('Drop Crypto & Blockchain from your topics?');
+    expect(renderTwo('Sam').html).not.toContain('from your topics?');
+  });
 });
+

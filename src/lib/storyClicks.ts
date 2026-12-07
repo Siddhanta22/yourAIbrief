@@ -7,6 +7,7 @@ export interface ClickedStory {
   title: string;
   url: string;
   topic: string;
+  source: string;
 }
 
 interface StoredSection {
@@ -23,7 +24,7 @@ export function clickedStory(sections: unknown, url: string): ClickedStory | nul
       if (a?.url !== url) continue;
       // Extra stories sit in a "misc" section; their own category is the real topic.
       const topic = section.category === 'misc' || !section.category ? a.category : section.category;
-      return { title: String(a.title ?? ''), url, topic: typeof topic === 'string' ? topic : 'misc' };
+      return { title: String(a.title ?? ''), url, topic: typeof topic === 'string' ? topic : 'misc', source: String(a.source ?? '') };
     }
   }
   return null;

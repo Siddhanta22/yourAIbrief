@@ -57,13 +57,14 @@ export function verifyClick(newsletterId: string, articleUrl: string, sig: strin
 // A reader's own settings page, no sign-in needed. `offer` highlights one change
 // for the reader to confirm (security scanners open every link in an email, so a
 // link alone never changes anything).
-export type PreferencesOffer = 'quick' | 'deep' | 'pause';
+export type PreferencesOffer = 'quick' | 'deep' | 'pause' | 'drop';
 
-export function buildPreferencesUrl(baseUrl: string, email: string, offer?: PreferencesOffer): string {
+export function buildPreferencesUrl(baseUrl: string, email: string, offer?: PreferencesOffer, topic?: string): string {
   const url = new URL('/preferences', baseUrl);
   url.searchParams.set('email', email);
   url.searchParams.set('sig', sign('preferences', email));
   if (offer) url.searchParams.set('offer', offer);
+  if (topic) url.searchParams.set('topic', topic);
   return url.toString();
 }
 
@@ -96,4 +97,32 @@ export function readRecapShare(year: number, params: URLSearchParams): RecapNumb
   if (!/^\d{1,6}$/.test(b) || !/^\d{1,7}$/.test(l)) return null;
   if (!matches(sign('recap', String(year), b, l, t), params.get('sig'))) return null;
   return { year, briefs: Number(b), linksOpened: Number(l), topTopic: t || null };
+}
+
+// 👍 / 👎 under each story. The link opens a page that records the vote with a
+// POST, so a scanner opening the link records nothing.
+export type Vote = 'up' | 'down';
+
+export interface VoteLink {
+  newsletterId: string;
+  url: string;
+  vote: Vote;
+}
+
+export function buildVoteUrl(baseUrl: string, newsletterId: string, articleUrl: string, vote: Vote): string {
+  const url = new URL('/feedback', baseUrl);
+  url.searchParams.set('n', newsletterId);
+  url.searchParams.set('u', articleUrl);
+  url.searchParams.set('v', vote);
+  url.searchParams.set('sig', sign('vote', newsletterId, articleUrl, vote));
+  return url.toString();
+}
+
+export function readVote(params: URLSearchParams): VoteLink | null {
+  const newsletterId = params.get('n') ?? '';
+  const url = params.get('u') ?? '';
+  const vote = params.get('v');
+  if (!newsletterId || !url || (vote !== 'up' && vote !== 'down')) return null;
+  if (!matches(sign('vote', newsletterId, url, vote), params.get('sig'))) return null;
+  return { newsletterId, url, vote };
 }

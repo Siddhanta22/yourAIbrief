@@ -48,6 +48,7 @@ export default function PreferencesContent() {
   const email = params?.get('email') ?? '';
   const sig = params?.get('sig') ?? '';
   const offer = params?.get('offer');
+  const offerTopic = params?.get('topic') ?? '';
 
   const [reader, setReader] = useState<Reader | null>(null);
   const [draft, setDraft] = useState<Reader | null>(null);
@@ -165,6 +166,19 @@ export default function PreferencesContent() {
         title: 'Go Deep 📚?',
         body: 'Up to 8 stories per topic, for when you want everything.',
         actions: [{ label: 'Yes, go Deep', run: () => save({ change: { length: 'deep' } }, 'Done. Your briefs are now Deep 📚') }],
+      };
+    }
+    if (offer === 'drop' && reader.topics.includes(offerTopic)) {
+      const label = TOPICS.find((t) => t.id === offerTopic)?.label ?? offerTopic;
+      return {
+        title: `Drop ${label}?`,
+        body: 'You’ve marked a few of these stories as not your topic. Your brief will stop including them. You can add it back any time below.',
+        actions: [
+          {
+            label: `Yes, drop ${label}`,
+            run: () => save({ topics: reader.topics.filter((t) => t !== offerTopic) }, `Done. ${label} is out of your brief.`),
+          },
+        ],
       };
     }
     if (offer === 'pause' && !paused) {
