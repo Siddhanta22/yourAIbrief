@@ -217,6 +217,10 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
         issueNumber,
       }
     );
+    // Kept for "View in browser"; a failure here must not stop the send.
+    await prisma.newsletter
+      .update({ where: { id: issue.id }, data: { html: email.html } })
+      .catch((error) => console.error('[Delivery] could not keep the web copy:', error));
     await new SimpleEmailService().sendNewsletter(user.email, email);
   } catch (error) {
     await prisma.newsletter.delete({ where: { id: issue.id } }).catch(() => {});

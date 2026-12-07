@@ -161,3 +161,15 @@ export function readQuiz(params: URLSearchParams): QuizLink | null {
   const choice = index('a');
   return { newsletterId, extrasId, question: choice === null ? null : question, choice: question === null ? null : choice };
 }
+
+// "View in browser": one reader's own issue on the web. Private to whoever
+// has the email, so the link is signed and the page is never indexed.
+export function buildViewUrl(baseUrl: string, newsletterId: string): string {
+  const url = new URL(`/issue/${encodeURIComponent(newsletterId)}`, baseUrl);
+  url.searchParams.set('sig', sign('view', newsletterId));
+  return url.toString();
+}
+
+export function verifyView(newsletterId: string, sig: string | null | undefined): boolean {
+  return matches(sign('view', newsletterId), sig);
+}

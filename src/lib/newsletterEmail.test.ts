@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { renderNewsletterEmail } from './newsletterEmail';
-import { readQuiz, readVote, verifyClick, verifyUnsubscribe } from './signedLinks';
+import { readQuiz, readVote, verifyClick, verifyUnsubscribe, verifyView } from './signedLinks';
 
 beforeAll(() => {
   process.env.NEXTAUTH_SECRET = 'test-secret';
@@ -255,5 +255,15 @@ describe('extra boxes', () => {
 
   it('shows no boxes when there are none', () => {
     expect(withBoxes(undefined).html).not.toMatch(/of the (day|week)|quiz/i);
+  });
+});
+
+describe('view in browser', () => {
+  it('links to this issue on the web at the top, in both versions', () => {
+    const { html, text } = render();
+    const view = hrefs(html).find((u) => u.pathname === '/issue/issue-1')!;
+    expect(verifyView('issue-1', view.searchParams.get('sig'))).toBe(true);
+    expect(html.indexOf('View in browser')).toBeLessThan(html.indexOf('Alice'));
+    expect(text.split('\n').slice(0, 3).join('\n')).toContain('/issue/issue-1');
   });
 });

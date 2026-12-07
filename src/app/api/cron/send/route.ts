@@ -5,6 +5,7 @@ import { deliverIssue } from '@/lib/delivery';
 import { runLifecycle } from '@/lib/lifecycleSend';
 import { getArticlePool } from '@/lib/content-curation';
 import { refreshNotes } from '@/lib/storyNotes';
+import { saveDailyBriefs } from '@/lib/dailyBriefStore';
 import { PrismaNoteStore } from '@/lib/storyNoteStore';
 import { ClaudeStoryWriter } from '@/lib/claudeStoryWriter';
 
@@ -83,13 +84,29 @@ export async function GET(request: NextRequest) {
 
   // Claude's "Why it matters" lines for the next runs: save what the last batch
   // wrote, send the new stories. Skipped without an API key.
-  const notes = process.env.ANTHROPIC_API_KEY
-    ? await refreshNotes({ pool: await getArticlePool(), store: new PrismaNoteStore(), writer: new ClaudeStoryWriter(), now }).catch((error) => {
+  // One pool for the notes and the daily pages (usually still cached from the sends).
+  const pool = await getArticlePool().catch((error) => {
+    console.error('[Cron] could not load stories:', error);
+    return null;
+  });
+
+  const notes = !pool
+    ? 'no stories'
+    : process.env.ANTHROPIC_API_KEY
+    ? await refreshNotes({ pool, store: new PrismaNoteStore(), writer: new ClaudeStoryWriter(), now }).catch((error) => {
         console.error('[Cron] story notes failed:', error);
         return null;
       })
     : 'no ANTHROPIC_API_KEY';
 
-  console.log('[Cron] run complete', counts, lifecycle, notes);
-  return NextResponse.json({ ok: true, ...counts, lifecycle, notes });
+  // The public "Today in AI" pages, from the same pool.
+  const dailyPages = pool
+    ? await saveDailyBriefs(pool, now).catch((error) => {
+        console.error('[Cron] daily pages failed:', error);
+        return null;
+      })
+    : null;
+
+  console.log('[Cron] run complete', counts, lifecycle, notes, { dailyPages });
+  return NextResponse.json({ ok: true, ...counts, lifecycle, notes, dailyPages });
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { buildUnsubscribeUrl, verifyUnsubscribe, buildClickUrl, verifyClick, buildPreferencesUrl, verifyPreferences, buildRecapShareUrl, readRecapShare, buildVoteUrl, readVote, buildQuizUrl, readQuiz } from './signedLinks';
+import { buildUnsubscribeUrl, verifyUnsubscribe, buildClickUrl, verifyClick, buildPreferencesUrl, verifyPreferences, buildRecapShareUrl, readRecapShare, buildVoteUrl, readVote, buildQuizUrl, readQuiz, buildViewUrl, verifyView } from './signedLinks';
 
 const BASE = 'https://brief.example';
 
@@ -95,5 +95,14 @@ describe('quiz links', () => {
       p.set(key, value);
       expect(readQuiz(p)).toBeNull();
     }
+  });
+});
+
+describe('view in browser links', () => {
+  it('opens one issue, and only that one', () => {
+    const url = new URL(buildViewUrl(BASE, 'issue-1'));
+    expect(url.pathname).toBe('/issue/issue-1');
+    expect(verifyView('issue-1', url.searchParams.get('sig'))).toBe(true);
+    expect(verifyView('issue-2', url.searchParams.get('sig'))).toBe(false);
   });
 });

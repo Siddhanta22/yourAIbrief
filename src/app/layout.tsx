@@ -5,6 +5,7 @@ import { Providers } from '@/components/providers/Providers';
 import { Navigation } from '@/components/layout/Navigation';
 import { Footer } from '@/components/layout/Footer';
 import { Toaster } from 'react-hot-toast';
+import { siteUrl } from '@/lib/siteUrl';
 // Ensure styled-jsx is included in the server bundle on Vercel
 // (removed) explicit styled-jsx import; not needed and breaks server build
 
@@ -29,7 +30,7 @@ export const metadata: Metadata = {
     address: false,
     telephone: false,
   },
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
+  metadataBase: new URL(siteUrl()),
   openGraph: {
     title: 'YourAIbrief - Your Daily AI Intelligence',
     description: 'Stay ahead with curated AI news, breakthroughs, and insights delivered to your inbox daily.',

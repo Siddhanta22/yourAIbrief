@@ -2,7 +2,7 @@ import type { Milestone } from './lifecycle';
 import type { Figure, QuizQuestion, Term, Tool } from './extras';
 import type { NewsletterArticle, NewsletterSection } from '@/types';
 import { isKnownTimezone } from './subscribeInput';
-import { buildClickUrl, buildOneClickUnsubscribeUrl, buildPreferencesUrl, buildQuizUrl, buildUnsubscribeUrl, buildVoteUrl } from './signedLinks';
+import { buildClickUrl, buildOneClickUnsubscribeUrl, buildPreferencesUrl, buildQuizUrl, buildUnsubscribeUrl, buildViewUrl, buildVoteUrl } from './signedLinks';
 import type { Length } from './readerPrefs';
 import { TOPICS } from './topics';
 import { BRAND_NAME, C, FONT, chip, emailShell, escapeHtml } from './emailLayout';
@@ -182,9 +182,10 @@ export function renderNewsletterEmail(
   const kicker = [longDate, opts.issueNumber ? `Issue #${opts.issueNumber}` : null, `${minutes}-min read`]
     .filter(Boolean)
     .join(' · ');
+  const viewUrl = buildViewUrl(baseUrl, issue.id);
   const header = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
     <td style="font-family:${FONT};font-size:20px;font-weight:800;letter-spacing:-0.5px;color:${C.sky};">${BRAND_NAME}</td>
-    <td align="right" style="font-family:${FONT};font-size:12px;color:${C.muted};">${escapeHtml(kicker)}</td>
+    <td align="right" style="font-family:${FONT};font-size:12px;line-height:1.6;color:${C.muted};">${escapeHtml(kicker)}<br><a href="${escapeHtml(viewUrl)}" style="color:${C.muted};">View in browser</a></td>
   </tr></table>`;
 
   const lineup = sections
@@ -382,6 +383,7 @@ export function renderNewsletterEmail(
       .join('\n');
   const text = [
     `${BRAND_NAME} · ${kicker}`,
+    `View in browser: ${viewUrl}`,
     '',
     hello,
     ...(opts.welcomeBack ? [`Welcome back! Your brief is on again. Need another break? ${pauseUrl}`] : []),

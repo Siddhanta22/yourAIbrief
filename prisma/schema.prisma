@@ -80,6 +80,7 @@ model Newsletter {
   tags        String[]
   sections    Json
   metadata    Json?
+  html        String? // the email as sent, for "View in browser"
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -263,4 +264,13 @@ model BriefExtras {
   updatedAt DateTime  @updatedAt
 
   @@index([batchId])
+}
+
+// The public "Today in AI" page for one UTC day: its top stories across all
+// topics, saved by the hourly run (today and yesterday, so late notes land).
+model DailyBrief {
+  day       String   @id // YYYY-MM-DD (UTC)
+  stories   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

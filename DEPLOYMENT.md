@@ -161,6 +161,23 @@ Daily readers get the tool on Mondays (only in a week with a real launch),
 the term on Wednesdays and the quiz on Fridays; weekly readers get the quiz,
 monthly readers the term. The number appears in every issue that has one.
 
+## "Today in AI" pages and "View in browser"
+
+Each hourly run saves today's and yesterday's top stories (UTC days) to the
+new `DailyBrief` table; they're public at `/brief/YYYY-MM-DD`, `/brief` opens
+the newest day, and `/sitemap.xml` lists them for search engines. Each
+issue's email is also kept with the issue (new `Newsletter.html` column), so
+the "View in browser" link at the top of the email (`/issue/<id>?sig=…`,
+private and never indexed) shows it as sent; older issues are rebuilt from
+their stories, without per-issue touches like the issue number or boxes.
+
+**Before deploying this change, run `npx prisma db push` against production**
+(it only adds the `DailyBrief` table and the nullable `Newsletter.html`
+column). Set `NEXT_PUBLIC_APP_URL` to the public address (for example
+`https://youraibrief.com`) so canonical links and the sitemap use it; without
+it they fall back to `NEXTAUTH_URL`. The
+cron response shows `"dailyPages": 2` once it is working.
+
 ## Post-Deployment Checklist
 
 - [ ] Environment variables set correctly
