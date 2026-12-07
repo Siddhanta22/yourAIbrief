@@ -51,7 +51,14 @@ export async function POST(request: NextRequest) {
   try {
     const token = await createSignInToken(user.email);
     const verifyLink = buildVerifyLink(user.email, token, process.env.NEXTAUTH_URL || request.nextUrl.origin);
-    emailSent = await new SimpleEmailService().sendWelcomeEmail(user.email, user.name || undefined, verifyLink);
+    emailSent = await new SimpleEmailService().sendWelcomeEmail(user.email, user.name || undefined, verifyLink, {
+      interests,
+      frequency,
+      preferredSendTime,
+      dayOfWeek,
+      dayOfMonth,
+      timezone,
+    });
   } catch (error) {
     console.error('[Subscribe] confirmation email failed:', error);
   }

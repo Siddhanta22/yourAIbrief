@@ -1,3 +1,4 @@
+import { isPaused } from './readerPrefs';
 // User.preferredSendTime is stored as 24-hour "HH:MM" (that's what the native
 // <input type="time"> in SubscriptionForm produces, and what /api/subscribe
 // stores as-is). The 12-hour "HH:MM AM/PM" fallback below only exists for any
@@ -61,11 +62,17 @@ function readPreferences(raw: unknown): Record<string, unknown> {
 
 const HOUR_MS = 60 * 60 * 1000;
 
+// The reader's current hour (0-23) in their own timezone.
+export function localHour(now: Date, timezone: string | null | undefined): number {
+  return localParts(now, timezone || 'UTC').hour;
+}
+
 // Called by the scheduler once an hour. A user is due when their slot (chosen
 // hour, and day for weekly/monthly, in their own timezone) is this hour or the
 // previous one, so a late or skipped run still delivers. The caller's
 // once-per-period claim stops the second hour from sending again.
 export function isUserDue(user: DeliverySchedule, now: Date): { due: boolean; reason: string } {
+  if (isPaused(user.preferences, now)) return { due: false, reason: 'paused' };
   const current = matchesSlot(user, now);
   if (current.due) return current;
   const late = matchesSlot(user, new Date(now.getTime() - HOUR_MS));
@@ -100,4 +107,21 @@ function matchesSlot(user: DeliverySchedule, at: Date): { due: boolean; reason: 
   }
 
   return { due: true, reason: 'due' };
+}
+
+const STEP_MS = 15 * 60 * 1000; // fine enough for timezones that are a half or quarter hour off UTC
+
+// When the reader's next brief goes out: the start of their next slot, or of
+// the current one if it is under way (the hourly run still sends it).
+export function nextBriefAt(user: DeliverySchedule, now: Date): Date | null {
+  if (parsePreferredHour(user.preferredSendTime) === null) return null;
+  const inSlot = (t: number) => matchesSlot(user, new Date(t)).due;
+  let t = Math.floor(now.getTime() / STEP_MS) * STEP_MS;
+  if (inSlot(t)) {
+    while (inSlot(t - STEP_MS)) t -= STEP_MS;
+    return new Date(t);
+  }
+  const limit = t + 32 * 24 * HOUR_MS;
+  for (t += STEP_MS; t <= limit; t += STEP_MS) if (inSlot(t)) return new Date(t);
+  return null;
 }

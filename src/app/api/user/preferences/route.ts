@@ -9,17 +9,6 @@ import { isKnownTimezone } from '@/lib/subscribeInput';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-export async function OPTIONS(request: NextRequest) {
-  return new NextResponse(null, {
-    status: 200,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    },
-  });
-}
-
 const updateSchema = z.object({
   name: z.string().trim().max(100).optional(),
   frequency: z.enum(['daily', 'weekly', 'monthly']).optional(),
@@ -32,7 +21,7 @@ const updateSchema = z.object({
   timezone: z.string().max(64).refine(isKnownTimezone, 'Unknown timezone').optional(),
 });
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
     // Get user from session instead of email query param
     const session = await getServerSession(authOptions);
@@ -42,12 +31,7 @@ export async function GET(req: NextRequest) {
         success: false, 
         message: 'Unauthorized' 
       }, { 
-        status: 401,
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-        }
+        status: 401
       });
     }
     
@@ -61,12 +45,7 @@ export async function GET(req: NextRequest) {
         success: false,
         message: 'User not found'
       }, {
-        status: 404,
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-        }
+        status: 404
       });
     }
 
@@ -95,12 +74,6 @@ export async function GET(req: NextRequest) {
         memberSince: user.createdAt,
         lastDelivery: lastDelivery?.sentAt ?? null,
       },
-    }, {
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-      }
     });
   } catch (error) {
     console.error('Get preferences error:', error);
@@ -109,12 +82,7 @@ export async function GET(req: NextRequest) {
       message: 'Failed to fetch preferences',
       error: error instanceof Error ? error.message : 'Unknown error'
     }, { 
-      status: 500,
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-      }
+      status: 500
     });
   }
 }
@@ -129,12 +97,7 @@ export async function POST(req: NextRequest) {
         success: false, 
         message: 'Unauthorized' 
       }, { 
-        status: 401,
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-        }
+        status: 401
       });
     }
 
@@ -146,12 +109,7 @@ export async function POST(req: NextRequest) {
         success: false,
         message: 'Invalid JSON in request body'
       }, { 
-        status: 400,
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-        }
+        status: 400
       });
     }
 
@@ -164,12 +122,7 @@ export async function POST(req: NextRequest) {
         success: false, 
         message: 'User not found' 
       }, { 
-        status: 404,
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-        }
+        status: 404
       });
     }
 
@@ -219,12 +172,6 @@ export async function POST(req: NextRequest) {
         preferences: updated.preferences, 
         topics: interests.map(i => i.category) 
       } 
-    }, {
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-      }
     });
   } catch (e) {
     console.error('Preferences update error:', e);
@@ -236,12 +183,7 @@ export async function POST(req: NextRequest) {
         message: 'Invalid request data',
         errors: e.errors
       }, { 
-        status: 400,
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-        }
+        status: 400
       });
     }
     
@@ -250,14 +192,7 @@ export async function POST(req: NextRequest) {
       message: 'Failed to update preferences',
       error: e instanceof Error ? e.message : 'Unknown error'
     }, { 
-      status: 500,
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-      }
+      status: 500
     });
   }
 }
-
-

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isUserDue } from './deliveryTime';
+import { isUserDue, nextBriefAt } from './deliveryTime';
 
 describe('isUserDue', () => {
   it("sends at the user's local hour, not the server's UTC hour", () => {
@@ -62,5 +62,38 @@ describe('isUserDue', () => {
     // February 2027 has 28 days, so "31st" means the 28th.
     expect(isUserDue(user('31'), new Date('2027-02-28T07:00:00Z')).due).toBe(true);
     expect(isUserDue(user('31'), new Date('2027-02-27T07:00:00Z')).due).toBe(false);
+  });
+});
+
+describe('pausing', () => {
+  const user = (pausedUntil?: string) => ({
+    preferredSendTime: '08:00',
+    timezone: 'UTC',
+    preferences: { frequency: 'daily', ...(pausedUntil ? { pausedUntil } : {}) },
+  });
+
+  it('sends nothing while a pause is running, and resumes once it ends', () => {
+    expect(isUserDue(user('2026-12-20T00:00:00Z'), new Date('2026-12-10T08:00:00Z')).due).toBe(false);
+    expect(isUserDue(user('2026-12-20T00:00:00Z'), new Date('2026-12-20T08:00:00Z')).due).toBe(true);
+  });
+});
+
+describe('nextBriefAt', () => {
+  it('finds the next delivery slot in the reader’s own timezone', () => {
+    const daily = { preferredSendTime: '08:00', timezone: 'America/New_York', preferences: {} };
+    // Monday 7 Dec, 10:00 New York: today's 8 AM has passed, so tomorrow 8 AM (13:00 UTC).
+    expect(nextBriefAt(daily, new Date('2026-12-07T15:00:00Z'))).toEqual(new Date('2026-12-08T13:00:00Z'));
+
+    const weekly = { preferredSendTime: '09:00', timezone: 'UTC', preferences: { frequency: 'weekly', dayOfWeek: 'Friday' } };
+    expect(nextBriefAt(weekly, new Date('2026-12-07T15:00:00Z'))).toEqual(new Date('2026-12-11T09:00:00Z'));
+  });
+
+  it('counts a slot that is happening right now, since the hourly run still sends it', () => {
+    const daily = { preferredSendTime: '15:00', timezone: 'UTC', preferences: {} };
+    expect(nextBriefAt(daily, new Date('2026-12-07T15:40:00Z'))).toEqual(new Date('2026-12-07T15:00:00Z'));
+  });
+
+  it('gives up on a send time it cannot read', () => {
+    expect(nextBriefAt({ preferredSendTime: 'soon', timezone: 'UTC' }, new Date('2026-12-07T15:00:00Z'))).toBeNull();
   });
 });

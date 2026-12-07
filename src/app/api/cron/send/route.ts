@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { isUserDue } from '@/lib/deliveryTime';
 import { deliverIssue } from '@/lib/delivery';
+import { runLifecycle } from '@/lib/lifecycleSend';
+import { getArticlePool } from '@/lib/content-curation';
+import { refreshNotes } from '@/lib/storyNotes';
+import { saveDailyBriefs } from '@/lib/dailyBriefStore';
+import { PrismaNoteStore } from '@/lib/storyNoteStore';
+import { ClaudeStoryWriter } from '@/lib/claudeStoryWriter';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -13,7 +19,7 @@ const RECENT_SEND_MS = 20 * 60 * 60 * 1000;
 // Meant to run hourly. Sends each confirmed subscriber their issue when it is
 // their chosen hour (and day, for weekly/monthly) in their own timezone.
 export async function GET(request: NextRequest) {
-  // Vercel Cron sends `Authorization: Bearer <CRON_SECRET>`; other schedulers may pass ?key=.
+  // The QStash schedule sends `Authorization: Bearer <CRON_SECRET>`; ?key= also works.
   const expected = process.env.CRON_SECRET;
   if (!expected) {
     return NextResponse.json({ ok: false, error: 'Cron secret not configured' }, { status: 500 });
@@ -40,8 +46,8 @@ export async function GET(request: NextRequest) {
         continue;
       }
 
-      // Claim this period's send atomically, so overlapping runs (Vercel cron
-      // and an external scheduler, or a retried request) can't both send.
+      // Claim this period's send atomically, so overlapping runs (a QStash retry,
+      // or a manual run) can't both send.
       const claim = await prisma.user.updateMany({
         where: {
           id: user.id,
@@ -70,6 +76,37 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  console.log('[Cron] run complete', counts);
-  return NextResponse.json({ ok: true, ...counts });
+  // Welcome-week tips and check-ins with quiet readers. Never blocks the briefs above.
+  const lifecycle = await runLifecycle(now).catch((error) => {
+    console.error('[Cron] lifecycle failed:', error);
+    return null;
+  });
+
+  // Claude's "Why it matters" lines for the next runs: save what the last batch
+  // wrote, send the new stories. Skipped without an API key.
+  // One pool for the notes and the daily pages (usually still cached from the sends).
+  const pool = await getArticlePool().catch((error) => {
+    console.error('[Cron] could not load stories:', error);
+    return null;
+  });
+
+  const notes = !pool
+    ? 'no stories'
+    : process.env.ANTHROPIC_API_KEY
+    ? await refreshNotes({ pool, store: new PrismaNoteStore(), writer: new ClaudeStoryWriter(), now }).catch((error) => {
+        console.error('[Cron] story notes failed:', error);
+        return null;
+      })
+    : 'no ANTHROPIC_API_KEY';
+
+  // The public "Today in AI" pages, from the same pool.
+  const dailyPages = pool
+    ? await saveDailyBriefs(pool, now).catch((error) => {
+        console.error('[Cron] daily pages failed:', error);
+        return null;
+      })
+    : null;
+
+  console.log('[Cron] run complete', counts, lifecycle, notes, { dailyPages });
+  return NextResponse.json({ ok: true, ...counts, lifecycle, notes, dailyPages });
 }

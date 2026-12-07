@@ -5,12 +5,6 @@ import { createSignInToken, buildVerifyLink } from '@/lib/verificationToken';
 
 export const dynamic = 'force-dynamic';
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-};
-
 // Sends a one-time sign-in link for an existing account. Used by the
 // homepage "returning user" path instead of establishing a session directly.
 export async function POST(request: NextRequest) {
@@ -20,7 +14,7 @@ export async function POST(request: NextRequest) {
     if (!email || typeof email !== 'string' || !email.includes('@')) {
       return NextResponse.json(
         { success: false, message: 'Valid email is required' },
-        { status: 400, headers: CORS_HEADERS }
+        { status: 400 }
       );
     }
 
@@ -30,8 +24,7 @@ export async function POST(request: NextRequest) {
     // Don't reveal whether the account exists.
     if (!user) {
       return NextResponse.json(
-        { success: true, message: 'If an account exists for that email, a sign-in link has been sent.' },
-        { headers: CORS_HEADERS }
+        { success: true, message: 'If an account exists for that email, a sign-in link has been sent.' }
       );
     }
 
@@ -46,23 +39,18 @@ export async function POST(request: NextRequest) {
       console.error(`[Request Signin] Failed to send sign-in email to ${normalizedEmail}`);
       return NextResponse.json(
         { success: false, message: 'Failed to send sign-in email. Please try again later.' },
-        { status: 502, headers: CORS_HEADERS }
+        { status: 502 }
       );
     }
 
     return NextResponse.json(
-      { success: true, message: 'Check your email for a sign-in link.' },
-      { headers: CORS_HEADERS }
+      { success: true, message: 'Check your email for a sign-in link.' }
     );
   } catch (error) {
     console.error('[Request Signin] Error:', error);
     return NextResponse.json(
       { success: false, message: 'Failed to send sign-in email' },
-      { status: 500, headers: CORS_HEADERS }
+      { status: 500 }
     );
   }
-}
-
-export async function OPTIONS() {
-  return new NextResponse(null, { status: 200, headers: CORS_HEADERS });
 }

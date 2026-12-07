@@ -24,6 +24,28 @@ export default function UnsubscribePage() {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
+  const [breakTaken, setBreakTaken] = useState('');
+  const [breakBusy, setBreakBusy] = useState(false);
+
+  // Gentler alternatives to leaving, offered only from a signed email link.
+  const takeBreak = async (change: Record<string, unknown>, done: (reader: { dayOfWeek: string }) => string) => {
+    setError('');
+    setBreakBusy(true);
+    try {
+      const res = await fetch('/api/preferences', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, sig, change }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.message || 'That did not work. Please try again.');
+      setBreakTaken(done(data.reader));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'That did not work. Please try again.');
+    } finally {
+      setBreakBusy(false);
+    }
+  };
 
   // Pre-fill the email from the link, and if that address is already
   // unsubscribed, say so. Only the linked address is checked: checking while
@@ -52,20 +74,11 @@ export default function UnsubscribePage() {
       return;
     }
     
-    if (!reason) {
-      setError('Please select a reason for unsubscribing.');
-      return;
-    }
-    
-    if (reason === 'Other' && !otherReason.trim()) {
-      setError('Please specify your reason.');
-      return;
-    }
 
     setIsSubmitting(true);
     
     try {
-      const finalReason = reason === 'Other' ? otherReason : reason;
+      const finalReason = (reason === 'Other' ? otherReason.trim() : reason) || 'not given';
       const res = await fetch('/api/unsubscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -99,6 +112,21 @@ export default function UnsubscribePage() {
       setIsSubmitting(false);
     }
   };
+
+  if (breakTaken) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-white dark:from-neutral-900 dark:via-neutral-800 dark:to-neutral-900 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white dark:bg-neutral-800 rounded-2xl shadow-xl p-8 text-center">
+          <CheckCircle className="w-16 h-16 text-green-500 dark:text-green-400 mx-auto mb-4" />
+          <h1 className="text-2xl font-bold text-gray-800 dark:text-neutral-100 mb-2">Done 👍</h1>
+          <p className="text-gray-600 dark:text-neutral-400">{breakTaken}</p>
+          <Link href="/" className="inline-block mt-6 text-sm text-gray-500 dark:text-neutral-400 hover:underline">
+            Back to the homepage
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (submitted) {
     return (
@@ -152,6 +180,29 @@ export default function UnsubscribePage() {
           </p>
         </div>
         
+        {sig && (
+          <div className="mb-6 rounded-xl bg-blue-50 dark:bg-neutral-700/60 p-4">
+            <p className="font-semibold text-gray-800 dark:text-neutral-100 mb-3">Taking a break?</p>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { label: 'Pause 2 weeks', change: { pauseDays: 14 }, done: () => 'Your brief is paused for 2 weeks. It starts again on its own after that.' },
+                { label: 'Pause 1 month', change: { pauseDays: 30 }, done: () => 'Your brief is paused for a month. It starts again on its own after that.' },
+                { label: 'Switch to weekly', change: { frequency: 'weekly' }, done: (r: { dayOfWeek: string }) => `You'll now get one brief a week, on ${r.dayOfWeek}s.` },
+              ].map((option) => (
+                <button
+                  key={option.label}
+                  type="button"
+                  disabled={breakBusy || isSubmitting}
+                  onClick={() => takeBreak(option.change, option.done)}
+                  className="px-4 py-2 rounded-lg bg-white dark:bg-neutral-800 border border-blue-200 dark:border-neutral-600 text-blue-700 dark:text-blue-300 font-medium hover:bg-blue-100 dark:hover:bg-neutral-700 disabled:opacity-50"
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
             <label className="block mb-2 font-medium text-gray-700 dark:text-neutral-300">
@@ -182,16 +233,15 @@ export default function UnsubscribePage() {
           
           <div>
             <label className="block mb-2 font-medium text-gray-700 dark:text-neutral-300">
-              Why are you unsubscribing?
+              Why are you leaving? <span className="font-normal text-gray-500">(optional)</span>
             </label>
             <select
               className="w-full border border-gray-300 dark:border-neutral-600 rounded-lg px-4 py-2.5 bg-white dark:bg-neutral-700 text-gray-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-red-500 dark:focus:ring-red-400 focus:border-transparent transition-colors"
               value={reason}
               onChange={e => setReason(e.target.value)}
-              required
               disabled={isSubmitting || isChecking}
             >
-              <option value="">Select a reason</option>
+              <option value="">Prefer not to say</option>
               {REASONS.map(r => (
                 <option key={r} value={r}>{r}</option>
               ))}
@@ -203,7 +253,6 @@ export default function UnsubscribePage() {
                 placeholder="Please specify your reason"
                 value={otherReason}
                 onChange={e => setOtherReason(e.target.value)}
-                required
                 disabled={isSubmitting || isChecking}
               />
             )}

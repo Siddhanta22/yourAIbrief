@@ -2,6 +2,8 @@ import { NewsletterArticle, NewsletterSection } from '@/types';
 import { categorizeArticle, isAboutAI } from './categorize';
 import { parseFeed, toPlainText, truncate, SUMMARY_MAX, type FeedItem } from './feeds';
 import { TOPICS } from './topics';
+import { clusterStories } from './storyClusters';
+import { sameAsMap } from './storyNoteStore';
 
 export interface FeedSource {
   name: string;
@@ -244,9 +246,15 @@ export async function buildArticlePool({
 const POOL_TTL_MS = 15 * 60 * 1000;
 let pool: { articles: PoolArticle[]; fetchedAt: number } | null = null;
 
-async function getArticlePool(): Promise<PoolArticle[]> {
+// The same news from several outlets is merged into one story (see storyClusters).
+export async function getArticlePool(): Promise<PoolArticle[]> {
   if (pool && Date.now() - pool.fetchedAt < POOL_TTL_MS) return pool.articles;
-  const articles = await buildArticlePool();
+  const fresh = await buildArticlePool();
+  const sameAs = await sameAsMap(fresh.map((a) => a.url)).catch((error) => {
+    console.error('[Feeds] could not read same-news groups:', error);
+    return new Map<string, string>();
+  });
+  const articles = clusterStories(fresh, sameAs);
   // Don't cache an empty result: a failed fetch should be retried on the next call.
   if (articles.length > 0) pool = { articles, fetchedAt: Date.now() };
   return articles;
@@ -265,43 +273,42 @@ export interface CuratedContent {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const PER_SECTION = 5;
+const DEFAULT_PER_SECTION = 5;
 
-export class ContentCurationService {
-  // Homepage preview: one page of the shared pool.
-  async fetchContent(page = 1, pageSize = 6): Promise<{ articles: NewsletterArticle[]; totalResults: number }> {
-    const articles = await getArticlePool();
-    const start = (page - 1) * pageSize;
-    return { articles: articles.slice(start, start + pageSize), totalResults: articles.length };
+export interface SectionOptions {
+  perSection: number;
+  extraStories: boolean; // add a closing section of the best stories outside the reader's topics
+  demoted?: Set<string>; // outlets readers flagged as low quality: their stories go last
+}
+
+// A section per chosen topic (stories from the last 2 days), then, if wanted,
+// a section of the best remaining AI stories from the last week.
+export function pickSections(pool: NewsletterArticle[], userInterests: string[], now: Date, opts: SectionOptions): NewsletterSection[] {
+  const used = new Set<string>();
+  const sections: NewsletterSection[] = [];
+  const age = (a: NewsletterArticle) => now.getTime() - new Date(a.publishedAt).getTime();
+  if (opts.demoted?.size) {
+    const demoted = opts.demoted;
+    pool = [...pool.filter((a) => !demoted.has(a.source)), ...pool.filter((a) => demoted.has(a.source))];
   }
 
-  // One issue: a section per chosen topic (stories from the last 2 days), then
-  // a section of the best remaining AI stories from the last week.
-  async curateContent(userInterests: string[] = [], now = new Date()): Promise<CuratedContent> {
-    const all = await getArticlePool();
-    const used = new Set<string>();
-    const sections: NewsletterSection[] = [];
+  for (const topic of userInterests) {
+    if (!TOPIC_LABELS[topic]) continue;
+    const picked = pool.filter((a) => a.category === topic && !used.has(a.url) && age(a) < 2 * DAY_MS).slice(0, opts.perSection);
+    if (picked.length === 0) continue;
+    picked.forEach((a) => used.add(a.url));
+    sections.push({
+      id: topic,
+      title: TOPIC_LABELS[topic],
+      description: TOPIC_DESCRIPTIONS[topic] ?? '',
+      articles: picked,
+      category: topic,
+      order: sections.length,
+    });
+  }
 
-    for (const topic of userInterests) {
-      if (!TOPIC_LABELS[topic]) continue;
-      const picked = all
-        .filter((a) => a.category === topic && !used.has(a.url) && now.getTime() - new Date(a.publishedAt).getTime() < 2 * DAY_MS)
-        .slice(0, PER_SECTION);
-      if (picked.length === 0) continue;
-      picked.forEach((a) => used.add(a.url));
-      sections.push({
-        id: topic,
-        title: TOPIC_LABELS[topic],
-        description: TOPIC_DESCRIPTIONS[topic] ?? '',
-        articles: picked,
-        category: topic,
-        order: sections.length,
-      });
-    }
-
-    const more = all
-      .filter((a) => !used.has(a.url) && now.getTime() - new Date(a.publishedAt).getTime() < 7 * DAY_MS)
-      .slice(0, PER_SECTION);
+  if (opts.extraStories) {
+    const more = pool.filter((a) => !used.has(a.url) && age(a) < 7 * DAY_MS).slice(0, opts.perSection);
     if (more.length > 0) {
       sections.push({
         id: 'whats-popping',
@@ -312,7 +319,25 @@ export class ContentCurationService {
         order: sections.length,
       });
     }
+  }
+  return sections;
+}
 
+export class ContentCurationService {
+  // Homepage preview: one page of the shared pool.
+  async fetchContent(page = 1, pageSize = 6): Promise<{ articles: NewsletterArticle[]; totalResults: number }> {
+    const articles = await getArticlePool();
+    const start = (page - 1) * pageSize;
+    return { articles: articles.slice(start, start + pageSize), totalResults: articles.length };
+  }
+
+  // One issue for one reader, shaped by their length and extra-stories settings.
+  async curateContent(
+    userInterests: string[] = [],
+    now = new Date(),
+    opts: SectionOptions = { perSection: DEFAULT_PER_SECTION, extraStories: true }
+  ): Promise<CuratedContent> {
+    const sections = pickSections(await getArticlePool(), userInterests, now, opts);
     const articles = sections.flatMap((s) => s.articles);
     return {
       articles,

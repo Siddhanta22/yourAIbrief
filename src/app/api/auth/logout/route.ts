@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
 
-export async function POST(request: NextRequest) {
+export async function POST() {
   try {
     console.log('=== API LOGOUT INITIATED ===');
     
@@ -26,24 +26,12 @@ export async function POST(request: NextRequest) {
         deleted: {
           sessions: deletedSessions.count
         }
-      }, {
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-        }
       });
     } else {
       // No session found - user is already logged out
       return NextResponse.json({
         success: true,
         message: 'Logout completed (no active session found)'
-      }, {
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-        }
       });
     }
   } catch (error) {
@@ -53,23 +41,7 @@ export async function POST(request: NextRequest) {
       message: 'Logout failed',
       error: error instanceof Error ? error.message : 'Unknown error'
     }, {
-      status: 500,
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-      }
+      status: 500
     });
   }
-}
-
-export async function OPTIONS(request: NextRequest) {
-  return new NextResponse(null, {
-    status: 200,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    },
-  });
 }

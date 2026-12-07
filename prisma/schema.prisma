@@ -80,6 +80,7 @@ model Newsletter {
   tags        String[]
   sections    Json
   metadata    Json?
+  html        String? // the email as sent, for "View in browser"
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -228,3 +229,48 @@ enum EmailStatus {
   BOUNCED
   FAILED
 } 
+// A "Why it matters" line (and a summary where the source had none) for one
+// story, written by Claude ahead of the sends. In flight while batchId is set
+// and writtenAt is empty.
+model StoryNote {
+  url          String    @id
+  whyItMatters String?
+  summary      String?
+  batchId      String?
+  sameAs       String? // an earlier story Claude judged to be the same news
+  figure       String? // a striking number copied from the story, for the number box
+  figureLabel  String?
+  attempts     Int       @default(0)
+  writtenAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([batchId])
+}
+
+// The day's extras (AI term, tool of the week, quiz), written by Claude from
+// the week's stories. One row per UTC day; issues use the newest written one.
+model BriefExtras {
+  id        String    @id @default(cuid())
+  day       String    @unique // YYYY-MM-DD (UTC)
+  term      Json?
+  tool      Json?
+  quiz      Json?
+  sentFrom  Json? // the stories Claude was given, to check its answer against
+  batchId   String?
+  attempts  Int       @default(0)
+  writtenAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([batchId])
+}
+
+// The public "Today in AI" page for one UTC day: its top stories across all
+// topics, saved by the hourly run (today and yesterday, so late notes land).
+model DailyBrief {
+  day       String   @id // YYYY-MM-DD (UTC)
+  stories   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildArticlePool, type FeedSource } from './content-curation';
+import { buildArticlePool, pickSections, type FeedSource } from './content-curation';
 
 const NOW = new Date('2026-12-06T12:00:00Z');
 const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3600_000);
@@ -155,5 +155,39 @@ describe('buildArticlePool', () => {
     const pool = await buildArticlePool({ fetch, now: NOW, feeds: FEEDS });
 
     expect(pool.map((a) => a.url)).toEqual(['https://hn.test/ai', 'https://alpha.test/fresh']);
+  });
+});
+
+describe('pickSections', () => {
+  const story = (n: number, category: string, ageHours = 3) => ({
+    id: `${category}-${n}`, title: `${category} story ${n}`, summary: '', url: `https://x.test/${category}/${n}`,
+    source: 'x.test', publishedAt: hoursAgo(ageHours), tags: [], relevance: 1, category,
+  });
+  const pool = [
+    ...Array.from({ length: 10 }, (_, i) => story(i, 'research')),
+    ...Array.from({ length: 10 }, (_, i) => story(i, 'ai-news')),
+  ];
+
+  it('gives each topic as many stories as the reader’s length allows', () => {
+    const quick = pickSections(pool, ['research'], NOW, { perSection: 3, extraStories: true });
+    expect(quick.map((s) => [s.id, s.articles.length])).toEqual([['research', 3], ['whats-popping', 3]]);
+    const deep = pickSections(pool, ['research'], NOW, { perSection: 8, extraStories: true });
+    expect(deep[0].articles).toHaveLength(8);
+  });
+
+  it('leaves out the extra stories section when the reader turned it off', () => {
+    const sections = pickSections(pool, ['research'], NOW, { perSection: 5, extraStories: false });
+    expect(sections.map((s) => s.id)).toEqual(['research']);
+  });
+
+  it('puts stories from flagged outlets after the rest, without leaving them out', () => {
+    const mixed = [
+      { ...story(0, 'research'), source: 'Hype Daily' },
+      { ...story(1, 'research'), source: 'Hype Daily' },
+      story(2, 'research'),
+      story(3, 'research'),
+    ];
+    const [research] = pickSections(mixed, ['research'], NOW, { perSection: 3, extraStories: false, demoted: new Set(['Hype Daily']) });
+    expect(research.articles.map((a) => a.id)).toEqual(['research-2', 'research-3', 'research-0']);
   });
 });
