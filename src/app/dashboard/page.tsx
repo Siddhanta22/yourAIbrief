@@ -5,6 +5,15 @@ import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { User, Clock, Settings, CalendarDays, Send, ChevronRight } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
+import { TOPICS } from '@/lib/topics';
+
+const TOPIC_LABELS: Record<string, string> = Object.fromEntries(TOPICS.map((t) => [t.id, t.label]));
+
+function describeSchedule(frequency: string, prefs: { dayOfWeek?: string; dayOfMonth?: number | string }): string {
+  if (frequency === 'weekly') return `Weekly on ${prefs.dayOfWeek || 'Monday'}`;
+  if (frequency === 'monthly') return `Monthly on day ${prefs.dayOfMonth || 1}`;
+  return 'Daily';
+}
 
 interface PastIssue {
   id: string;
@@ -24,8 +33,10 @@ interface UserData {
   email: string;
   name: string;
   isActive: boolean;
+  emailConfirmed: boolean;
+  timezone: string;
   preferredSendTime: string;
-  frequency: string;
+  schedule: string;
   topics: string[];
   stats: {
     newslettersReceived: number;
@@ -49,6 +60,7 @@ export default function DashboardPage() {
   const [user, setUser] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
   const [pastIssues, setPastIssues] = useState<PastIssue[]>([]);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     // Wait for session to load
@@ -69,26 +81,29 @@ export default function DashboardPage() {
     const fetchUserData = async () => {
       try {
         const response = await fetch('/api/user/preferences');
-        if (response.ok) {
-          const data = await response.json();
-          if (data.success) {
-            setUser({
-              email: sessionUser.email ?? '',
-              name: data.name ?? '',
-              isActive: true,
-              preferredSendTime: data.preferredSendTime ?? '08:00',
-              frequency: data.preferences?.frequency ?? 'daily',
-              topics: data.topics ?? [],
-              stats: {
-                newslettersReceived: data.stats?.newslettersReceived ?? 0,
-                memberSince: data.stats?.memberSince ?? new Date().toISOString(),
-                lastDelivery: data.stats?.lastDelivery ?? null,
-              },
-            });
-          }
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success) {
+          setLoadError(data.message || `We couldn't load your account (error ${response.status}).`);
+          return;
         }
+        setUser({
+          email: sessionUser.email ?? '',
+          name: data.name ?? '',
+          isActive: data.isActive ?? true,
+          emailConfirmed: data.emailConfirmed ?? false,
+          timezone: data.timezone ?? 'UTC',
+          preferredSendTime: data.preferredSendTime ?? '08:00',
+          schedule: describeSchedule(data.preferences?.frequency ?? 'daily', data.preferences ?? {}),
+          topics: data.topics ?? [],
+          stats: {
+            newslettersReceived: data.stats?.newslettersReceived ?? 0,
+            memberSince: data.stats?.memberSince ?? new Date().toISOString(),
+            lastDelivery: data.stats?.lastDelivery ?? null,
+          },
+        });
       } catch (error) {
         console.error('Error fetching user data:', error);
+        setLoadError("We couldn't load your account. Check your connection and try again.");
       } finally {
         setLoading(false);
       }
@@ -117,6 +132,19 @@ export default function DashboardPage() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 dark:from-neutral-900 dark:to-neutral-800 flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 dark:border-primary-400"></div>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="max-w-md text-center space-y-4">
+          <p className="text-gray-900 dark:text-neutral-100 font-medium">{loadError}</p>
+          <button onClick={() => window.location.reload()} className="btn-primary">
+            Try again
+          </button>
+        </div>
       </div>
     );
   }
@@ -202,8 +230,8 @@ export default function DashboardPage() {
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-600 dark:text-neutral-400">Status</label>
-                <p className={`text-sm ${user.isActive ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-                  {user.isActive ? 'Active' : 'Inactive'}
+                <p className={`text-sm ${!user.isActive ? 'text-red-600 dark:text-red-400' : user.emailConfirmed ? 'text-green-600 dark:text-green-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                  {!user.isActive ? 'Unsubscribed' : user.emailConfirmed ? 'Active' : 'Waiting for you to confirm your email'}
                 </p>
               </div>
             </div>
@@ -219,13 +247,13 @@ export default function DashboardPage() {
                 <label className="text-sm font-medium text-gray-600 dark:text-neutral-400">Delivery Time</label>
                 <p className="text-gray-900 dark:text-neutral-100 flex items-center">
                   <Clock className="w-4 h-4 mr-2" />
-                  {user.preferredSendTime || '08:00'}
+                  {user.preferredSendTime || '08:00'} ({user.timezone.replace(/_/g, ' ')})
                 </p>
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-600 dark:text-neutral-400">Frequency</label>
-                <p className="text-gray-900 dark:text-neutral-100 capitalize">
-                  {user.frequency}
+                <p className="text-gray-900 dark:text-neutral-100">
+                  {user.schedule}
                 </p>
               </div>
               <div>
@@ -237,7 +265,7 @@ export default function DashboardPage() {
                         key={interest}
                         className="px-2 py-1 bg-blue-100 dark:bg-primary-900/30 text-blue-800 dark:text-primary-300 text-xs rounded-full"
                       >
-                        {interest}
+                        {TOPIC_LABELS[interest] ?? interest}
                       </span>
                     ))
                   ) : (

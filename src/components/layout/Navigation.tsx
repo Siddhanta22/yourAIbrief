@@ -22,7 +22,7 @@ import { PreferencesModal } from './PreferencesModal';
 
 export function Navigation() {
   const [isOpen, setIsOpen] = useState(false);
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const { data: session, status } = useSession();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
@@ -80,13 +80,42 @@ export function Navigation() {
     { name: 'Contact', href: '/contact' },
   ] as const;
 
+  const openPreferences = async () => {
+    // Use session email instead of localStorage
+    if (!session?.user?.email) {
+      toast.error('Please sign in to update preferences');
+      return;
+    }
+    
+    try {
+      const res = await fetch('/api/user/preferences');
+      if (!res.ok) {
+        console.error('Failed to fetch preferences:', res.status);
+        toast.error('Failed to load preferences');
+        return;
+      }
+      const data = await res.json();
+      if (data.success) {
+        setPrefData({ frequency: data?.preferences?.frequency, preferredSendTime: data?.preferredSendTime, topics: data?.topics || [] });
+      } else {
+        console.error('Preferences fetch error:', data.message);
+        toast.error(data.message || 'Failed to load preferences');
+      }
+    } catch (error) {
+      console.error('Error fetching preferences:', error);
+      toast.error('Failed to load preferences');
+    }
+    setOpenAccount(false);
+    setShowPrefs(true);
+  };
+
   return (
     <nav className="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-700 relative z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-3 items-center h-16">
           {/* Logo - Left */}
           <motion.div
-            initial={{ opacity: 0, x: -20 }}
+            initial={false}
             animate={{ opacity: 1, x: 0 }}
             className="flex items-center"
           >
@@ -125,11 +154,12 @@ export function Navigation() {
           <div className="flex items-center justify-end space-x-4">
             {/* Theme Toggle */}
             <button
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+              aria-label={mounted && resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               className="relative p-2 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors duration-200 overflow-hidden"
             >
               <AnimatePresence mode="wait" initial={false}>
-                {mounted && theme === 'dark' ? (
+                {mounted && resolvedTheme === 'dark' ? (
                   <motion.span
                     key="sun"
                     initial={{ rotate: -90, opacity: 0 }}
@@ -164,6 +194,8 @@ export function Navigation() {
                   <button
                     onClick={() => setOpenAccount(v => !v)}
                     className="btn-ghost relative"
+                    aria-label="Account menu"
+                    aria-expanded={openAccount}
                   >
                     <User className="w-5 h-5" />
                   </button>
@@ -173,34 +205,7 @@ export function Navigation() {
                         {session?.user?.email ?? 'Account'}
                       </div>
                       <button
-                        onClick={async () => {
-                          // Use session email instead of localStorage
-                          if (!session?.user?.email) {
-                            toast.error('Please sign in to update preferences');
-                            return;
-                          }
-                          
-                          try {
-                            const res = await fetch('/api/user/preferences');
-                            if (!res.ok) {
-                              console.error('Failed to fetch preferences:', res.status);
-                              toast.error('Failed to load preferences');
-                              return;
-                            }
-                            const data = await res.json();
-                            if (data.success) {
-                              setPrefData({ frequency: data?.preferences?.frequency, preferredSendTime: data?.preferredSendTime, topics: data?.topics || [] });
-                            } else {
-                              console.error('Preferences fetch error:', data.message);
-                              toast.error(data.message || 'Failed to load preferences');
-                            }
-                          } catch (error) {
-                            console.error('Error fetching preferences:', error);
-                            toast.error('Failed to load preferences');
-                          }
-                          setOpenAccount(false);
-                          setShowPrefs(true);
-                        }}
+                        onClick={openPreferences}
                         className="w-full text-left px-3 py-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800"
                       >Update Preferences</button>
                       <button
@@ -214,6 +219,7 @@ export function Navigation() {
                 <button
                   onClick={() => setShowSignup(true)}
                   className="btn-ghost"
+                  aria-label="Sign up or log in"
                 >
                   <User className="w-5 h-5" />
                 </button>
@@ -223,6 +229,8 @@ export function Navigation() {
             {/* Mobile menu button */}
             <button
               onClick={() => setIsOpen(!isOpen)}
+              aria-label={isOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isOpen}
               className="md:hidden p-2 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors duration-200"
             >
               {isOpen ? (
@@ -270,6 +278,19 @@ export function Navigation() {
                   </div>
                 ) : isLoggedIn ? (
                   <>
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setIsOpen(false)}
+                      className="flex items-center w-full px-3 py-2 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors duration-200"
+                    >
+                      Dashboard
+                    </Link>
+                    <button
+                      onClick={() => { setIsOpen(false); openPreferences(); }}
+                      className="flex items-center w-full px-3 py-2 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors duration-200"
+                    >
+                      Update Preferences
+                    </button>
                     <button
                       onClick={() => { setIsOpen(false); handleLogout(); }}
                       className="mt-2 flex items-center w-full px-3 py-2 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors duration-200"

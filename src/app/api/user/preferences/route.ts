@@ -84,6 +84,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       name: user.name,
+      isActive: user.isActive,
+      emailConfirmed: !!user.emailVerified,
+      timezone: user.timezone ?? 'UTC',
       preferredSendTime: user.preferredSendTime ?? null,
       preferences: user.preferences ?? {},
       topics: user.userInterests.map(ui => ui.category),

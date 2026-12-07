@@ -18,10 +18,10 @@ function HomeContent() {
     }
   }, [status, session, router]);
 
-  // Show loading state while checking session, and while redirecting
-  // authenticated visitors to the one real dashboard (avoids maintaining
-  // a second, parallel "dashboard" view here that can drift out of sync).
-  if (status === 'loading' || (status === 'authenticated' && session?.user)) {
+  // Signed-in visitors are sent to the dashboard. Everyone else gets the page
+  // straight away, including in the server-rendered HTML: the session is always
+  // "loading" on the server, so waiting on it would serve only a spinner.
+  if (status === 'authenticated' && session?.user) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>

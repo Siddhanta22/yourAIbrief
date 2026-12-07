@@ -25,39 +25,23 @@ export default function UnsubscribePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
 
-  // Pre-fill email from URL parameters (common in unsubscribe links)
+  // Pre-fill the email from the link, and if that address is already
+  // unsubscribed, say so. Only the linked address is checked: checking while
+  // the user types would fire on every keystroke.
   useEffect(() => {
     const emailParam = searchParams?.get('email');
-    if (emailParam) {
-      setEmail(decodeURIComponent(emailParam));
-    }
+    if (!emailParam) return;
+    setEmail(emailParam);
+
+    setIsChecking(true);
+    fetch(`/api/user/exists?email=${encodeURIComponent(emailParam)}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.exists && !data.isActive) setSubmitted(true);
+      })
+      .catch((err) => console.error('Error checking unsubscribe status:', err))
+      .finally(() => setIsChecking(false));
   }, [searchParams]);
-
-  // Check if email is already unsubscribed
-  useEffect(() => {
-    const checkUnsubscribeStatus = async () => {
-      if (!email || !email.includes('@')) return;
-      
-      setIsChecking(true);
-      try {
-        const res = await fetch(`/api/user/exists?email=${encodeURIComponent(email)}`);
-        const data = await res.json();
-        
-        if (data.exists && !data.isActive) {
-          setSubmitted(true); // Already unsubscribed
-        }
-      } catch (err) {
-        // Silently fail - user can still try to unsubscribe
-        console.error('Error checking unsubscribe status:', err);
-      } finally {
-        setIsChecking(false);
-      }
-    };
-
-    if (email) {
-      checkUnsubscribeStatus();
-    }
-  }, [email]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -181,7 +165,7 @@ export default function UnsubscribePage() {
               placeholder="your.email@example.com"
               required
               readOnly={!!sig}
-              disabled={isSubmitting || isChecking}
+              disabled={isSubmitting}
             />
             {!sig && (
               <p className="mt-1 text-sm text-gray-500 dark:text-neutral-400">

@@ -25,10 +25,10 @@ export async function POST(request: NextRequest) {
   const reason = typeof body.reason === 'string' ? body.reason.slice(0, 500) : 'one-click';
 
   if (!email || !(verifyUnsubscribe(email, sig) || (await isSignedInAs(email)))) {
-    return NextResponse.json(
-      { success: false, message: 'This unsubscribe link is invalid. Use the link from one of our emails, or sign in and try again.' },
-      { status: 403 }
-    );
+    const message = sig
+      ? 'This unsubscribe link is invalid or was changed. Use the link from one of our emails, or sign in and try again.'
+      : 'To unsubscribe, use the link at the bottom of any of our emails, or sign in as this address first.';
+    return NextResponse.json({ success: false, message }, { status: 403 });
   }
 
   const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
