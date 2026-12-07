@@ -1,6 +1,6 @@
 import { NewsletterArticle, NewsletterSection } from '@/types';
 import axios from 'axios';
-import { categorizeArticle } from './categorize';
+import { categorizeArticle, isAboutAI } from './categorize';
 import { TOPICS } from './topics';
 
 const NEWS_API_URL = 'https://newsapi.org/v2/everything';
@@ -85,11 +85,6 @@ function isSourceWhitelisted(sourceName: string): boolean {
   return SOURCE_WHITELIST.some((w) => sourceName.toLowerCase().includes(w.toLowerCase()));
 }
 
-function isAIArticle(article: { title?: string; description?: string | null }): boolean {
-  const text = `${article.title} ${article.description || ''}`.toLowerCase();
-  return /\b(ai|artificial intelligence|machine learning|deep learning|llm|generative ai|neural network|openai|chatgpt|deepmind|anthropic|gpt)\b/.test(text);
-}
-
 const TOPIC_LABELS: Record<string, string> = Object.fromEntries(TOPICS.map((t) => [t.id, t.label]));
 
 type PoolArticle = NewsletterArticle & { categoryLabel: string };
@@ -100,7 +95,7 @@ function toPoolArticle(raw: any): PoolArticle | null {
   const text = `${raw.title} ${raw.description || ''}`;
   if (SOURCE_BLOCKLIST.some((b) => source.toLowerCase().includes(b.toLowerCase()))) return null;
   if (KEYWORD_BLOCKLIST.some((rx) => rx.test(text))) return null;
-  if (!isAIArticle(raw)) return null;
+  if (!isAboutAI(raw)) return null;
 
   const category = categorizeArticle({ title: raw.title, description: raw.description });
   return {
