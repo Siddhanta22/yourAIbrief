@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Sparkles, BookOpen, Settings } from 'lucide-react';
+import { Sparkles, BookOpen, Settings } from 'lucide-react';
 import { SubscriptionForm } from '@/components/forms/SubscriptionForm';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';

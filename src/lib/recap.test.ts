@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readerRecap, storiesOfTheYear } from './recap';
+import { StoryTally, readerRecap } from './recap';
 
 const NOW = new Date('2026-12-15T12:00:00Z');
 const story = (url: string, category?: string) => ({ title: `Story ${url}`, url: `https://n.test/${url}`, source: 'n.test', ...(category ? { category } : {}) });
@@ -24,7 +24,7 @@ describe('readerRecap', () => {
   });
 });
 
-describe('storiesOfTheYear', () => {
+describe('StoryTally', () => {
   it('ranks stories by how many briefs they appeared in this year, newest first on a tie', () => {
     const issues = [
       issue('2026-02-01', 0, [{ category: 'research', articles: [story('a'), story('b')] }]),
@@ -32,7 +32,11 @@ describe('storiesOfTheYear', () => {
       issue('2026-06-01', 0, [{ category: 'policy', articles: [story('c')] }]),
       issue('2025-12-31', 0, [{ category: 'policy', articles: [story('b'), story('b')] }]),
     ];
-    expect(storiesOfTheYear(issues, 2026, 2)).toEqual([
+    // Added a page at a time, as the recap route does.
+    const tally = new StoryTally(2026);
+    tally.add(issues.slice(0, 2));
+    tally.add(issues.slice(2));
+    expect(tally.top(2)).toEqual([
       { title: 'Story a', url: 'https://n.test/a', source: 'n.test', briefs: 2 },
       { title: 'Story c', url: 'https://n.test/c', source: 'n.test', briefs: 1 },
     ]);

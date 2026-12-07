@@ -109,9 +109,3 @@ export class StoryTally {
       .map(({ lastSeen: _lastSeen, ...story }) => story);
   }
 }
-
-export function storiesOfTheYear(issues: Pick<RecapIssue, 'publishedAt' | 'sections'>[], year: number, limit = 5): StoryOfTheYear[] {
-  const tally = new StoryTally(year);
-  tally.add(issues);
-  return tally.top(limit);
-}

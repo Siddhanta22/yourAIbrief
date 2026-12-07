@@ -4,7 +4,6 @@
 export const STORY_VOTE = 'story_vote';
 
 export const VOTE_REASONS = ['not_my_topic', 'knew_it', 'not_interesting', 'low_quality'] as const;
-export type VoteReason = (typeof VOTE_REASONS)[number];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

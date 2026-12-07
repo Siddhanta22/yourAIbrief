@@ -1,8 +1,6 @@
 # 🚀 AI Newsletter Platform - Deployment Guide
 
-## Quick Deploy Options
-
-### Option 1: Vercel (Recommended - 5 minutes)
+## Deploy to Vercel
 
 1. **Install Vercel CLI** (if not already installed):
    ```bash
@@ -22,12 +20,6 @@
 4. **Set Environment Variables** in Vercel Dashboard:
    - Go to your project settings
    - Add all variables from your `.env` file
-
-### Option 2: Railway (Alternative)
-
-1. **Connect your GitHub repo** to Railway
-2. **Set environment variables** in Railway dashboard
-3. **Deploy automatically** on git push
 
 ## Required Environment Variables
 
@@ -60,14 +52,9 @@ NEXT_PUBLIC_APP_URL="https://your-domain.vercel.app"
 
 ## Database Setup
 
-### Option 1: Vercel Postgres
-1. Create a Postgres database in Vercel
-2. Copy the connection string to `DATABASE_URL`
-3. Run migrations: `npx prisma db push`
-
-### Option 2: Supabase (Free tier available)
+The app uses PostgreSQL through Prisma (Supabase in production):
 1. Create a Supabase project
-2. Get the connection string
+2. Copy the pooled connection string to `DATABASE_URL` and the direct one to `DIRECT_URL`
 3. Run migrations: `npx prisma db push`
 
 ## Domain Setup
@@ -102,12 +89,12 @@ Resend only delivers to other people once the sending domain is verified. Until 
 
 ## Cron Job Setup
 
-1. **Set up automated newsletter delivery**:
-   - Use a service like cron-job.org
-   - Set up daily cron job to hit: `https://your-domain.vercel.app/api/cron/send?key=your-cron-secret`
+Delivery runs from an hourly Upstash QStash schedule that calls `/api/cron/send`
+with `Authorization: Bearer $CRON_SECRET`. Create it once:
 
-2. **Recommended schedule**:
-   - Every 30 minutes to check for users due for newsletters
+```bash
+QSTASH_TOKEN=... CRON_SECRET=... APP_URL=https://youraibrief.com ./scripts/setup-qstash-schedule.sh
+```
 
 ## Sending "Your year in AI" (mid-December)
 

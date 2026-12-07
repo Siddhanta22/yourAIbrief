@@ -6,8 +6,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Menu,
   X,
-  BarChart3,
-  Settings,
   User,
   Moon,
   Sun
