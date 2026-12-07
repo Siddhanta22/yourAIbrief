@@ -23,4 +23,5 @@ prisma/dev.db-journal
 
 # Misc
 *.local
-coverage/ 
+coverage/
+tsconfig.tsbuildinfo

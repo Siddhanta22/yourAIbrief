@@ -4,6 +4,7 @@ import React from 'react';
 import { signIn } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
 import { Logo } from '@/components/ui/Logo';
+import Link from 'next/link';
 
 export default function SignInClient() {
   const searchParams = useSearchParams();
@@ -47,9 +48,9 @@ export default function SignInClient() {
             <span>Sign in with Google</span>
           </button>
         </div>
-        <a href="/" className="mt-6 text-sm text-primary-600 hover:underline">
+        <Link href="/" className="mt-6 text-sm text-primary-600 hover:underline">
           ← Back to Home
-        </a>
+        </Link>
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Mail, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
+import Link from 'next/link';
 
 const REASONS = [
   'Too many emails',
@@ -15,6 +16,8 @@ const REASONS = [
 export default function UnsubscribePage() {
   const searchParams = useSearchParams();
   const [email, setEmail] = useState('');
+  // Signature from the email's unsubscribe link; the server rejects requests without it.
+  const sig = searchParams?.get('sig') ?? '';
   const [reason, setReason] = useState('');
   const [otherReason, setOtherReason] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -79,10 +82,10 @@ export default function UnsubscribePage() {
     
     try {
       const finalReason = reason === 'Other' ? otherReason : reason;
-      const res = await fetch('/api/subscribe', {
-        method: 'DELETE',
+      const res = await fetch('/api/unsubscribe', {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, reason: finalReason }),
+        body: JSON.stringify({ email, sig, reason: finalReason }),
       });
 
       if (!res.ok) {
@@ -135,12 +138,12 @@ export default function UnsubscribePage() {
             <p className="text-sm text-gray-500 dark:text-neutral-500">
               If you change your mind, you can always resubscribe by visiting our homepage.
             </p>
-            <a
+            <Link
               href="/"
               className="inline-block mt-4 px-6 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors"
             >
               Return to Homepage
-            </a>
+            </Link>
           </div>
         </motion.div>
       </div>
@@ -177,8 +180,14 @@ export default function UnsubscribePage() {
               onChange={e => setEmail(e.target.value)}
               placeholder="your.email@example.com"
               required
+              readOnly={!!sig}
               disabled={isSubmitting || isChecking}
             />
+            {!sig && (
+              <p className="mt-1 text-sm text-gray-500 dark:text-neutral-400">
+                Use the unsubscribe link at the bottom of any email from us, or sign in first and unsubscribe here.
+              </p>
+            )}
             {isChecking && (
               <p className="mt-1 text-sm text-gray-500 dark:text-neutral-400 flex items-center">
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -239,12 +248,12 @@ export default function UnsubscribePage() {
           </button>
           
           <div className="text-center">
-            <a
+            <Link
               href="/"
               className="text-sm text-gray-500 dark:text-neutral-400 hover:text-gray-700 dark:hover:text-neutral-300 transition-colors"
             >
               Changed your mind? Return to homepage
-            </a>
+            </Link>
           </div>
         </form>
       </motion.div>

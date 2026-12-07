@@ -22,3 +22,82 @@ export function parsePreferredHour(userTime: string | null | undefined): number 
 
   return null;
 }
+
+export interface DeliverySchedule {
+  preferredSendTime: string | null;
+  timezone?: string | null;
+  preferences?: unknown;
+}
+
+// The user's wall-clock hour and date in their own timezone. An unknown zone falls back to UTC.
+function localParts(now: Date, timezone: string) {
+  const opts: Intl.DateTimeFormatOptions = { hour: 'numeric', hourCycle: 'h23', weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' };
+  let fmt: Intl.DateTimeFormat;
+  try {
+    fmt = new Intl.DateTimeFormat('en-US', { ...opts, timeZone: timezone });
+  } catch {
+    fmt = new Intl.DateTimeFormat('en-US', { ...opts, timeZone: 'UTC' });
+  }
+  const parts = fmt.formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return {
+    hour: Number(get('hour')),
+    weekday: get('weekday').toLowerCase(),
+    day: Number(get('day')),
+    daysInMonth: new Date(Date.UTC(Number(get('year')), Number(get('month')), 0)).getUTCDate(),
+  };
+}
+
+function readPreferences(raw: unknown): Record<string, unknown> {
+  if (typeof raw === 'string') {
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      return {};
+    }
+  }
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+}
+
+const HOUR_MS = 60 * 60 * 1000;
+
+// Called by the scheduler once an hour. A user is due when their slot (chosen
+// hour, and day for weekly/monthly, in their own timezone) is this hour or the
+// previous one, so a late or skipped run still delivers. The caller's
+// once-per-period claim stops the second hour from sending again.
+export function isUserDue(user: DeliverySchedule, now: Date): { due: boolean; reason: string } {
+  const current = matchesSlot(user, now);
+  if (current.due) return current;
+  const late = matchesSlot(user, new Date(now.getTime() - HOUR_MS));
+  return late.due ? { due: true, reason: 'due (late run)' } : current;
+}
+
+function matchesSlot(user: DeliverySchedule, at: Date): { due: boolean; reason: string } {
+  const preferredHour = parsePreferredHour(user.preferredSendTime);
+  if (preferredHour === null) return { due: false, reason: 'invalid send time' };
+
+  const local = localParts(at, user.timezone || 'UTC');
+  if (local.hour !== preferredHour) {
+    return { due: false, reason: `local hour ${local.hour} != preferred ${preferredHour}` };
+  }
+
+  const prefs = readPreferences(user.preferences);
+  const frequency = prefs.frequency ?? 'daily';
+
+  if (frequency === 'weekly') {
+    const day = typeof prefs.dayOfWeek === 'string' && prefs.dayOfWeek ? prefs.dayOfWeek : 'Monday';
+    if (local.weekday !== day.toLowerCase()) {
+      return { due: false, reason: `weekly on ${day}, today is ${local.weekday}` };
+    }
+  }
+
+  if (frequency === 'monthly') {
+    const chosen = parseInt(String(prefs.dayOfMonth ?? '1'), 10);
+    const day = Math.min(Number.isFinite(chosen) && chosen >= 1 ? chosen : 1, local.daysInMonth);
+    if (local.day !== day) {
+      return { due: false, reason: `monthly on day ${day}, today is ${local.day}` };
+    }
+  }
+
+  return { due: true, reason: 'due' };
+}

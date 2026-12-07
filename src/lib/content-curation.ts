@@ -1,26 +1,10 @@
 import { NewsletterArticle, NewsletterSection } from '@/types';
 import axios from 'axios';
+import { categorizeArticle } from './categorize';
+import { TOPICS } from './topics';
 
-const NEWS_API_KEY = process.env.NEWS_API_KEY;
 const NEWS_API_URL = 'https://newsapi.org/v2/everything';
-
-// Display labels for content categories used in newsletter sections
-// Renamed 'Industry Pulse' to a more neutral label to avoid using that phrasing.
-const CATEGORY_LABELS: Record<string, string> = {
-  'ai-news': 'AI News',
-  'crypto': 'Crypto',
-  'fintech': 'Fintech',
-  'startups': 'Startups',
-  'big-tech': 'Big Tech',
-  'edtech': 'EdTech',
-  'autonomous': 'Autonomous',
-  'healthtech': 'HealthTech',
-  'tools': 'Tools',
-  'policy': 'Policy',
-  'research': 'Research',
-  'opinion': 'Opinion',
-  'other': 'Other',
-};
+const AI_QUERY = '"artificial intelligence" OR AI OR "machine learning" OR "deep learning" OR "neural network" OR "generative ai" OR LLM';
 
 // Whitelist of reputable sources (finalized)
 const SOURCE_WHITELIST = [
@@ -96,223 +80,94 @@ const KEYWORD_BLOCKLIST: RegExp[] = [
   /\bbuy now\b/i,
 ];
 
-// Helper for case-insensitive, partial source matching
 function isSourceWhitelisted(sourceName: string): boolean {
   if (!sourceName) return false;
-  return SOURCE_WHITELIST.some(whitelisted =>
-    sourceName.toLowerCase().includes(whitelisted.toLowerCase())
-  );
+  return SOURCE_WHITELIST.some((w) => sourceName.toLowerCase().includes(w.toLowerCase()));
 }
 
-function isAIArticle(article: any): boolean {
+function isAIArticle(article: { title?: string; description?: string | null }): boolean {
   const text = `${article.title} ${article.description || ''}`.toLowerCase();
-  return /\b(ai|artificial intelligence|machine learning|deep learning|llm|generative ai|neural network|openai|chatgpt|bard|deepmind|anthropic|gpt)\b/.test(text);
+  return /\b(ai|artificial intelligence|machine learning|deep learning|llm|generative ai|neural network|openai|chatgpt|deepmind|anthropic|gpt)\b/.test(text);
 }
 
-type FilteredArticle = NewsletterArticle & { category: string; categoryLabel: string };
+const TOPIC_LABELS: Record<string, string> = Object.fromEntries(TOPICS.map((t) => [t.id, t.label]));
 
-// In-memory cache so repeated page views (and repeated curateContent() calls from
-// cron/send-now/etc.) don't each re-query NewsAPI from scratch. NewsAPI's free tier
-// caps at 100 requests/day, and paginating without this could burn through that in
-// a handful of page views since each miss used to cost up to 10 upstream requests.
-// Not persistent across cold serverless starts, but covers the common case of
-// several page views / sends happening within the same warm instance.
-const NEWS_CACHE_TTL_MS = 15 * 60 * 1000;
-const newsCache = new Map<string, { articles: FilteredArticle[]; timestamp: number }>();
+type PoolArticle = NewsletterArticle & { categoryLabel: string };
 
-async function fetchNewsFromNewsAPI(topics: string[] = [], page: number = 1, pageSize: number = 12): Promise<{ articles: NewsletterArticle[], totalResults: number }> {
-  console.log('[NewsAPI] fetchNewsFromNewsAPI called with topics:', topics, 'page:', page, 'pageSize:', pageSize);
-  if (!NEWS_API_KEY) {
-    console.error('NEWS_API_KEY is missing!');
-    return { articles: [], totalResults: 0 };
-  }
+function toPoolArticle(raw: any): PoolArticle | null {
+  if (typeof raw?.urlToImage !== 'string' || !raw.urlToImage.trim()) return null;
+  const source: string = raw.source?.name || '';
+  const text = `${raw.title} ${raw.description || ''}`;
+  if (SOURCE_BLOCKLIST.some((b) => source.toLowerCase().includes(b.toLowerCase()))) return null;
+  if (KEYWORD_BLOCKLIST.some((rx) => rx.test(text))) return null;
+  if (!isAIArticle(raw)) return null;
 
-  const cacheKey = JSON.stringify([...topics].sort());
-  const cached = newsCache.get(cacheKey);
-  const needed = page * pageSize;
-
-  if (cached && Date.now() - cached.timestamp < NEWS_CACHE_TTL_MS && cached.articles.length >= needed) {
-    console.log(`[NewsAPI] Cache hit for key "${cacheKey}" (${cached.articles.length} cached articles)`);
-    const start = (page - 1) * pageSize;
-    return {
-      articles: cached.articles.slice(start, start + pageSize),
-      totalResults: cached.articles.length,
-    };
-  }
-
-  const RAW_PAGE_SIZE = 100; // NewsAPI's documented max per request
-  // Scans up to 500 raw articles (5 requests of NewsAPI's max page size, 100) per
-  // cache refresh to surface enough matches for several pages - safe to go this deep
-  // now that it only costs requests once per NEWS_CACHE_TTL_MS window, not per page view.
-  const MAX_RAW_PAGES = 5;
-
-  function buildParams(rawPage: number) {
-    return {
-      apiKey: NEWS_API_KEY,
-      language: 'en',
-      pageSize: RAW_PAGE_SIZE,
-      page: rawPage,
-      sortBy: 'publishedAt',
-      q: topics.length
-        ? topics.join(' OR ')
-        : '"artificial intelligence" OR AI OR "machine learning" OR "deep learning" OR "neural network" OR "generative ai" OR LLM',
-    };
-  }
-
-  console.log(`[NewsAPI] Cache miss/stale for key "${cacheKey}" - refetching. desired page:`, page, 'size:', pageSize);
-
-  try {
-    function categorizeArticle(article: any): string {
-      const text = `${article.title} ${article.description || ''}`.toLowerCase();
-      const source = (article.source?.name || '').toLowerCase();
-      if (/\bcrypto|blockchain|bitcoin|ethereum|web3|defi|nft\b/.test(text) || /coindesk|decrypt|cointelegraph/.test(source)) return 'crypto';
-      if (/\bfintech|finance|bank|payment|stripe|visa|mastercard|paypal|square\b/.test(text) || /finextra/.test(source)) return 'fintech';
-      if (/\bstartup|founder|venture|funding|seed|series a|series b|accelerator|incubator\b/.test(text) || /techcrunch/.test(source)) return 'startups';
-      if (/\bgoogle|microsoft|apple|amazon|meta|facebook|big tech|samsung|nvidia|tesla|ibm|oracle|intel\b/.test(text) || /the verge|wired|cnet|gizmodo|venturebeat/.test(source)) return 'big-tech';
-      if (/\bedtech|education|learning|upskilling|coursera|udemy|khan academy|byju\b/.test(text) || /edsurge/.test(source)) return 'edtech';
-      if (/\bautonomous|robot|robotics|self-driving|driverless|drone|automation\b/.test(text) || /robot report/.test(source)) return 'autonomous';
-      if (/\bhealthtech|health|biotech|bioai|medtech|medicine|healthcare|pharma|genomics\b/.test(text) || /medtech/.test(source)) return 'healthtech';
-      if (/\btool|productivity|platform|app|software|saas|notion|slack|asana|trello\b/.test(text) || /product hunt/.test(source)) return 'tools';
-      if (/\bpolicy|regulation|law|ethic|governance|compliance|privacy|gdpr\b/.test(text) || /policy/.test(source)) return 'policy';
-      if (/\bresearch|arxiv|paper|study|breakthrough|discovery|scientist\b/.test(text) || /arxiv/.test(source)) return 'research';
-      if (/\bopinion|analysis|editorial|column|perspective|viewpoint|commentary\b/.test(text) || /alignment forum/.test(source)) return 'opinion';
-      if (/\b(ai|artificial intelligence|machine learning|openai|chatgpt|bard|llm|deepmind|anthropic|gpt)\b/.test(text)) return 'ai-news';
-      return 'other';
-    }
-    function filterPage(raw: any[]): FilteredArticle[] {
-      return raw
-        .filter((a: any) => a.urlToImage && typeof a.urlToImage === 'string' && a.urlToImage.trim() !== '')
-        .filter((a: any) => !SOURCE_BLOCKLIST.some(blocked => (a.source?.name || '').toLowerCase().includes(blocked.toLowerCase())))
-        .filter((a: any) => !KEYWORD_BLOCKLIST.some(rx => rx.test(`${a.title} ${a.description || ''}`)))
-        .filter((a: any) => isAIArticle(a))
-        .map((a: any) => {
-          const category = categorizeArticle(a);
-          // Hard block categories we don't want to surface at all
-          if (category === 'big-tech' || category === 'tools') {
-            return null;
-          }
-          return {
-            id: a.url,
-            title: a.title,
-            summary: a.description || a.content || '',
-            url: a.url,
-            source: a.source?.name || '',
-            publishedAt: a.publishedAt ? new Date(a.publishedAt) : new Date(),
-            tags: [],
-            relevance: 1,
-            category,
-            categoryLabel: CATEGORY_LABELS[category] || 'Other',
-            image: a.urlToImage,
-          } as FilteredArticle;
-        })
-        .filter((a: FilteredArticle | null): a is FilteredArticle => a !== null);
-    }
-
-    // Accumulate filtered articles across raw pages until we have enough to satisfy
-    // the requested page, or we run out of raw pages / hit a request failure.
-    const filtered: FilteredArticle[] = [];
-    let rawPage = 1;
-    let reachedEnd = false;
-
-    // Always scan the full raw-page budget on a refresh (not just until `needed`
-    // is met) so the cache ends up generously filled and serves several
-    // subsequent page requests without triggering another refetch.
-    while (rawPage <= MAX_RAW_PAGES && !reachedEnd) {
-      const params = buildParams(rawPage);
-      console.log('[NewsAPI] Request params:', params);
-      let res;
-      try {
-        res = await axios.get(NEWS_API_URL, { params });
-      } catch (pageError: any) {
-        // A single failed page (rate limit, transient network blip, etc.) shouldn't
-        // take down the whole request - use whatever was already accumulated instead
-        // of throwing all the way up to the caller (cron/send-now would otherwise
-        // fail the entire send for a user over what's often a transient hiccup).
-        console.error(`[NewsAPI] Page ${rawPage} request failed, stopping accumulation:`, pageError?.response?.status || pageError?.message);
-        break;
-      }
-      console.log(`[NewsAPI] Response status: ${res.status}`);
-      console.log(`[NewsAPI] Total results from API: ${res.data?.totalResults || 0}`);
-      console.log(`[NewsAPI] Articles in response: ${res.data?.articles?.length || 0}`);
-      const raw = res.data?.articles || [];
-      if (raw.length === 0) {
-        console.log('[NewsAPI] No articles in this page, reached end');
-        reachedEnd = true;
-        break;
-      }
-
-      filtered.push(...filterPage(raw));
-      console.log(`[NewsAPI] After filtering page ${rawPage}: total filtered so far: ${filtered.length}`);
-      rawPage += 1;
-    }
-
-    // Prefer reputable whitelisted sources without risking zero results: a hard
-    // whitelist filter here starved the preview entirely (NewsAPI's /everything
-    // search returns mostly non-whitelisted sources), so instead stable-sort
-    // whitelisted articles first and let non-whitelisted (still blocklist/keyword/
-    // AI-topic filtered) ones fill in only when whitelisted supply runs thin.
-    filtered.sort((a, b) => {
-      const aWhitelisted = isSourceWhitelisted(a.source) ? 0 : 1;
-      const bWhitelisted = isSourceWhitelisted(b.source) ? 0 : 1;
-      return aWhitelisted - bWhitelisted;
-    });
-
-    newsCache.set(cacheKey, { articles: filtered, timestamp: Date.now() });
-
-    const start = (page - 1) * pageSize;
-    const end = start + pageSize;
-    const pageArticles = filtered.slice(start, end);
-
-    console.log(`[NewsAPI] Final results - Total filtered: ${filtered.length}, Requested page: ${page}, Page size: ${pageSize}`);
-    console.log(`[NewsAPI] Returning ${pageArticles.length} articles for page ${page}`);
-
-    // Best-effort total filtered count (within our cap); for UI pagination
-    const approxTotal = reachedEnd ? filtered.length : Math.max(filtered.length, page * pageSize + (pageArticles.length < pageSize ? 0 : pageSize));
-
-    if (pageArticles.length === 0) {
-      console.warn(`[NewsAPI] ⚠️ No articles returned for page ${page} after filtering`);
-      console.warn(`[NewsAPI] This might mean filters are too strict or no articles match the criteria`);
-    }
-
-    return { articles: pageArticles, totalResults: approxTotal };
-  } catch (e: any) {
-    // Log detailed error information
-    if (e.response) {
-      const status = e.response.status;
-      const data = e.response.data;
-      console.error(`[NewsAPI] ❌ Error response - Status: ${status}`);
-      console.error('[NewsAPI] Error data:', JSON.stringify(data, null, 2));
-      
-      if (status === 401) {
-        console.error('[NewsAPI] ❌ Authentication failed - API key is invalid or expired');
-      } else if (status === 429) {
-        console.error('[NewsAPI] ❌ Rate limit exceeded - Too many requests');
-      } else if (status === 400) {
-        console.error('[NewsAPI] ❌ Bad request - Check query parameters');
-      } else {
-        console.error(`[NewsAPI] ❌ Unexpected error: ${status}`);
-      }
-      
-      // Re-throw axios errors so they can be handled upstream
-      throw e;
-    } else if (e.request) {
-      console.error('[NewsAPI] ❌ No response received from NewsAPI');
-      console.error('[NewsAPI] Request details:', e.request);
-      throw new Error('Unable to connect to news service. Please try again later.');
-    } else {
-      console.error('[NewsAPI] ❌ Failed to fetch news:', e.message || e);
-      throw e;
-    }
-  }
+  const category = categorizeArticle({ title: raw.title, description: raw.description });
+  return {
+    id: raw.url,
+    title: raw.title,
+    summary: raw.description || raw.content || '',
+    url: raw.url,
+    source,
+    publishedAt: raw.publishedAt ? new Date(raw.publishedAt) : new Date(),
+    tags: [],
+    relevance: 1,
+    category,
+    categoryLabel: TOPIC_LABELS[category],
+    image: raw.urlToImage,
+  };
 }
 
-export interface ContentSource {
-  id: string;
-  name: string;
-  url: string;
-  type: 'rss' | 'api' | 'manual';
-  category: string;
-  weight: number;
+// Whitelisted outlets first, then newest first.
+function byQuality(a: PoolArticle, b: PoolArticle): number {
+  const w = Number(isSourceWhitelisted(b.source)) - Number(isSourceWhitelisted(a.source));
+  return w || new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime();
+}
+
+// NewsAPI's free plan allows 100 requests a day, so the filtered pool is fetched
+// at most once per TTL per warm instance and shared by the preview and every send.
+const POOL_TTL_MS = 15 * 60 * 1000;
+const RAW_PAGE_SIZE = 100;
+const MAX_RAW_PAGES = 5;
+let pool: { articles: PoolArticle[]; fetchedAt: number } | null = null;
+
+async function getArticlePool(): Promise<PoolArticle[]> {
+  if (pool && Date.now() - pool.fetchedAt < POOL_TTL_MS) return pool.articles;
+
+  const apiKey = process.env.NEWS_API_KEY;
+  if (!apiKey) {
+    console.error('[NewsAPI] NEWS_API_KEY is missing');
+    return [];
+  }
+
+  const seen = new Set<string>();
+  const articles: PoolArticle[] = [];
+  for (let page = 1; page <= MAX_RAW_PAGES; page++) {
+    let raw: any[];
+    try {
+      const res = await axios.get(NEWS_API_URL, {
+        params: { apiKey, language: 'en', pageSize: RAW_PAGE_SIZE, page, sortBy: 'publishedAt', q: AI_QUERY },
+      });
+      raw = res.data?.articles ?? [];
+    } catch (e: any) {
+      // Keep whatever earlier pages returned rather than failing the whole fetch.
+      console.error(`[NewsAPI] page ${page} failed:`, e?.response?.status || e?.message);
+      break;
+    }
+    if (raw.length === 0) break;
+    for (const r of raw) {
+      const a = toPoolArticle(r);
+      if (a && !seen.has(a.url)) {
+        seen.add(a.url);
+        articles.push(a);
+      }
+    }
+  }
+
+  articles.sort(byQuality);
+  // Don't cache an empty result: a failed fetch should be retried on the next call.
+  if (articles.length > 0) pool = { articles, fetchedAt: Date.now() };
+  return articles;
 }
 
 export interface CuratedContent {
@@ -327,279 +182,79 @@ export interface CuratedContent {
   };
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const PER_SECTION = 5;
+
 export class ContentCurationService {
-  async fetchContent(userInterests: string[] = [], page: number = 1, pageSize: number = 12): Promise<{ articles: NewsletterArticle[], totalResults: number }> {
-    console.log(`[ContentCuration] fetchContent called - page: ${page}, pageSize: ${pageSize}, interests:`, userInterests);
-    const newsApiArticles = await fetchNewsFromNewsAPI(userInterests, page, pageSize);
-    const relevantArticles = userInterests.length > 0
-      ? newsApiArticles.articles.filter(article => 
-          userInterests.some(interest => 
-            article.category === interest || 
-            article.tags.includes(interest)
-          )
-        )
-      : newsApiArticles.articles;
-    return {
-      articles: relevantArticles,
-      totalResults: newsApiArticles.totalResults,
-    };
+  // Homepage preview: one page of the shared pool.
+  async fetchContent(page = 1, pageSize = 6): Promise<{ articles: NewsletterArticle[]; totalResults: number }> {
+    const articles = await getArticlePool();
+    const start = (page - 1) * pageSize;
+    return { articles: articles.slice(start, start + pageSize), totalResults: articles.length };
   }
 
-  async curateContent(userInterests: string[] = []): Promise<CuratedContent> {
-    const allArticles = await this.fetchContent([]); // fetch all articles, not just filtered by interests
-    const now = new Date();
+  // One issue: a section per chosen topic (stories from the last 2 days), then
+  // a section of the best remaining AI stories from the last week.
+  async curateContent(userInterests: string[] = [], now = new Date()): Promise<CuratedContent> {
+    const all = await getArticlePool();
+    const used = new Set<string>();
+    const sections: NewsletterSection[] = [];
 
-    // 1. Per-topic sections (strict whitelist)
-    const topicSections: NewsletterSection[] = [];
-    // Filter out any categories we no longer support in the UI (e.g. 'tools', 'big-tech')
-    const filteredInterests = userInterests.filter(
-      (interest) => interest !== 'tools' && interest !== 'big-tech'
-    );
-
-    for (const interest of filteredInterests) {
-      // Only include articles from the strict whitelist and matching the topic
-      const topicArticles = allArticles.articles
-        .filter(article =>
-          isSourceWhitelisted(article.source) &&
-          (article.category === interest || article.tags.includes(interest)) &&
-          (now.getTime() - new Date(article.publishedAt).getTime() < 2 * 24 * 60 * 60 * 1000) // last 2 days for recency
-        )
-        .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
-        .slice(0, 5);
-      if (topicArticles.length > 0) {
-        topicSections.push({
-          id: interest,
-          title: this.getCategoryTitle(interest),
-          description: this.getCategoryDescription(interest),
-          articles: topicArticles,
-          category: interest,
-          order: topicSections.length,
-        });
-      }
-    }
-
-    // 2. What's Popping in AI? section (broader, fun/miscellaneous; already ran through
-    // the blocklist/keyword/AI-topic filters upstream in fetchNewsFromNewsAPI, just not
-    // the narrower source whitelist that per-topic sections above require)
-    const poppingArticles = allArticles.articles
-      .filter(article =>
-        isAIArticle(article) &&
-        (now.getTime() - new Date(article.publishedAt).getTime() < 7 * 24 * 60 * 60 * 1000) // last 7 days
-      )
-      .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
-      .slice(0, 5);
-    if (poppingArticles.length > 0) {
-      topicSections.push({
-        id: 'whats-popping',
-        title: "What’s Popping in AI?",
-        description: 'Fun, trending, or miscellaneous stories from the AI world.',
-        articles: poppingArticles,
-        category: 'misc',
-        order: topicSections.length,
+    for (const topic of userInterests) {
+      if (!TOPIC_LABELS[topic]) continue;
+      const picked = all
+        .filter((a) => a.category === topic && !used.has(a.url) && now.getTime() - new Date(a.publishedAt).getTime() < 2 * DAY_MS)
+        .slice(0, PER_SECTION);
+      if (picked.length === 0) continue;
+      picked.forEach((a) => used.add(a.url));
+      sections.push({
+        id: topic,
+        title: TOPIC_LABELS[topic],
+        description: TOPIC_DESCRIPTIONS[topic] ?? '',
+        articles: picked,
+        category: topic,
+        order: sections.length,
       });
     }
-    
-    // Generate summary
-    const summary = this.generateSummary(topicSections);
-    return {
-      articles: topicSections.flatMap(s => s.articles),
-      sections: topicSections,
-      summary,
-      metadata: {
-        totalArticles: topicSections.reduce((sum, s) => sum + s.articles.length, 0),
-        sources: [...new Set(topicSections.flatMap(s => s.articles.map(a => a.source)))],
-        categories: topicSections.map(s => s.category),
-        publishedAt: new Date(),
-      },
-    };
-  }
 
-  private groupArticlesByCategory(articles: NewsletterArticle[]): Record<string, NewsletterArticle[]> {
-    return articles.reduce((groups, article) => {
-      const category = article.category;
-      if (!groups[category]) {
-        groups[category] = [];
-      }
-      groups[category].push(article);
-      return groups;
-    }, {} as Record<string, NewsletterArticle[]>);
-  }
-
-  private createNewsletterSections(groupedArticles: Record<string, NewsletterArticle[]>): NewsletterSection[] {
-    const sections: NewsletterSection[] = [];
-    let order = 0;
-
-    for (const [category, articles] of Object.entries(groupedArticles)) {
-      if (articles.length > 0) {
-        sections.push({
-          id: category,
-          title: this.getCategoryTitle(category),
-          description: this.getCategoryDescription(category),
-          articles: articles.slice(0, 5), // Limit to 5 articles per section
-          category,
-          order: order++,
-        });
-      }
+    const more = all
+      .filter((a) => !used.has(a.url) && now.getTime() - new Date(a.publishedAt).getTime() < 7 * DAY_MS)
+      .slice(0, PER_SECTION);
+    if (more.length > 0) {
+      sections.push({
+        id: 'whats-popping',
+        title: 'What’s Popping in AI?',
+        description: 'Other stories worth your time from across the AI world.',
+        articles: more,
+        category: 'misc',
+        order: sections.length,
+      });
     }
 
-    return sections.sort((a, b) => a.order - b.order);
-  }
-
-  private getCategoryTitle(category: string): string {
-    const titles: Record<string, string> = {
-      'ai-news': 'AI News (General)',
-      'startups': 'Startups & Funding',
-      'big-tech': 'Big Tech & Industry',
-      'crypto': 'Crypto & Blockchain',
-      'fintech': 'Fintech & Business',
-      'edtech': 'EdTech & Learning',
-      'autonomous': 'Autonomous & Robotics',
-      'healthtech': 'HealthTech & BioAI',
-      'tools': 'Tools & Productivity',
-      'policy': 'Policy & Ethics',
-      'research': 'Research Breakthroughs',
-      'opinion': 'Opinion & Analysis',
+    const articles = sections.flatMap((s) => s.articles);
+    return {
+      articles,
+      sections,
+      summary: `${articles.length} curated stories across ${sections.length} sections: ${sections.map((s) => s.title).join(', ')}.`,
+      metadata: {
+        totalArticles: articles.length,
+        sources: [...new Set(articles.map((a) => a.source))],
+        categories: sections.map((s) => s.category),
+        publishedAt: now,
+      },
     };
-    return titles[category] || category;
   }
+}
 
-  private getCategoryDescription(category: string): string {
-    const descriptions: Record<string, string> = {
-      'ai-news': 'Major headlines and updates from the world of AI.',
-      'startups': 'Emerging companies, funding rounds, and startup news.',
-      'big-tech': 'News from major tech companies and industry leaders.',
-      'crypto': 'AI in crypto, blockchain, and Web3.',
-      'fintech': 'AI in finance, business, and the economy.',
-      'edtech': 'AI in education, learning, and upskilling.',
-      'autonomous': 'Self-driving, robotics, and automation.',
-      'healthtech': 'AI in healthcare, biotech, and life sciences.',
-      'tools': 'New AI tools, platforms, and productivity hacks.',
-      'policy': 'AI policy, regulation, and ethical debates.',
-      'research': 'Latest research, discoveries, and scientific advances.',
-      'opinion': 'Expert takes, analysis, and commentary.',
-    };
-    return descriptions[category] || '';
-  }
-
-  private generateSummary(sections: NewsletterSection[]): string {
-    const totalArticles = sections.reduce((sum, section) => sum + section.articles.length, 0);
-    const categories = sections.map(s => s.title).join(', ');
-    
-    return `Today's AI newsletter brings you ${totalArticles} curated stories across ${sections.length} categories: ${categories}. Stay ahead with the latest breakthroughs, industry updates, and expert insights.`;
-  }
-
-  private getMockArticles(): NewsletterArticle[] {
-    return [
-      {
-        id: '1',
-        title: 'OpenAI and Google Announce Major AI Partnership',
-        summary: 'The two tech giants are teaming up to accelerate safe AI development and deployment worldwide.',
-        url: 'https://ainews.com/openai-google-partnership',
-        source: 'AI News Daily',
-        publishedAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
-        tags: ['openai', 'google', 'partnership'],
-        relevance: 0.97,
-        category: 'ai-news',
-      },
-      {
-        id: '2',
-        title: 'Crypto Startup Raises $100M for AI-Powered DeFi Platform',
-        summary: 'A new player in the DeFi space is leveraging AI to optimize trading and risk management.',
-        url: 'https://decrypt.co/ai-defi-funding',
-        source: 'Decrypt',
-        publishedAt: new Date(Date.now() - 3 * 60 * 60 * 1000),
-        tags: ['crypto', 'defi', 'funding'],
-        relevance: 0.93,
-        category: 'crypto',
-      },
-      {
-        id: '3',
-        title: 'EdTech Giant Launches AI Tutor for Personalized Learning',
-        summary: 'The new AI-powered tutor adapts to each student’s needs, promising better outcomes.',
-        url: 'https://www.edsurge.com/news/ai-tutor-launch',
-        source: 'EdSurge',
-        publishedAt: new Date(Date.now() - 4 * 60 * 60 * 1000),
-        tags: ['edtech', 'ai-tutor', 'learning'],
-        relevance: 0.91,
-        category: 'edtech',
-      },
-      {
-        id: '4',
-        title: 'Robotics Startup Unveils Autonomous Delivery Fleet',
-        summary: 'A robotics company is rolling out a new fleet of autonomous delivery vehicles in major cities.',
-        url: 'https://www.therobotreport.com/autonomous-delivery-fleet',
-        source: 'The Robot Report',
-        publishedAt: new Date(Date.now() - 5 * 60 * 60 * 1000),
-        tags: ['autonomous', 'robotics', 'delivery'],
-        relevance: 0.89,
-        category: 'autonomous',
-      },
-      {
-        id: '5',
-        title: 'AI Tool Boosts Productivity for Remote Teams',
-        summary: 'A new productivity tool uses AI to automate meeting notes and action items for distributed teams.',
-        url: 'https://www.producthunt.com/posts/ai-productivity-tool',
-        source: 'Product Hunt',
-        publishedAt: new Date(Date.now() - 6 * 60 * 60 * 1000),
-        tags: ['tools', 'productivity', 'remote-work'],
-        relevance: 0.88,
-        category: 'tools',
-      },
-      {
-        id: '6',
-        title: 'Fintech Firm Integrates AI for Fraud Detection',
-        summary: 'A leading fintech company is now using AI to detect and prevent fraudulent transactions in real time.',
-        url: 'https://www.finextra.com/news/ai-fraud-detection',
-        source: 'Finextra',
-        publishedAt: new Date(Date.now() - 7 * 60 * 60 * 1000),
-        tags: ['fintech', 'fraud', 'ai'],
-        relevance: 0.87,
-        category: 'fintech',
-      },
-      {
-        id: '7',
-        title: 'AI Policy Debate Heats Up in Washington',
-        summary: 'Lawmakers and experts are debating new regulations for AI safety and transparency.',
-        url: 'https://aipolicyexchange.org/news/ai-policy-debate',
-        source: 'AI Policy Exchange',
-        publishedAt: new Date(Date.now() - 8 * 60 * 60 * 1000),
-        tags: ['policy', 'regulation', 'ethics'],
-        relevance: 0.86,
-        category: 'policy',
-      },
-      {
-        id: '8',
-        title: 'Breakthrough in AI-Driven Drug Discovery',
-        summary: 'Researchers have developed a new AI model that accelerates the discovery of life-saving drugs.',
-        url: 'https://arxiv.org/abs/2024.12345',
-        source: 'arXiv',
-        publishedAt: new Date(Date.now() - 9 * 60 * 60 * 1000),
-        tags: ['research', 'drug-discovery', 'bioai'],
-        relevance: 0.92,
-        category: 'research',
-      },
-      {
-        id: '9',
-        title: 'HealthTech Startup Uses AI for Early Disease Detection',
-        summary: 'A healthtech company is leveraging AI to identify diseases earlier and improve patient outcomes.',
-        url: 'https://www.medtechdive.com/news/ai-disease-detection',
-        source: 'MedTech Dive',
-        publishedAt: new Date(Date.now() - 10 * 60 * 60 * 1000),
-        tags: ['healthtech', 'bioai', 'disease'],
-        relevance: 0.90,
-        category: 'healthtech',
-      },
-      {
-        id: '10',
-        title: 'Why AI Alignment Matters: An Expert’s Perspective',
-        summary: 'A leading AI researcher shares their thoughts on the importance of aligning AI systems with human values.',
-        url: 'https://www.alignmentforum.org/posts/ai-alignment-matters',
-        source: 'AI Alignment Forum',
-        publishedAt: new Date(Date.now() - 11 * 60 * 60 * 1000),
-        tags: ['opinion', 'alignment', 'ethics'],
-        relevance: 0.85,
-        category: 'opinion',
-      },
-    ];
-  }
-} 
+const TOPIC_DESCRIPTIONS: Record<string, string> = {
+  'ai-news': 'Major headlines and updates from the world of AI.',
+  startups: 'Emerging companies, funding rounds, and startup news.',
+  crypto: 'AI in crypto, blockchain, and Web3.',
+  fintech: 'AI in finance, business, and the economy.',
+  edtech: 'AI in education, learning, and upskilling.',
+  autonomous: 'Self-driving, robotics, and automation.',
+  healthtech: 'AI in healthcare, biotech, and life sciences.',
+  policy: 'AI policy, regulation, and ethical debates.',
+  research: 'Latest research, discoveries, and scientific advances.',
+  opinion: 'Expert takes, analysis, and commentary.',
+};

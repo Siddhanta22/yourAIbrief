@@ -49,7 +49,7 @@ export function HeroSection() {
         const checkData = await checkResponse.json();
         console.log('Email check response:', checkData);
 
-        if (checkData.exists) {
+        if (checkData.exists && checkData.isActive) {
           // User exists - send a one-time sign-in link instead of creating a
           // session directly (typing an email alone is not proof of ownership)
           console.log('User exists, sending sign-in link');
@@ -81,6 +81,9 @@ export function HeroSection() {
           interests,
           preferredSendTime: deliveryPreferences?.timeOfDay || '08:00',
           frequency: deliveryPreferences?.frequency || 'daily',
+          dayOfWeek: deliveryPreferences?.dayOfWeek,
+          dayOfMonth: deliveryPreferences?.dayOfMonth,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         }),
       });
       

@@ -313,7 +313,12 @@ export function Navigation() {
               const res = await fetch('/api/user/preferences', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ frequency, preferredSendTime, topics }),
+                body: JSON.stringify({
+                  frequency,
+                  preferredSendTime,
+                  topics,
+                  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                }),
               });
               
               if (!res.ok) {
