@@ -126,3 +126,38 @@ export function readVote(params: URLSearchParams): VoteLink | null {
   if (!matches(sign('vote', newsletterId, url, vote), params.get('sig'))) return null;
   return { newsletterId, url, vote };
 }
+
+// The quiz page for one reader's issue and one day's quiz. The signature covers
+// the issue (which names the reader) and the quiz; which answer was tapped is
+// not secret, and only the first answer to each question counts.
+export interface QuizLink {
+  newsletterId: string;
+  extrasId: string;
+  question: number | null;
+  choice: number | null;
+}
+
+export function buildQuizUrl(baseUrl: string, newsletterId: string, extrasId: string, answer?: { question: number; choice: number }): string {
+  const url = new URL('/quiz', baseUrl);
+  url.searchParams.set('n', newsletterId);
+  url.searchParams.set('x', extrasId);
+  url.searchParams.set('sig', sign('quiz', newsletterId, extrasId));
+  if (answer) {
+    url.searchParams.set('q', String(answer.question));
+    url.searchParams.set('a', String(answer.choice));
+  }
+  return url.toString();
+}
+
+export function readQuiz(params: URLSearchParams): QuizLink | null {
+  const newsletterId = params.get('n') ?? '';
+  const extrasId = params.get('x') ?? '';
+  if (!newsletterId || !extrasId || !matches(sign('quiz', newsletterId, extrasId), params.get('sig'))) return null;
+  const index = (key: string) => {
+    const v = params.get(key);
+    return v !== null && /^[0-2]$/.test(v) ? Number(v) : null;
+  };
+  const question = index('q');
+  const choice = index('a');
+  return { newsletterId, extrasId, question: choice === null ? null : question, choice: question === null ? null : choice };
+}

@@ -1,5 +1,7 @@
 import { prisma } from '@/lib/prisma';
-import type { NoteStore, StoryNote } from './storyNotes';
+import { Prisma } from '@prisma/client';
+import { newestOfEach, type Extras, type Figure } from './extras';
+import type { ExtrasDraft, NoteStore, StoryInput, StoryNote } from './storyNotes';
 
 // StoryNote rows: in flight while batchId is set and writtenAt is empty;
 // written once writtenAt is set (the note itself may be empty if Claude had
@@ -7,9 +9,40 @@ import type { NoteStore, StoryNote } from './storyNotes';
 export class PrismaNoteStore implements NoteStore {
   async pendingBatches() {
     const rows = await prisma.storyNote.findMany({ where: { batchId: { not: null }, writtenAt: null }, select: { url: true, batchId: true } });
+    const extras = await prisma.briefExtras.findMany({ where: { batchId: { not: null }, writtenAt: null }, select: { day: true, batchId: true, attempts: true, sentFrom: true } });
     const byBatch = new Map<string, string[]>();
     for (const r of rows) byBatch.set(r.batchId!, [...(byBatch.get(r.batchId!) ?? []), r.url]);
-    return [...byBatch].map(([batchId, urls]) => ({ batchId, urls }));
+    for (const e of extras) if (!byBatch.has(e.batchId!)) byBatch.set(e.batchId!, []);
+    return [...byBatch].map(([batchId, urls]) => {
+      const e = extras.find((x) => x.batchId === batchId);
+      return { batchId, urls, ...(e ? { extras: { day: e.day, attempts: e.attempts, sentFrom: (e.sentFrom as StoryInput[] | null) ?? [] } } : {}) };
+    });
+  }
+
+  async extrasAsked(day: string) {
+    const row = await prisma.briefExtras.findUnique({ where: { day }, select: { batchId: true, writtenAt: true } });
+    return !!(row?.batchId || row?.writtenAt);
+  }
+
+  async markExtrasSubmitted(day: string, batchId: string, sentFrom: StoryInput[]) {
+    const json = sentFrom as unknown as Prisma.InputJsonValue;
+    await prisma.briefExtras.upsert({
+      where: { day },
+      create: { day, batchId, attempts: 1, sentFrom: json },
+      update: { batchId, sentFrom: json, attempts: { increment: 1 } },
+    });
+  }
+
+  async saveExtras(day: string, extras: ExtrasDraft) {
+    const json = (v: unknown) => (v === null ? Prisma.DbNull : (v as Prisma.InputJsonValue));
+    await prisma.briefExtras.update({
+      where: { day },
+      data: { term: json(extras.term), tool: json(extras.tool), quiz: json(extras.quiz), writtenAt: new Date() },
+    });
+  }
+
+  async releaseExtras(day: string) {
+    await prisma.briefExtras.update({ where: { day }, data: { batchId: null } });
   }
 
   async handled(urls: string[]) {
@@ -41,7 +74,10 @@ export class PrismaNoteStore implements NoteStore {
     const writtenAt = new Date();
     await prisma.$transaction(
       notes.map((n) =>
-        prisma.storyNote.update({ where: { url: n.url }, data: { whyItMatters: n.whyItMatters, summary: n.summary, writtenAt } })
+        prisma.storyNote.update({
+          where: { url: n.url },
+          data: { whyItMatters: n.whyItMatters, summary: n.summary, figure: n.figure?.value ?? null, figureLabel: n.figure?.label ?? null, writtenAt },
+        })
       )
     );
   }
@@ -58,13 +94,42 @@ export class PrismaNoteStore implements NoteStore {
 }
 
 // Notes that are ready, by story URL, for filling in an issue.
-export async function readyNotes(urls: string[]): Promise<Map<string, { whyItMatters: string | null; summary: string | null }>> {
+export type ReadyNote = { whyItMatters: string | null; summary: string | null; figure: Figure | null };
+
+export async function readyNotes(urls: string[]): Promise<Map<string, ReadyNote>> {
   if (urls.length === 0) return new Map();
   const rows = await prisma.storyNote.findMany({
     where: { url: { in: urls }, writtenAt: { not: null } },
-    select: { url: true, whyItMatters: true, summary: true },
+    select: { url: true, whyItMatters: true, summary: true, figure: true, figureLabel: true },
   });
-  return new Map(rows.map((r) => [r.url, { whyItMatters: r.whyItMatters, summary: r.summary }]));
+  return new Map(
+    rows.map((r) => [
+      r.url,
+      { whyItMatters: r.whyItMatters, summary: r.summary, figure: r.figure && r.figureLabel ? { value: r.figure, label: r.figureLabel } : null },
+    ])
+  );
+}
+
+const EXTRAS_FRESH_MS = 48 * 60 * 60 * 1000;
+
+// Each box from the newest set of the last two days that has one: a reader
+// whose morning comes before today's set is written, or whose day's quiz
+// failed its checks, gets yesterday's.
+export async function readyExtras(now: Date): Promise<Extras | null> {
+  const rows = await prisma.briefExtras.findMany({
+    where: { writtenAt: { not: null }, createdAt: { gte: new Date(now.getTime() - EXTRAS_FRESH_MS), lte: now } },
+    orderBy: { createdAt: 'desc' },
+  });
+  return newestOfEach(rows.map(extrasFromRow));
+}
+
+export async function extrasById(id: string): Promise<Extras | null> {
+  const row = await prisma.briefExtras.findUnique({ where: { id } });
+  return row?.writtenAt ? extrasFromRow(row) : null;
+}
+
+function extrasFromRow(row: { id: string; term: unknown; tool: unknown; quiz: unknown }): Extras {
+  return { id: row.id, term: (row.term as Extras['term']) ?? null, tool: (row.tool as Extras['tool']) ?? null, quiz: (row.quiz as Extras['quiz']) ?? null };
 }
 
 // Stories Claude judged to be the same news as an earlier one: url -> first report.

@@ -5,7 +5,10 @@ import { renderNewsletterEmail } from '@/lib/newsletterEmail';
 import { applyPreferenceChange, readerPrefs, storiesPerSection } from '@/lib/readerPrefs';
 import { STORY_CLICK } from '@/lib/storyClicks';
 import { milestone, type Milestone } from '@/lib/lifecycle';
-import { readyNotes } from '@/lib/storyNoteStore';
+import { readyExtras, readyNotes, type ReadyNote } from '@/lib/storyNoteStore';
+import { boxesFor, numberOfTheDay } from '@/lib/extras';
+import type { IssueBoxes } from '@/lib/newsletterEmail';
+import { isKnownTimezone } from '@/lib/subscribeInput';
 import { bestSummary } from '@/lib/storyNotes';
 import { REPORT_WINDOW_DAYS, STORY_VOTE, lowQualityOutlets, sectionOrder, topicToDrop, type Signal } from '@/lib/feedback';
 
@@ -149,15 +152,21 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
   if (curated.articles.length === 0) return 'empty';
 
   // Claude's notes, where they're ready; newer stories keep the source's summary.
-  const notes = await readyNotes(curated.articles.map((a) => a.url)).catch((error) => {
-    console.error('[Delivery] could not read story notes:', error);
-    return new Map<string, { whyItMatters: string | null; summary: string | null }>();
-  });
+  const [notes, extras] = await Promise.all([
+    readyNotes(curated.articles.map((a) => a.url)).catch((error) => {
+      console.error('[Delivery] could not read story notes:', error);
+      return new Map<string, ReadyNote>();
+    }),
+    readyExtras(now).catch((error) => {
+      console.error('[Delivery] could not read extras:', error);
+      return null;
+    }),
+  ]);
   for (const section of curated.sections) {
     section.articles = section.articles.map((a) => {
       const note = notes.get(a.url);
       if (!note) return a;
-      return { ...a, whyItMatters: note.whyItMatters, summary: bestSummary(a.summary ?? '', note.summary) };
+      return { ...a, whyItMatters: note.whyItMatters, summary: bestSummary(a.summary ?? '', note.summary), figure: note.figure };
     });
   }
   curated.articles = curated.sections.flatMap((s) => s.articles);
@@ -180,6 +189,16 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
     // Includes this issue, so the first one a subscriber gets is #1.
     const issueNumber = await prisma.newsletterSubscription.count({ where: { userId: user.id } });
     marked = await milestoneFor(user, issueNumber, now);
+    const timeZone = user.timezone && isKnownTimezone(user.timezone) ? user.timezone : 'UTC';
+    const weekday = now.toLocaleDateString('en-US', { weekday: 'long', timeZone });
+    const boxes: IssueBoxes = {};
+    const number = numberOfTheDay(curated.articles);
+    if (number) boxes.number = number;
+    for (const kind of boxesFor({ frequency: prefs.frequency, weekday, extras })) {
+      if (kind === 'term') boxes.term = extras!.term!;
+      if (kind === 'tool') boxes.tool = extras!.tool!;
+      if (kind === 'quiz') boxes.quiz = { id: extras!.id, title: prefs.frequency === 'daily' ? 'Friday quiz' : 'Weekly quiz', questions: extras!.quiz! };
+    }
     const email = renderNewsletterEmail(
       { id: issue.id, title, summary: curated.summary, sections: curated.sections },
       {
@@ -191,6 +210,7 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
         askToDrop: taste.askToDrop,
         milestone: marked.milestone,
         readSoFar: marked.readSoFar,
+        boxes,
         interests,
         date: now,
         timeZone: user.timezone ?? undefined,

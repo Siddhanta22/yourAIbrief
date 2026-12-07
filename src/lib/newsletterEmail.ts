@@ -1,7 +1,8 @@
 import type { Milestone } from './lifecycle';
+import type { Figure, QuizQuestion, Term, Tool } from './extras';
 import type { NewsletterArticle, NewsletterSection } from '@/types';
 import { isKnownTimezone } from './subscribeInput';
-import { buildClickUrl, buildOneClickUnsubscribeUrl, buildPreferencesUrl, buildUnsubscribeUrl, buildVoteUrl } from './signedLinks';
+import { buildClickUrl, buildOneClickUnsubscribeUrl, buildPreferencesUrl, buildQuizUrl, buildUnsubscribeUrl, buildVoteUrl } from './signedLinks';
 import type { Length } from './readerPrefs';
 import { TOPICS } from './topics';
 import { BRAND_NAME, C, FONT, chip, emailShell, escapeHtml } from './emailLayout';
@@ -18,6 +19,14 @@ export interface IssueForEmail {
 export interface EmailRecipient {
   email: string;
   name?: string | null;
+}
+
+// The extra boxes chosen for this issue (see extras.ts for who gets which).
+export interface IssueBoxes {
+  number?: Figure & { url: string };
+  term?: Term;
+  tool?: Tool;
+  quiz?: { id: string; title: string; questions: QuizQuestion[] };
 }
 
 export interface RenderedEmail {
@@ -51,11 +60,13 @@ const SIGN_OFFS = [
   'That’s the brief. Close the tab, hydrate, and have a great one.',
 ];
 
-const PERIOD: Record<string, { noun: string; next: string }> = {
-  daily: { noun: 'today', next: 'See you tomorrow' },
-  weekly: { noun: 'this week', next: 'See you next week' },
-  monthly: { noun: 'this month', next: 'See you next month' },
+const PERIOD: Record<string, { noun: string; next: string; unit: string }> = {
+  daily: { noun: 'today', next: 'See you tomorrow', unit: 'day' },
+  weekly: { noun: 'this week', next: 'See you next week', unit: 'week' },
+  monthly: { noun: 'this month', next: 'See you next month', unit: 'month' },
 };
+
+const CHOICE_LETTERS = ['A', 'B', 'C'];
 
 const WORDS_PER_MINUTE = 230;
 export const REPLY_LINE = 'Hit reply. A real person reads every one.';
@@ -103,6 +114,7 @@ export function renderNewsletterEmail(
     askToDrop?: string | null; // a topic the reader keeps marking "Not my topic"
     milestone?: Milestone | null;
     readSoFar?: { stories: number; topTopic: string | null }; // for the #10/#50/#100 banners
+    boxes?: IssueBoxes;
   }
 ): RenderedEmail {
   const { baseUrl, recipient } = opts;
@@ -274,6 +286,55 @@ export function renderNewsletterEmail(
     })
     .join('');
 
+  // ---------- Extra boxes ----------
+  const boxes = opts.boxes ?? {};
+  const box = (label: string, inner: string) => `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;">
+      <tr><td style="padding:16px 18px;background:#f8fafc;border-radius:12px;font-family:${FONT};">
+        <p style="margin:0 0 6px;font-family:${FONT};font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${C.brand};">${label}</p>
+        ${inner}
+      </td></tr>
+    </table>`;
+  const readLink = (url: string) => `<a href="${escapeHtml(buildClickUrl(baseUrl, issue.id, url))}" style="color:${C.brand};font-weight:700;text-decoration:none;">Read →</a>`;
+  const numberTitle = `Number of the ${period.unit}`;
+  const numberHtml = boxes.number
+    ? box(
+        `🔢 ${numberTitle}`,
+        `<p style="margin:0;font-family:${FONT};font-size:15px;line-height:1.55;color:${C.body};"><strong style="font-size:24px;color:${C.ink};">${escapeHtml(boxes.number.value)}</strong>&nbsp; ${escapeHtml(boxes.number.label)}. ${readLink(boxes.number.url)}</p>`
+      )
+    : '';
+  const termHtml = boxes.term
+    ? box(
+        '📖 AI term of the week',
+        `<p style="margin:0;font-family:${FONT};font-size:15px;line-height:1.55;color:${C.body};"><strong style="color:${C.ink};">${escapeHtml(boxes.term.term)}:</strong> ${escapeHtml(boxes.term.explanation)} ${readLink(boxes.term.url)}</p>`
+      )
+    : '';
+  const toolHtml = boxes.tool
+    ? box(
+        '🛠️ Tool of the week',
+        `<p style="margin:0;font-family:${FONT};font-size:15px;line-height:1.55;color:${C.body};"><strong style="color:${C.ink};">${escapeHtml(boxes.tool.name)}:</strong> ${escapeHtml(boxes.tool.what)} ${readLink(boxes.tool.url)}</p>`
+      )
+    : '';
+  const quiz = boxes.quiz;
+  const quizHtml = quiz
+    ? box(
+        `🧠 ${escapeHtml(quiz.title)}`,
+        `<p style="margin:0 0 12px;font-family:${FONT};font-size:14px;color:${C.muted};">${quiz.questions.length} quick questions on this week’s news. Tap an answer to see if you’re right.</p>` +
+          quiz.questions
+            .map(
+              (q, i) => `
+        <p style="margin:0 0 6px;font-family:${FONT};font-size:15px;line-height:1.5;font-weight:700;color:${C.ink};">${i + 1}. ${escapeHtml(q.question)}</p>
+        <p style="margin:0 0 14px;font-family:${FONT};font-size:15px;line-height:1.9;color:${C.body};">${q.choices
+          .map(
+            (c, j) =>
+              `<a href="${escapeHtml(buildQuizUrl(baseUrl, issue.id, quiz.id, { question: i, choice: j }))}" style="color:${C.brand};font-weight:600;text-decoration:none;">${CHOICE_LETTERS[j]})&nbsp;${escapeHtml(c)}</a>`
+          )
+          .join('<br>')}</p>`
+            )
+            .join('')
+      )
+    : '';
+
   const forwardHref = `mailto:?subject=${encodeURIComponent(`Thought you'd like ${BRAND_NAME}`)}&body=${encodeURIComponent(
     `I read this AI brief and think you'd like it. It's free, and you pick the topics: ${baseUrl}`
   )}`;
@@ -302,7 +363,7 @@ export function renderNewsletterEmail(
     title: subject,
     preheader,
     header,
-    content: milestoneHtml + welcomeBack + dropAsk + intro + leadHtml + sectionsHtml + outro,
+    content: milestoneHtml + welcomeBack + dropAsk + intro + leadHtml + numberHtml + sectionsHtml + toolHtml + termHtml + quizHtml + outro,
     footer,
   });
 
@@ -329,10 +390,22 @@ export function renderNewsletterEmail(
     `${count} ${storyWord} worth knowing ${period.noun}.`,
     '',
     lead ? `TOP STORY\n${textStory(lead)}` : '',
+    ...(boxes.number ? [`\n${numberTitle.toUpperCase()}\n${boxes.number.value}: ${boxes.number.label}.\n${buildClickUrl(baseUrl, issue.id, boxes.number.url)}`] : []),
     ...sections.map((s) => {
       const rest = s.articles.filter((a) => a !== lead);
       return rest.length ? `\n${s.title.toUpperCase()}\n${rest.map(textStory).join('\n\n')}` : '';
     }),
+    ...(boxes.tool ? [`\nTOOL OF THE WEEK\n${boxes.tool.name}: ${boxes.tool.what}\n${buildClickUrl(baseUrl, issue.id, boxes.tool.url)}`] : []),
+    ...(boxes.term ? [`\nAI TERM OF THE WEEK\n${boxes.term.term}: ${boxes.term.explanation}\n${buildClickUrl(baseUrl, issue.id, boxes.term.url)}`] : []),
+    ...(quiz
+      ? [
+          `\n${quiz.title.toUpperCase()}`,
+          ...quiz.questions.map(
+            (q, i) =>
+              `${i + 1}. ${q.question}\n${q.choices.map((c, j) => `    ${CHOICE_LETTERS[j]}) ${c}: ${buildQuizUrl(baseUrl, issue.id, quiz.id, { question: i, choice: j })}`).join('\n')}`
+          ),
+        ]
+      : []),
     '',
     signOff,
     `Got a take on any of these? ${REPLY_LINE}`,

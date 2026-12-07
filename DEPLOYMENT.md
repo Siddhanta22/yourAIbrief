@@ -146,6 +146,21 @@ npx prisma db push
 Then add `ANTHROPIC_API_KEY` in Vercel (Production and Preview) and redeploy.
 The cron response shows `"notes": {"saved": N, "submitted": N}` once it is working.
 
+### Extra boxes (number, term, tool, quiz)
+
+The same batch also picks out a striking number from each story (the 🔢 box,
+shown only if the number appears in the story as sent), and once a day asks
+for the 📖 AI term, 🛠️ tool of the week and 🧠 quiz, written from the week's
+most-covered stories (about half a cent a day). They live in new `StoryNote`
+columns (`figure`, `figureLabel`) and a new `BriefExtras` table. **Before
+deploying this change, run `npx prisma db push` against production again**:
+it only adds two nullable columns and a table. Quiz answers are stored as
+`quiz_answer` rows in `UserAnalytics`.
+
+Daily readers get the tool on Mondays (only in a week with a real launch),
+the term on Wednesdays and the quiz on Fridays; weekly readers get the quiz,
+monthly readers the term. The number appears in every issue that has one.
+
 ## Post-Deployment Checklist
 
 - [ ] Environment variables set correctly

@@ -63,6 +63,7 @@ export interface NewsletterArticle {
   image?: string;
   whyItMatters?: string | null; // written by Claude ahead of the send
   alsoCoveredBy?: { source: string; url: string }[]; // other outlets with the same news
+  figure?: { value: string; label: string } | null; // a striking number from the story (number box)
 }
 
 // Content source types

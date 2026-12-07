@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { renderNewsletterEmail } from './newsletterEmail';
-import { readVote, verifyClick, verifyUnsubscribe } from './signedLinks';
+import { readQuiz, readVote, verifyClick, verifyUnsubscribe } from './signedLinks';
 
 beforeAll(() => {
   process.env.NEXTAUTH_SECRET = 'test-secret';
@@ -215,3 +215,45 @@ describe('newsletter copy', () => {
   });
 });
 
+
+describe('extra boxes', () => {
+  const quiz = {
+    id: 'extras-1',
+    title: 'Friday quiz',
+    questions: [0, 1, 2].map((n) => ({ question: `Question ${n}?`, choices: ['Red', 'Green', 'Blue'], answer: 1, explanation: 'x', url: `https://n.test/${n}` })),
+  };
+  const withBoxes = (boxes: Parameters<typeof renderNewsletterEmail>[1]['boxes']) =>
+    renderNewsletterEmail(issue, { baseUrl: 'https://brief.example', recipient: { email: 'alice@example.com' }, frequency: 'daily', boxes });
+
+  it('shows the number, term and tool boxes with a link to their story, in both versions', () => {
+    const { html, text } = withBoxes({
+      number: { value: '$19 million', label: 'raised by an encryption startup', url: 'https://n.test/num' },
+      term: { term: 'Open weights', explanation: 'The model files are public.', url: 'https://n.test/term' },
+      tool: { name: 'Cursor 3', what: 'An AI code editor.', url: 'https://n.test/tool' },
+    });
+    for (const out of [html, text]) {
+      expect(out).toMatch(/number of the day/i);
+      expect(out).toContain('$19 million');
+      expect(out).toMatch(/AI term of the week/i);
+      expect(out).toContain('Open weights');
+      expect(out).toMatch(/tool of the week/i);
+      expect(out).toContain('Cursor 3');
+    }
+    const clicked = hrefs(html).filter((u) => u.pathname === '/api/track/click').map((u) => u.searchParams.get('url'));
+    expect(clicked).toEqual(expect.arrayContaining(['https://n.test/num', 'https://n.test/term', 'https://n.test/tool']));
+  });
+
+  it('lists the quiz questions with a signed link for every answer, in both versions', () => {
+    const { html, text } = withBoxes({ quiz });
+    const answers = hrefs(html).filter((u) => u.pathname === '/quiz').map((u) => readQuiz(u.searchParams));
+    expect(answers).toHaveLength(9);
+    expect(answers[4]).toEqual({ newsletterId: 'issue-1', extrasId: 'extras-1', question: 1, choice: 1 });
+    expect(html).toContain('Friday quiz');
+    expect(text).toContain('Question 2?');
+    expect(text).toContain('/quiz?');
+  });
+
+  it('shows no boxes when there are none', () => {
+    expect(withBoxes(undefined).html).not.toMatch(/of the (day|week)|quiz/i);
+  });
+});

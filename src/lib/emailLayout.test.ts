@@ -15,7 +15,18 @@ const story = (id: string) => ({
 const emails = () => [
   renderNewsletterEmail(
     { id: 'n1', title: 'Your AI Brief', summary: '', sections: [{ id: 'research', title: 'Research', description: 'd', category: 'research', order: 0, articles: [story('a'), story('b')] }] },
-    { ...base, interests: ['research'], welcomeBack: true, askToDrop: 'crypto', milestone: { kind: 'first' } }
+    {
+      ...base,
+      interests: ['research'],
+      welcomeBack: true,
+      askToDrop: 'crypto',
+      milestone: { kind: 'first' },
+      boxes: {
+        number: { value: '29 million', label: 'AI songs removed', url: 'https://n.test/a' },
+        term: { term: 'Inference', explanation: 'Running a trained model.', url: 'https://n.test/b' },
+        quiz: { id: 'x', title: 'Friday quiz', questions: [{ question: 'Q?', choices: ['a', 'b', 'c'], answer: 0, explanation: 'e', url: 'https://n.test/a' }] },
+      },
+    }
   ),
   renderRecapEmail({ year: 2026, briefs: 9, linksOpened: 3, topTopic: 'research' }, [{ title: 't', url: 'https://n.test/a', source: 's', briefs: 2 }], base),
   renderTuneEmail({ ...base, suggestions: ['crypto'], interests: [] }),

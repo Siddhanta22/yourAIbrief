@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { buildUnsubscribeUrl, verifyUnsubscribe, buildClickUrl, verifyClick, buildPreferencesUrl, verifyPreferences, buildRecapShareUrl, readRecapShare, buildVoteUrl, readVote } from './signedLinks';
+import { buildUnsubscribeUrl, verifyUnsubscribe, buildClickUrl, verifyClick, buildPreferencesUrl, verifyPreferences, buildRecapShareUrl, readRecapShare, buildVoteUrl, readVote, buildQuizUrl, readQuiz } from './signedLinks';
 
 const BASE = 'https://brief.example';
 
@@ -78,6 +78,22 @@ describe('vote links', () => {
       const edited = new URLSearchParams(p);
       edited.set(key, value);
       expect(readVote(edited)).toBeNull();
+    }
+  });
+});
+
+describe('quiz links', () => {
+  it('opens the quiz for one issue and day, with the tapped answer', () => {
+    const p = params(buildQuizUrl(BASE, 'issue-1', 'extras-1', { question: 2, choice: 0 }));
+    expect(readQuiz(p)).toEqual({ newsletterId: 'issue-1', extrasId: 'extras-1', question: 2, choice: 0 });
+    expect(readQuiz(params(buildQuizUrl(BASE, 'issue-1', 'extras-1')))).toEqual({ newsletterId: 'issue-1', extrasId: 'extras-1', question: null, choice: null });
+  });
+
+  it('refuses a link pointed at another issue or quiz', () => {
+    for (const [key, value] of [['n', 'issue-2'], ['x', 'extras-2']]) {
+      const p = params(buildQuizUrl(BASE, 'issue-1', 'extras-1', { question: 0, choice: 1 }));
+      p.set(key, value);
+      expect(readQuiz(p)).toBeNull();
     }
   });
 });
