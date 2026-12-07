@@ -75,12 +75,57 @@ describe('renderNewsletterEmail', () => {
 describe('issue date', () => {
   it("dates the issue in the subscriber's timezone, not the server's", () => {
     // 02:32 UTC on Dec 7 is still the evening of Dec 6 in New York.
-    const { subject } = renderNewsletterEmail(issue, {
+    const { html, text } = renderNewsletterEmail(issue, {
       baseUrl: 'https://brief.example',
       recipient: { email: 'alice@example.com', name: 'Alice' },
       date: new Date('2026-12-07T02:32:00Z'),
       timeZone: 'America/New_York',
     });
-    expect(subject).toBe('Your AI Brief - Dec 6, 2026');
+    expect(html).toContain('Sunday, Dec 6');
+    expect(text).toContain('Sunday, Dec 6');
+    expect(html).toContain('Good evening, Alice');
+  });
+});
+
+describe('newsletter copy', () => {
+  const story = (id: string, title: string, summary = '') => ({
+    id, title, summary, url: `https://news.example/${id}`, source: 'example.com',
+    publishedAt: new Date('2026-12-06T08:00:00Z'), tags: [], relevance: 1, category: 'research',
+  });
+  const twoStories = {
+    ...issue,
+    sections: [{ ...issue.sections[0], articles: [story('a', 'Lead headline', 'Has a summary'), story('b', 'Second headline')] }],
+  };
+  const renderTwo = (name: string | null) =>
+    renderNewsletterEmail(twoStories, {
+      baseUrl: 'https://brief.example',
+      recipient: { email: 'sam.lee@example.com', name },
+      date: new Date('2026-12-06T13:00:00Z'),
+      issueNumber: 12,
+    });
+
+  it('leads the subject with the top story and counts the rest', () => {
+    expect(renderTwo('Sam').subject).toBe('Lead headline (+1 more)');
+  });
+
+  it('never greets someone by their email handle', () => {
+    const { html } = renderTwo(null);
+    expect(html).toContain('Good afternoon ');
+    expect(html).not.toMatch(/Good afternoon,/);
+    expect(html).not.toMatch(/Hi sam/i);
+  });
+
+  it('leaves out empty summaries instead of rendering a blank paragraph', () => {
+    const { html } = renderTwo('Sam');
+    expect(html).not.toMatch(/<p[^>]*>\s*<\/p>/);
+  });
+
+  it('shows the issue number and includes a plain-text version with every link', () => {
+    const { html, text } = renderTwo('Sam');
+    expect(html).toContain('Issue #12');
+    expect(text).toContain('Lead headline');
+    expect(text).toContain('Second headline');
+    expect(text.match(/\/api\/track\/click/g)).toHaveLength(2);
+    expect(text).toContain('/unsubscribe');
   });
 });

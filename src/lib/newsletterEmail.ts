@@ -1,7 +1,10 @@
-import type { NewsletterSection } from '@/types';
+import type { NewsletterArticle, NewsletterSection } from '@/types';
 import { isKnownTimezone } from './subscribeInput';
 import { buildClickUrl, buildOneClickUnsubscribeUrl, buildUnsubscribeUrl } from './signedLinks';
 import { TOPICS } from './topics';
+import { BRAND_NAME, C, FONT, chip, emailShell, escapeHtml } from './emailLayout';
+
+export { escapeHtml };
 
 export interface IssueForEmail {
   id: string;
@@ -18,111 +21,241 @@ export interface EmailRecipient {
 export interface RenderedEmail {
   subject: string;
   html: string;
+  text: string;
   headers: Record<string, string>;
-}
-
-export function escapeHtml(value: unknown): string {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 const TOPIC_LABELS: Record<string, string> = Object.fromEntries(TOPICS.map((t) => [t.id, t.label]));
 
+const SECTION_EMOJI: Record<string, string> = {
+  'ai-news': '📰',
+  startups: '🚀',
+  crypto: '🪙',
+  fintech: '💸',
+  edtech: '🎓',
+  autonomous: '🤖',
+  healthtech: '🧬',
+  policy: '⚖️',
+  research: '🔬',
+  opinion: '💬',
+  'whats-popping': '🍿',
+};
+
+const SIGN_OFFS = [
+  'That’s the brief. Go build something cool.',
+  'That’s a wrap. You’re now more caught up on AI than most of the internet.',
+  'That’s all for now. The models keep training; you can go stretch.',
+  'Done! Now go casually drop one of these at lunch.',
+  'That’s the brief. Close the tab, hydrate, and have a great one.',
+];
+
+const PERIOD: Record<string, { noun: string; next: string }> = {
+  daily: { noun: 'today', next: 'See you tomorrow' },
+  weekly: { noun: 'this week', next: 'See you next week' },
+  monthly: { noun: 'this month', next: 'See you next month' },
+};
+
+const WORDS_PER_MINUTE = 230;
+
+function hourIn(date: Date, timeZone: string): number {
+  return Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(date));
+}
+
+function greeting(date: Date, timeZone: string, name?: string | null): string {
+  const h = hourIn(date, timeZone);
+  const [word, emoji] = h < 5 ? ['Hey there', '🌙'] : h < 12 ? ['Good morning', '☀️'] : h < 18 ? ['Good afternoon', '👋'] : ['Good evening', '🌆'];
+  const first = name?.trim().split(/\s+/)[0];
+  return first ? `${word}, ${first} ${emoji}` : `${word} ${emoji}`;
+}
+
+function ago(published: Date, now: Date, timeZone: string): string {
+  const hours = Math.floor((now.getTime() - published.getTime()) / 3_600_000);
+  if (hours < 1) return 'Just in';
+  if (hours < 24) return `${hours}h ago`;
+  if (hours < 48) return 'Yesterday';
+  return published.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone });
+}
+
+function truncate(text: string, max: number): string {
+  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
+}
+
+function dayOfYear(date: Date): number {
+  return Math.floor((date.getTime() - Date.UTC(date.getUTCFullYear(), 0, 0)) / 86_400_000);
+}
+
 export function renderNewsletterEmail(
   issue: IssueForEmail,
-  opts: { baseUrl: string; recipient: EmailRecipient; frequency?: string; interests?: string[]; date?: Date; timeZone?: string }
+  opts: {
+    baseUrl: string;
+    recipient: EmailRecipient;
+    frequency?: string;
+    interests?: string[];
+    date?: Date;
+    timeZone?: string;
+    issueNumber?: number;
+  }
 ): RenderedEmail {
   const { baseUrl, recipient } = opts;
   const date = opts.date ?? new Date();
   // Dates read as the subscriber's own calendar day; the server runs in UTC.
   const timeZone = opts.timeZone && isKnownTimezone(opts.timeZone) ? opts.timeZone : 'UTC';
-  const greetingName = recipient.name || recipient.email.split('@')[0];
+  const period = PERIOD[opts.frequency ?? 'daily'] ?? PERIOD.daily;
   const unsubscribeUrl = buildUnsubscribeUrl(baseUrl, recipient.email);
+  const manageUrl = new URL('/dashboard', baseUrl).toString();
   const openPixel = new URL('/api/track/open', baseUrl);
   openPixel.searchParams.set('nId', issue.id);
 
+  const sections = issue.sections.filter((s) => s.articles.length > 0);
+  const all = sections.flatMap((s) => s.articles);
+  const lead = all[0];
+  const count = all.length;
+  const words = all.reduce((n, a) => n + `${a.title} ${a.summary ?? ''}`.split(/\s+/).length, 0);
+  const minutes = Math.max(1, Math.round(words / WORDS_PER_MINUTE));
   const interests = (opts.interests ?? []).map((id) => TOPIC_LABELS[id] ?? id);
+  const longDate = date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone });
+  const signOff = SIGN_OFFS[dayOfYear(date) % SIGN_OFFS.length];
+  const hello = greeting(date, timeZone, recipient.name);
+  const storyWord = count === 1 ? 'story' : 'stories';
 
-  const sections = issue.sections
+  const subject = lead
+    ? count > 1
+      ? `${truncate(lead.title, 80)} (+${count - 1} more)`
+      : truncate(lead.title, 90)
+    : `${issue.title}: ${longDate}`;
+  const preheader = all.length > 1
+    ? `Also: ${all.slice(1, 3).map((a) => truncate(a.title, 60)).join(' · ')}`
+    : `${count} ${storyWord}, ${minutes}-min read`;
+
+  const clickUrl = (a: NewsletterArticle) => buildClickUrl(baseUrl, issue.id, a.url);
+  const meta = (a: NewsletterArticle) =>
+    `${escapeHtml(a.source)} · ${escapeHtml(ago(new Date(a.publishedAt), date, timeZone))}`;
+
+  // ---------- HTML ----------
+  const kicker = [longDate, opts.issueNumber ? `Issue #${opts.issueNumber}` : null, `${minutes}-min read`]
+    .filter(Boolean)
+    .join(' · ');
+  const header = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+    <td style="font-family:${FONT};font-size:20px;font-weight:800;letter-spacing:-0.5px;color:${C.sky};">${BRAND_NAME}</td>
+    <td align="right" style="font-family:${FONT};font-size:12px;color:${C.muted};">${escapeHtml(kicker)}</td>
+  </tr></table>`;
+
+  const lineup = sections
+    .map((s) => `${SECTION_EMOJI[s.id] ?? '•'}&nbsp;${escapeHtml(s.title).replace(/ /g, '&nbsp;')}&nbsp;<span style="color:${C.faint};">(${s.articles.length})</span>`)
+    .join('&nbsp;&nbsp; ');
+
+  const intro = `
+    <p style="margin:0 0 6px;font-family:${FONT};font-size:24px;font-weight:800;color:${C.ink};letter-spacing:-0.3px;">${escapeHtml(hello)}</p>
+    <p style="margin:0 0 20px;font-family:${FONT};font-size:16px;line-height:1.6;color:${C.body};">
+      ${count} ${storyWord} worth knowing ${period.noun}, and you’ll be through them in about ${minutes} minute${minutes === 1 ? '' : 's'}.
+    </p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;">
+      <tr><td style="padding:14px 16px;background:#f8fafc;border-radius:10px;font-family:${FONT};font-size:14px;line-height:1.9;color:${C.body};">
+        <strong style="color:${C.ink};">In this issue:</strong>&nbsp; ${lineup}
+      </td></tr>
+    </table>`;
+
+  const leadHtml = lead
+    ? `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 32px;">
+      <tr><td style="padding:22px 22px 20px;background:${C.tint};border-radius:14px;border:1px solid #dbeafe;">
+        <p style="margin:0 0 8px;font-family:${FONT};font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${C.brand};">🏆 Top story</p>
+        <a href="${escapeHtml(clickUrl(lead))}" style="font-family:${FONT};font-size:22px;line-height:1.3;font-weight:800;color:${C.ink};text-decoration:none;">${escapeHtml(lead.title)}</a>
+        ${lead.summary ? `<p style="margin:10px 0 0;font-family:${FONT};font-size:16px;line-height:1.6;color:${C.body};">${escapeHtml(lead.summary)}</p>` : ''}
+        <p style="margin:14px 0 0;font-family:${FONT};font-size:13px;color:${C.muted};">${meta(lead)} &nbsp;·&nbsp; <a href="${escapeHtml(clickUrl(lead))}" style="color:${C.brand};font-weight:700;text-decoration:none;">Read the full story →</a></p>
+      </td></tr>
+    </table>`
+    : '';
+
+  let n = 1; // the lead story is #1
+  const sectionsHtml = sections
     .map((section) => {
-      const articles = section.articles
-        .map(
-          (article) => `
-          <div class="article">
-            <div class="article-title">
-              <a href="${escapeHtml(buildClickUrl(baseUrl, issue.id, article.url))}" style="color: #2563eb; text-decoration: none;">${escapeHtml(article.title)}</a>
-            </div>
-            <p class="article-summary">${escapeHtml(article.summary)}</p>
-            <div class="article-meta">${escapeHtml(article.source)} • ${escapeHtml(new Date(article.publishedAt).toLocaleDateString('en-US', { timeZone }))}</div>
-          </div>`
-        )
+      const rest = section.articles.filter((a) => a !== lead);
+      if (rest.length === 0) return '';
+      const items = rest
+        .map((a) => {
+          n += 1;
+          return `
+        <tr>
+          <td valign="top" width="34" style="padding:0 0 20px;font-family:${FONT};font-size:15px;font-weight:800;color:${C.faint};">${String(n).padStart(2, '0')}</td>
+          <td valign="top" style="padding:0 0 20px;">
+            <a href="${escapeHtml(clickUrl(a))}" style="font-family:${FONT};font-size:17px;line-height:1.4;font-weight:700;color:${C.ink};text-decoration:none;">${escapeHtml(a.title)}</a>
+            ${a.summary ? `<p style="margin:6px 0 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${C.body};">${escapeHtml(a.summary)}</p>` : ''}
+            <p style="margin:6px 0 0;font-family:${FONT};font-size:13px;color:${C.muted};">${meta(a)} &nbsp;·&nbsp; <a href="${escapeHtml(clickUrl(a))}" style="color:${C.brand};font-weight:600;text-decoration:none;">Read →</a></p>
+          </td>
+        </tr>`;
+        })
         .join('');
       return `
-        <div class="section">
-          <div class="section-title">${escapeHtml(section.title)}</div>
-          ${section.description ? `<div class="section-description">${escapeHtml(section.description)}</div>` : ''}
-          ${articles}
-        </div>`;
+    <p style="margin:0 0 2px;font-family:${FONT};font-size:19px;font-weight:800;color:${C.ink};">${SECTION_EMOJI[section.id] ?? ''} ${escapeHtml(section.title)}</p>
+    ${section.description ? `<p style="margin:0 0 16px;font-family:${FONT};font-size:14px;color:${C.muted};">${escapeHtml(section.description)}</p>` : '<div style="height:12px;"></div>'}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;border-top:1px solid ${C.line};padding-top:16px;">${items}</table>`;
     })
     .join('');
 
-  const html = `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${escapeHtml(issue.title)}</title>
-  <style>
-    body { font-family: Arial, sans-serif; line-height: 1.6; color: #374151; margin: 0; padding: 0; }
-    .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-    .header { text-align: center; margin-bottom: 20px; }
-    .header p { color: #6b7280; margin: 6px 0 0; }
-    .greeting { margin-bottom: 20px; }
-    .interests { font-size: 13px; color: #6b7280; margin: 8px 0 24px; }
-    .interests span { display: inline-block; background: #eff6ff; color: #2563eb; padding: 3px 10px; border-radius: 999px; margin: 2px 4px 2px 0; font-size: 12px; }
-    .section { margin-bottom: 30px; }
-    .section-title { font-size: 22px; font-weight: bold; margin-bottom: 4px; color: #1f2937; }
-    .section-description { color: #6b7280; font-size: 14px; margin-bottom: 15px; }
-    .article { margin-bottom: 16px; padding: 15px; border-left: 4px solid #2563eb; background: #f8fafc; border-radius: 0 8px 8px 0; }
-    .article-title { font-size: 17px; font-weight: bold; margin-bottom: 8px; }
-    .article-summary { color: #6b7280; margin-bottom: 8px; font-size: 14px; }
-    .article-meta { font-size: 12px; color: #9ca3af; }
-    .footer { text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #e5e7eb; color: #9ca3af; font-size: 12px; }
-    .footer a { color: #6b7280; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      <h2 style="color: #0284c7; margin: 0; letter-spacing: -0.5px;">YourAIbrief</h2>
-      <p>${escapeHtml(issue.title)}</p>
-    </div>
-    <div class="greeting">
-      <p>Hi ${escapeHtml(greetingName)},</p>
-      ${issue.summary ? `<p>${escapeHtml(issue.summary)}</p>` : ''}
-    </div>
-    ${
-      interests.length > 0
-        ? `<div class="interests">Curated for your interests: ${interests.map((i) => `<span>${escapeHtml(i)}</span>`).join('')}</div>`
-        : ''
-    }
-    ${sections}
-    <div class="footer">
-      <p>You're receiving this because you subscribed to YourAIbrief for ${escapeHtml(opts.frequency ?? 'daily')} delivery.</p>
-      <p><a href="${escapeHtml(unsubscribeUrl)}">Unsubscribe</a></p>
-    </div>
-  </div>
-  <img src="${escapeHtml(openPixel.toString())}" width="1" height="1" alt="" style="display:none" />
-</body>
-</html>`;
+  const forwardHref = `mailto:?subject=${encodeURIComponent(`Thought you'd like ${BRAND_NAME}`)}&body=${encodeURIComponent(
+    `I read this AI brief and think you'd like it. It's free, and you pick the topics: ${baseUrl}`
+  )}`;
+
+  const outro = `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 0;border-top:1px solid ${C.line};">
+      <tr><td style="padding-top:24px;">
+        <p style="margin:0 0 6px;font-family:${FONT};font-size:16px;line-height:1.6;color:${C.ink};font-weight:700;">${escapeHtml(signOff)}</p>
+        <p style="margin:0 0 20px;font-family:${FONT};font-size:16px;line-height:1.6;color:${C.body};">${period.next}. 👋</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+          <tr><td style="padding:16px 18px;background:#f8fafc;border-radius:10px;font-family:${FONT};font-size:14px;line-height:1.6;color:${C.body};">
+            💌 <strong style="color:${C.ink};">Know someone who’d like this?</strong> <a href="${escapeHtml(forwardHref)}" style="color:${C.brand};font-weight:700;">Send them the brief</a>. It’s free, and they pick their own topics.
+          </td></tr>
+        </table>
+      </td></tr>
+    </table>`;
+
+  const footer = `
+    ${interests.length > 0 ? `<p style="margin:0 0 10px;">Tuned to: ${interests.map((i) => chip(i)).join('')}</p>` : ''}
+    <p style="margin:0 0 6px;">You get this ${escapeHtml(opts.frequency ?? 'daily')} because you subscribed to ${BRAND_NAME}.</p>
+    <p style="margin:0;"><a href="${escapeHtml(manageUrl)}" style="color:${C.muted};">Change topics or schedule</a> &nbsp;·&nbsp; <a href="${escapeHtml(unsubscribeUrl)}" style="color:${C.muted};">Unsubscribe</a></p>
+    <img src="${escapeHtml(openPixel.toString())}" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px;" />`;
+
+  const html = emailShell({
+    title: subject,
+    preheader,
+    header,
+    content: intro + leadHtml + sectionsHtml + outro,
+    footer,
+  });
+
+  // ---------- Plain text ----------
+  let t = 1;
+  const textStory = (a: NewsletterArticle) =>
+    [`${String(t++).padStart(2, '0')}. ${a.title}`, a.summary ? `    ${a.summary}` : null, `    ${a.source} · ${ago(new Date(a.publishedAt), date, timeZone)}`, `    ${clickUrl(a)}`]
+      .filter(Boolean)
+      .join('\n');
+  const text = [
+    `${BRAND_NAME} · ${kicker}`,
+    '',
+    hello,
+    `${count} ${storyWord} worth knowing ${period.noun}.`,
+    '',
+    lead ? `TOP STORY\n${textStory(lead)}` : '',
+    ...sections.map((s) => {
+      const rest = s.articles.filter((a) => a !== lead);
+      return rest.length ? `\n${s.title.toUpperCase()}\n${rest.map(textStory).join('\n\n')}` : '';
+    }),
+    '',
+    signOff,
+    `${period.next}.`,
+    '',
+    '---',
+    `Change topics or schedule: ${manageUrl}`,
+    `Unsubscribe: ${unsubscribeUrl}`,
+  ]
+    .filter((line) => line !== null)
+    .join('\n');
 
   return {
-    subject: `${issue.title} - ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone })}`,
+    subject,
     html,
+    text,
     headers: {
       'List-Unsubscribe': `<${buildOneClickUnsubscribeUrl(baseUrl, recipient.email)}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',

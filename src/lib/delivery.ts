@@ -45,6 +45,8 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
   });
 
   try {
+    // Includes this issue, so the first one a subscriber gets is #1.
+    const issueNumber = await prisma.newsletterSubscription.count({ where: { userId: user.id } });
     const email = renderNewsletterEmail(
       { id: issue.id, title, summary: curated.summary, sections: curated.sections },
       {
@@ -54,6 +56,7 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
         interests,
         date: now,
         timeZone: user.timezone ?? undefined,
+        issueNumber,
       }
     );
     await new SimpleEmailService().sendNewsletter(user.email, email);
