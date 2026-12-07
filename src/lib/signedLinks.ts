@@ -70,3 +70,30 @@ export function buildPreferencesUrl(baseUrl: string, email: string, offer?: Pref
 export function verifyPreferences(email: string, sig: string | null | undefined): boolean {
   return matches(sign('preferences', email), sig);
 }
+
+// "Your year in AI" share page. The link carries only the reader's numbers,
+// signed so they can't be edited; no address or account id is in it.
+export interface RecapNumbers {
+  year: number;
+  briefs: number;
+  linksOpened: number;
+  topTopic: string | null;
+}
+
+export function buildRecapShareUrl(baseUrl: string, recap: RecapNumbers): string {
+  const url = new URL(`/year/${recap.year}`, baseUrl);
+  url.searchParams.set('b', String(recap.briefs));
+  url.searchParams.set('l', String(recap.linksOpened));
+  if (recap.topTopic) url.searchParams.set('t', recap.topTopic);
+  url.searchParams.set('sig', sign('recap', String(recap.year), String(recap.briefs), String(recap.linksOpened), recap.topTopic ?? ''));
+  return url.toString();
+}
+
+export function readRecapShare(year: number, params: URLSearchParams): RecapNumbers | null {
+  const b = params.get('b') ?? '';
+  const l = params.get('l') ?? '';
+  const t = params.get('t') ?? '';
+  if (!/^\d{1,6}$/.test(b) || !/^\d{1,7}$/.test(l)) return null;
+  if (!matches(sign('recap', String(year), b, l, t), params.get('sig'))) return null;
+  return { year, briefs: Number(b), linksOpened: Number(l), topTopic: t || null };
+}

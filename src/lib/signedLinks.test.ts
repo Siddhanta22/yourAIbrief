@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { buildUnsubscribeUrl, verifyUnsubscribe, buildClickUrl, verifyClick, buildPreferencesUrl, verifyPreferences } from './signedLinks';
+import { buildUnsubscribeUrl, verifyUnsubscribe, buildClickUrl, verifyClick, buildPreferencesUrl, verifyPreferences, buildRecapShareUrl, readRecapShare } from './signedLinks';
 
 const BASE = 'https://brief.example';
 
@@ -50,5 +50,19 @@ describe('preferences links', () => {
   it('cannot be swapped with an unsubscribe signature', () => {
     const unsub = new URL(buildUnsubscribeUrl('https://brief.example', 'sam@example.com'));
     expect(verifyPreferences('sam@example.com', unsub.searchParams.get('sig'))).toBe(false);
+  });
+});
+
+describe('recap share links', () => {
+  const recap = { year: 2026, briefs: 212, linksOpened: 34, topTopic: 'research' };
+
+  it('carry only the numbers, and reject edited numbers', () => {
+    const url = new URL(buildRecapShareUrl(BASE, recap));
+    expect(url.pathname).toBe('/year/2026');
+    expect(url.search).not.toMatch(/@|email|user/i);
+    expect(readRecapShare(2026, url.searchParams)).toEqual(recap);
+
+    url.searchParams.set('b', '999');
+    expect(readRecapShare(2026, url.searchParams)).toBeNull();
   });
 });

@@ -105,6 +105,19 @@ Resend only delivers to other people once the sending domain is verified. Until 
 2. **Recommended schedule**:
    - Every 30 minutes to check for users due for newsletters
 
+## Sending "Your year in AI" (mid-December)
+
+Each eligible reader (joined over a month ago, 5+ briefs this year, not paused)
+gets one recap a year. Run it by hand from a terminal:
+
+```bash
+# 1. See who would get one, the numbers, and the year's top stories. Sends nothing.
+curl -H "Authorization: Bearer $CRON_SECRET" "https://youraibrief.com/api/admin/send-recap?dryRun=1"
+
+# 2. Send in batches of 50; repeat until "remaining" is 0. Nobody gets two.
+curl -H "Authorization: Bearer $CRON_SECRET" "https://youraibrief.com/api/admin/send-recap?limit=50"
+```
+
 ## Post-Deployment Checklist
 
 - [ ] Environment variables set correctly
