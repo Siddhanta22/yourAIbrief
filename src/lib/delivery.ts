@@ -6,6 +6,7 @@ import { applyPreferenceChange, readerPrefs, storiesPerSection } from '@/lib/rea
 import { STORY_CLICK } from '@/lib/storyClicks';
 import { milestone, type Milestone } from '@/lib/lifecycle';
 import { readyNotes } from '@/lib/storyNoteStore';
+import { bestSummary } from '@/lib/storyNotes';
 import { REPORT_WINDOW_DAYS, STORY_VOTE, lowQualityOutlets, sectionOrder, topicToDrop, type Signal } from '@/lib/feedback';
 
 export interface DeliverableUser {
@@ -156,7 +157,7 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
     section.articles = section.articles.map((a) => {
       const note = notes.get(a.url);
       if (!note) return a;
-      return { ...a, whyItMatters: note.whyItMatters, summary: a.summary?.trim() ? a.summary : note.summary ?? a.summary };
+      return { ...a, whyItMatters: note.whyItMatters, summary: bestSummary(a.summary ?? '', note.summary) };
     });
   }
   curated.articles = curated.sections.flatMap((s) => s.articles);

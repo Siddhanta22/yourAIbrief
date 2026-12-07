@@ -14,8 +14,9 @@ export const STORY_MODEL = 'claude-sonnet-5-5';
 const SYSTEM = `You write for YourAIbrief, a short daily email of AI news. For one story, you write a "Why it matters" line, and sometimes a one-sentence summary.
 
 Why it matters:
-- One sentence, at most 30 words, in plain words. Say what changes, and for whom: people building with AI, using it at work, investing, or just following it.
+- One sentence, at most 25 words, in plain words. Name one concrete consequence and who it affects: people building with AI, using it at work, investing, or just following it.
 - Direct and calm, like Axios. No hype words (revolutionary, game-changing, groundbreaking), no exclamation marks, no emojis, no questions.
+- Don't guess at motives or hidden reasons, and don't stack hedges ("could", "may", "suggests"). Skip filler such as "worth watching" or "worth tracking".
 - If the story is clearly fun or quirky, a light, dry touch of humour is welcome. Otherwise keep it straight.
 - Use only what the headline and summary say. Never add numbers, names, dates or claims that aren't there.
 - Don't repeat the headline, and don't start with "This story" or "Why it matters".
@@ -35,7 +36,7 @@ const SCHEMA = {
   additionalProperties: false,
 } as const;
 
-const MAX_WORDS = { whyItMatters: 40, summary: 60 };
+const MAX_WORDS = { whyItMatters: 30, summary: 60 };
 
 // Batch ids allow only [a-zA-Z0-9_-]{1,64}, so a story is known by a hash of its URL.
 export function storyId(url: string): string {

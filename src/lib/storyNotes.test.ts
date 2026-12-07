@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { refreshNotes, type Headline, type NoteStore, type StoryWriter, type StoryInput, type StoryNote } from './storyNotes';
+import { bestSummary, refreshNotes, type Headline, type NoteStore, type StoryWriter, type StoryInput, type StoryNote } from './storyNotes';
 
 const NOW = new Date('2026-12-07T12:00:00Z');
 const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3600_000);
@@ -89,6 +89,16 @@ describe('refreshNotes', () => {
     writer.finish('batch-1', [], [['https://n.test/1', 'https://n.test/2', 'https://n.test/3']]);
     await refreshNotes({ pool, store, writer, now: NOW });
     expect(store.sameAs).toEqual(new Map([['https://n.test/1', 'https://n.test/2'], ['https://n.test/3', 'https://n.test/2']]));
+  });
+});
+
+describe('bestSummary', () => {
+  it('keeps a real source summary, and uses Claude’s when the source says too little', () => {
+    const real = 'Tesla said it is also dissolving the special committee it formed to handle the merger with SpaceX.';
+    expect(bestSummary(real, 'Claude version.')).toBe(real);
+    expect(bestSummary('This was probably inevitable.', 'SNL sent up the Senate hearing with Nvidia’s CEO.')).toBe('SNL sent up the Senate hearing with Nvidia’s CEO.');
+    expect(bestSummary('', null)).toBe('');
+    expect(bestSummary('Short one.', null)).toBe('Short one.');
   });
 });
 

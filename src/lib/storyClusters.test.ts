@@ -57,5 +57,16 @@ describe('clusterStories', () => {
     expect(merged.map((s) => s.url)).toEqual(['https://o.test/1']);
     expect(merged[0].alsoCoveredBy.map((o) => o.source)).toEqual(['TechCrunch', 'The Verge']);
   });
+
+  it('never merges two stories from the same outlet on Claude’s say-so (they would hide one another)', () => {
+    const merged = clusterStories(
+      [
+        story('https://t.test/2', 'SNL lampoons the hearing', 'TechCrunch', 2),
+        story('https://t.test/1', 'Huang does not recall', 'TechCrunch', 6),
+      ],
+      new Map([['https://t.test/2', 'https://t.test/1']])
+    );
+    expect(merged).toHaveLength(2);
+  });
 });
 

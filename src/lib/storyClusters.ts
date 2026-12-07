@@ -61,8 +61,11 @@ export function clusterStories<T extends Pick<NewsletterArticle, 'url' | 'title'
   const clusterOf = new Map<string, (typeof clusters)[number]>();
   for (const story of oldestFirst) {
     const words = weights(story.title);
+    // Claude's grouping is trusted only across outlets: one outlet rarely
+    // writes up the same news twice, so two of its stories are two stories.
+    const claimed = clusterOf.get(sameAs.get(story.url) ?? '');
     const home =
-      clusterOf.get(sameAs.get(story.url) ?? '') ??
+      (claimed && claimed.lead.source !== story.source ? claimed : undefined) ??
       clusters.find((c) => time(story) - time(c.lead) <= WINDOW_MS && similarity(c.words, words) >= SAME_STORY);
     if (home) home.others.push(story);
     else clusters.push({ lead: story, words, others: [] });

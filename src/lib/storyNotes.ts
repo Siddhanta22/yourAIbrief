@@ -93,3 +93,12 @@ export async function refreshNotes(opts: {
   await store.markSubmitted(todo.map((s) => s.url), batchId);
   return { saved, submitted: todo.length };
 }
+
+const THIN_SUMMARY_WORDS = 15;
+
+// The summary a story goes out with: the source's own, unless it says too
+// little ("This was probably inevitable.") and Claude wrote a better one.
+export function bestSummary(source: string, claude: string | null): string {
+  const words = source.trim() ? source.trim().split(/\s+/).length : 0;
+  return words < THIN_SUMMARY_WORDS && claude ? claude : source;
+}
