@@ -97,7 +97,7 @@ export function NewsGrid({
         setError(null);
       } catch (err: any) {
         console.error('Error fetching news preview:', err);
-        const errorMessage = err?.message || 'Failed to fetch news. Please check that NEWS_API_KEY is configured correctly in Vercel.';
+        const errorMessage = err?.message || 'Failed to fetch news.';
         setError(errorMessage);
         setArticles([]);
       } finally {
