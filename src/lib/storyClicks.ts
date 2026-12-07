@@ -21,10 +21,13 @@ export function clickedStory(sections: unknown, url: string): ClickedStory | nul
   for (const section of sections as StoredSection[]) {
     if (!Array.isArray(section?.articles)) continue;
     for (const a of section.articles as Record<string, unknown>[]) {
-      if (a?.url !== url) continue;
+      const other = Array.isArray(a?.alsoCoveredBy)
+        ? (a.alsoCoveredBy as { source?: unknown; url?: unknown }[]).find((o) => o?.url === url)
+        : undefined;
+      if (a?.url !== url && !other) continue;
       // Extra stories sit in a "misc" section; their own category is the real topic.
       const topic = section.category === 'misc' || !section.category ? a.category : section.category;
-      return { title: String(a.title ?? ''), url, topic: typeof topic === 'string' ? topic : 'misc', source: String(a.source ?? '') };
+      return { title: String(a.title ?? ''), url, topic: typeof topic === 'string' ? topic : 'misc', source: String((other ?? a).source ?? '') };
     }
   }
   return null;

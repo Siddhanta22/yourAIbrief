@@ -2,6 +2,8 @@ import { NewsletterArticle, NewsletterSection } from '@/types';
 import { categorizeArticle, isAboutAI } from './categorize';
 import { parseFeed, toPlainText, truncate, SUMMARY_MAX, type FeedItem } from './feeds';
 import { TOPICS } from './topics';
+import { clusterStories } from './storyClusters';
+import { sameAsMap } from './storyNoteStore';
 
 export interface FeedSource {
   name: string;
@@ -244,9 +246,15 @@ export async function buildArticlePool({
 const POOL_TTL_MS = 15 * 60 * 1000;
 let pool: { articles: PoolArticle[]; fetchedAt: number } | null = null;
 
-async function getArticlePool(): Promise<PoolArticle[]> {
+// The same news from several outlets is merged into one story (see storyClusters).
+export async function getArticlePool(): Promise<PoolArticle[]> {
   if (pool && Date.now() - pool.fetchedAt < POOL_TTL_MS) return pool.articles;
-  const articles = await buildArticlePool();
+  const fresh = await buildArticlePool();
+  const sameAs = await sameAsMap(fresh.map((a) => a.url)).catch((error) => {
+    console.error('[Feeds] could not read same-news groups:', error);
+    return new Map<string, string>();
+  });
+  const articles = clusterStories(fresh, sameAs);
   // Don't cache an empty result: a failed fetch should be retried on the next call.
   if (articles.length > 0) pool = { articles, fetchedAt: Date.now() };
   return articles;

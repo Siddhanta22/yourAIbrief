@@ -46,6 +46,10 @@ RESEND_ACCOUNT_FROM_EMAIL="hello@youraibrief.com"  # sends sign-in, confirmation
 RESEND_REPLY_TO="hello@youraibrief.com"            # where readers' replies go; must reach a real inbox
 RESEND_FROM_NAME="YourAIbrief"
 
+# Claude writes the "Why it matters" lines and spots the same news from several
+# outlets (hourly, Message Batches API). Without a key, briefs go out without them.
+ANTHROPIC_API_KEY="your-anthropic-api-key"
+
 # Cron Job
 CRON_SECRET="your-cron-secret"
 
@@ -117,6 +121,30 @@ curl -H "Authorization: Bearer $CRON_SECRET" "https://youraibrief.com/api/admin/
 # 2. Send in batches of 50; repeat until "remaining" is 0. Nobody gets two.
 curl -H "Authorization: Bearer $CRON_SECRET" "https://youraibrief.com/api/admin/send-recap?limit=50"
 ```
+
+## "Why it matters" lines (Claude)
+
+Every hourly run, after the briefs go out, the app:
+
+1. Saves what Claude wrote in the previous run's batch (batches usually finish within the hour).
+2. Sends one new batch to Claude Sonnet 5.5: a "Why it matters" line for each story
+   from the last week that doesn't have one yet (at most 300 per run), plus one
+   request that groups the last two days' headlines reporting the same news.
+
+A story newer than the last batch goes out with its source's own summary.
+Merged stories show "Also covered by" links, and the most-covered story among
+a reader's topics becomes their top story. Expect roughly $7–10 a month.
+
+The notes live in the `StoryNote` table. **Before deploying this change, add
+the table to the production database** from a machine with the production
+`DATABASE_URL`/`DIRECT_URL` (it only adds a table; nothing existing changes):
+
+```bash
+npx prisma db push
+```
+
+Then add `ANTHROPIC_API_KEY` in Vercel (Production and Preview) and redeploy.
+The cron response shows `"notes": {"saved": N, "submitted": N}` once it is working.
 
 ## Post-Deployment Checklist
 

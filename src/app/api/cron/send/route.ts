@@ -3,6 +3,10 @@ import { prisma } from '@/lib/prisma';
 import { isUserDue } from '@/lib/deliveryTime';
 import { deliverIssue } from '@/lib/delivery';
 import { runLifecycle } from '@/lib/lifecycleSend';
+import { getArticlePool } from '@/lib/content-curation';
+import { refreshNotes } from '@/lib/storyNotes';
+import { PrismaNoteStore } from '@/lib/storyNoteStore';
+import { ClaudeStoryWriter } from '@/lib/claudeStoryWriter';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -77,6 +81,15 @@ export async function GET(request: NextRequest) {
     return null;
   });
 
-  console.log('[Cron] run complete', counts, lifecycle);
-  return NextResponse.json({ ok: true, ...counts, lifecycle });
+  // Claude's "Why it matters" lines for the next runs: save what the last batch
+  // wrote, send the new stories. Skipped without an API key.
+  const notes = process.env.ANTHROPIC_API_KEY
+    ? await refreshNotes({ pool: await getArticlePool(), store: new PrismaNoteStore(), writer: new ClaudeStoryWriter(), now }).catch((error) => {
+        console.error('[Cron] story notes failed:', error);
+        return null;
+      })
+    : 'no ANTHROPIC_API_KEY';
+
+  console.log('[Cron] run complete', counts, lifecycle, notes);
+  return NextResponse.json({ ok: true, ...counts, lifecycle, notes });
 }

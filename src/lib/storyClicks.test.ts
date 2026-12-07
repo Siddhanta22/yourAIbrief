@@ -19,4 +19,10 @@ describe('clickedStory', () => {
     expect(clickedStory(sections, 'https://elsewhere.test')).toBeNull();
     expect(clickedStory('not sections', 'https://a.test/1')).toBeNull();
   });
+
+  it('counts a click on another outlet’s coverage as reading that story', () => {
+    const covered = [{ id: 'research', category: 'research', articles: [{ title: 'Protein model', url: 'https://a.test/1', source: 'a.test', alsoCoveredBy: [{ source: 'Wired', url: 'https://w.test/9' }] }] }];
+    expect(clickedStory(covered, 'https://w.test/9')).toEqual({ title: 'Protein model', url: 'https://w.test/9', topic: 'research', source: 'Wired' });
+  });
 });
+

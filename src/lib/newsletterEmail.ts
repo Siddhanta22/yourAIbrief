@@ -122,7 +122,14 @@ export function renderNewsletterEmail(
 
   const sections = issue.sections.filter((s) => s.articles.length > 0);
   const all = sections.flatMap((s) => s.articles);
-  const lead = all[0];
+  // The top story is the one most outlets covered among the reader's own
+  // topics; with no coverage data it is simply the first story.
+  const coverage = (a: NewsletterArticle) => a.alsoCoveredBy?.length ?? 0;
+  const ownTopics = sections.filter((s) => s.category !== 'misc').flatMap((s) => s.articles);
+  const lead = (ownTopics.length ? ownTopics : all).reduce<NewsletterArticle | undefined>(
+    (best, a) => (!best || coverage(a) > coverage(best) ? a : best),
+    undefined
+  );
   const count = all.length;
   const words = all.reduce((n, a) => n + `${a.title} ${a.summary ?? ''}`.split(/\s+/).length, 0);
   const minutes = Math.max(1, Math.round(words / WORDS_PER_MINUTE));
@@ -138,10 +145,20 @@ export function renderNewsletterEmail(
       : truncate(lead.title, 90)
     : `${issue.title}: ${longDate}`;
   const preheader = all.length > 1
-    ? `Also: ${all.slice(1, 3).map((a) => truncate(a.title, 60)).join(' · ')}`
+    ? `Also: ${all.filter((a) => a !== lead).slice(0, 2).map((a) => truncate(a.title, 60)).join(' · ')}`
     : `${count} ${storyWord}, ${minutes}-min read`;
 
   const clickUrl = (a: NewsletterArticle) => buildClickUrl(baseUrl, issue.id, a.url);
+  const why = (a: NewsletterArticle, size: number) =>
+    a.whyItMatters
+      ? `<p style="margin:8px 0 0;font-family:${FONT};font-size:${size}px;line-height:1.55;color:${C.body};"><strong style="color:${C.ink};">Why it matters:</strong> ${escapeHtml(a.whyItMatters)}</p>`
+      : '';
+  const also = (a: NewsletterArticle) =>
+    a.alsoCoveredBy?.length
+      ? `<p style="margin:6px 0 0;font-family:${FONT};font-size:13px;color:${C.muted};">Also covered by ${a.alsoCoveredBy
+          .map((o) => `<a href="${escapeHtml(buildClickUrl(baseUrl, issue.id, o.url))}" style="color:${C.muted};">${escapeHtml(o.source)}</a>`)
+          .join(', ')}</p>`
+      : '';
   const meta = (a: NewsletterArticle) =>
     `${escapeHtml(a.source)} · ${escapeHtml(ago(new Date(a.publishedAt), date, timeZone))}`;
   const votes = (a: NewsletterArticle) =>
@@ -222,7 +239,9 @@ export function renderNewsletterEmail(
         <p style="margin:0 0 8px;font-family:${FONT};font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${C.brand};">🏆 Top story</p>
         <a href="${escapeHtml(clickUrl(lead))}" style="font-family:${FONT};font-size:22px;line-height:1.3;font-weight:800;color:${C.ink};text-decoration:none;">${escapeHtml(lead.title)}</a>
         ${lead.summary ? `<p style="margin:10px 0 0;font-family:${FONT};font-size:16px;line-height:1.6;color:${C.body};">${escapeHtml(lead.summary)}</p>` : ''}
+        ${why(lead, 16)}
         <p style="margin:14px 0 0;font-family:${FONT};font-size:13px;color:${C.muted};">${meta(lead)} &nbsp;·&nbsp; <a href="${escapeHtml(clickUrl(lead))}" style="color:${C.brand};font-weight:700;text-decoration:none;">Read the full story →</a> &nbsp;·&nbsp; ${votes(lead)}</p>
+        ${also(lead)}
       </td></tr>
     </table>`
     : '';
@@ -241,7 +260,9 @@ export function renderNewsletterEmail(
           <td valign="top" style="padding:0 0 20px;">
             <a href="${escapeHtml(clickUrl(a))}" style="font-family:${FONT};font-size:17px;line-height:1.4;font-weight:700;color:${C.ink};text-decoration:none;">${escapeHtml(a.title)}</a>
             ${a.summary ? `<p style="margin:6px 0 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${C.body};">${escapeHtml(a.summary)}</p>` : ''}
+            ${why(a, 15)}
             <p style="margin:6px 0 0;font-family:${FONT};font-size:13px;color:${C.muted};">${meta(a)} &nbsp;·&nbsp; <a href="${escapeHtml(clickUrl(a))}" style="color:${C.brand};font-weight:600;text-decoration:none;">Read →</a> &nbsp;·&nbsp; ${votes(a)}</p>
+            ${also(a)}
           </td>
         </tr>`;
         })
@@ -288,7 +309,14 @@ export function renderNewsletterEmail(
   // ---------- Plain text ----------
   let t = 1;
   const textStory = (a: NewsletterArticle) =>
-    [`${String(t++).padStart(2, '0')}. ${a.title}`, a.summary ? `    ${a.summary}` : null, `    ${a.source} · ${ago(new Date(a.publishedAt), date, timeZone)}`, `    ${clickUrl(a)}`]
+    [
+      `${String(t++).padStart(2, '0')}. ${a.title}`,
+      a.summary ? `    ${a.summary}` : null,
+      a.whyItMatters ? `    Why it matters: ${a.whyItMatters}` : null,
+      `    ${a.source} · ${ago(new Date(a.publishedAt), date, timeZone)}`,
+      `    ${clickUrl(a)}`,
+      a.alsoCoveredBy?.length ? `    Also covered by ${a.alsoCoveredBy.map((o) => o.source).join(', ')}` : null,
+    ]
       .filter(Boolean)
       .join('\n');
   const text = [

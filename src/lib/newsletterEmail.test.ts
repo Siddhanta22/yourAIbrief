@@ -184,5 +184,34 @@ describe('newsletter copy', () => {
     expect(at({ kind: 'anniversary', years: 2 }).html).toContain('2 years');
     expect(renderTwo('Sam').html).not.toContain('🎯');
   });
+
+  it('adds a bold "Why it matters" line where there is one, in both versions', () => {
+    const issue = {
+      ...twoStories,
+      sections: [{ ...twoStories.sections[0], articles: [{ ...story('a', 'Lead headline'), whyItMatters: 'Cheaper chips & faster models.' }, story('b', 'Second headline')] }],
+    };
+    const { html, text } = renderNewsletterEmail(issue, { baseUrl: 'https://brief.example', recipient: { email: 'sam@example.com' } });
+    expect(html).toContain('Why it matters:</strong> Cheaper chips &amp; faster models.');
+    expect(html.match(/Why it matters:/g)).toHaveLength(1);
+    expect(text).toContain('Why it matters: Cheaper chips & faster models.');
+  });
+
+  it('leads with the most-covered story from the reader’s topics, and links the other outlets', () => {
+    const covered = { ...story('b', 'Big news'), alsoCoveredBy: [{ source: 'Wired', url: 'https://wired.example/x' }, { source: 'The Verge', url: 'https://verge.example/y' }] };
+    const extra = { ...story('c', 'Even bigger elsewhere'), alsoCoveredBy: [1, 2, 3].map((n) => ({ source: `S${n}`, url: `https://s${n}.example/` })) };
+    const issue = {
+      ...twoStories,
+      sections: [
+        { ...twoStories.sections[0], articles: [story('a', 'First in section'), covered] },
+        { id: 'whats-popping', title: 'What’s Popping', description: '', category: 'misc', order: 1, articles: [extra] },
+      ],
+    };
+    const { subject, html, text } = renderNewsletterEmail(issue, { baseUrl: 'https://brief.example', recipient: { email: 'sam@example.com' } });
+    expect(subject).toBe('Big news (+2 more)');
+    const others = hrefs(html).filter((u) => u.pathname === '/api/track/click').map((u) => u.searchParams.get('url'));
+    expect(others).toEqual(expect.arrayContaining(['https://wired.example/x', 'https://verge.example/y']));
+    expect(html).toContain('Also covered by');
+    expect(text).toContain('Also covered by Wired, The Verge');
+  });
 });
 

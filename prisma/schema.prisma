@@ -228,3 +228,19 @@ enum EmailStatus {
   BOUNCED
   FAILED
 } 
+// A "Why it matters" line (and a summary where the source had none) for one
+// story, written by Claude ahead of the sends. In flight while batchId is set
+// and writtenAt is empty.
+model StoryNote {
+  url          String    @id
+  whyItMatters String?
+  summary      String?
+  batchId      String?
+  sameAs       String? // an earlier story Claude judged to be the same news
+  attempts     Int       @default(0)
+  writtenAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([batchId])
+}

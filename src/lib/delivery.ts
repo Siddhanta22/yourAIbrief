@@ -5,6 +5,7 @@ import { renderNewsletterEmail } from '@/lib/newsletterEmail';
 import { applyPreferenceChange, readerPrefs, storiesPerSection } from '@/lib/readerPrefs';
 import { STORY_CLICK } from '@/lib/storyClicks';
 import { milestone, type Milestone } from '@/lib/lifecycle';
+import { readyNotes } from '@/lib/storyNoteStore';
 import { REPORT_WINDOW_DAYS, STORY_VOTE, lowQualityOutlets, sectionOrder, topicToDrop, type Signal } from '@/lib/feedback';
 
 export interface DeliverableUser {
@@ -145,6 +146,20 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
     demoted,
   });
   if (curated.articles.length === 0) return 'empty';
+
+  // Claude's notes, where they're ready; newer stories keep the source's summary.
+  const notes = await readyNotes(curated.articles.map((a) => a.url)).catch((error) => {
+    console.error('[Delivery] could not read story notes:', error);
+    return new Map<string, { whyItMatters: string | null; summary: string | null }>();
+  });
+  for (const section of curated.sections) {
+    section.articles = section.articles.map((a) => {
+      const note = notes.get(a.url);
+      if (!note) return a;
+      return { ...a, whyItMatters: note.whyItMatters, summary: a.summary?.trim() ? a.summary : note.summary ?? a.summary };
+    });
+  }
+  curated.articles = curated.sections.flatMap((s) => s.articles);
 
   const issue = await prisma.newsletter.create({
     data: {
