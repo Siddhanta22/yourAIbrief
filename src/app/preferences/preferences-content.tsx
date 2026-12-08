@@ -25,9 +25,9 @@ interface Reader {
 }
 
 const LENGTHS: { id: Length; label: string; detail: string }[] = [
-  { id: 'quick', label: 'Quick ⚡', detail: 'Up to 3 stories per topic, about 2 minutes' },
-  { id: 'standard', label: 'Standard', detail: 'Up to 5 stories per topic' },
-  { id: 'deep', label: 'Deep 📚', detail: 'Up to 8 stories per topic' },
+  { id: 'quick', label: 'Skim ⚡', detail: 'The Big One plus up to 4 stories and 3 one-liners, about 2 minutes' },
+  { id: 'standard', label: 'Read ☕', detail: 'The Big One plus up to 9 stories and 5 one-liners, about 5 minutes' },
+  { id: 'deep', label: 'Dive 📚', detail: 'The Big One plus up to 16 stories and 8 one-liners, about 10 minutes' },
 ];
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -156,16 +156,16 @@ export default function PreferencesContent() {
     if (offerHandled || !offer) return null;
     if (offer === 'quick' && reader.length !== 'quick') {
       return {
-        title: 'Switch to Quick ⚡?',
-        body: 'Up to 3 stories per topic, readable in about 2 minutes.',
-        actions: [{ label: 'Yes, switch to Quick', run: () => save({ change: { length: 'quick' } }, 'Done. Your briefs are now Quick ⚡') }],
+        title: 'Switch to Skim ⚡?',
+        body: 'The Big One plus up to 4 stories and 3 one-liners, readable in about 2 minutes.',
+        actions: [{ label: 'Yes, switch to Skim', run: () => save({ change: { length: 'quick' } }, 'Done. Your briefs are now Skim ⚡') }],
       };
     }
     if (offer === 'deep' && reader.length !== 'deep') {
       return {
-        title: 'Go Deep 📚?',
-        body: 'Up to 8 stories per topic, for when you want everything.',
-        actions: [{ label: 'Yes, go Deep', run: () => save({ change: { length: 'deep' } }, 'Done. Your briefs are now Deep 📚') }],
+        title: 'Switch to Dive 📚?',
+        body: 'The Big One plus up to 16 stories and 8 one-liners, for when you want everything.',
+        actions: [{ label: 'Yes, switch to Dive', run: () => save({ change: { length: 'deep' } }, 'Done. Your briefs are now Dive 📚') }],
       };
     }
     if (offer === 'drop' && reader.topics.includes(offerTopic)) {
@@ -291,8 +291,8 @@ export default function PreferencesContent() {
           <label className="flex items-start gap-2 mt-5 text-gray-800 dark:text-neutral-200">
             <input type="checkbox" className="mt-1" checked={draft.extraStories} onChange={() => set({ extraStories: !draft.extraStories })} />
             <span>
-              🍿 Extra stories from across AI
-              <span className={`block ${muted}`}>A short “What’s Popping” section after your topics.</span>
+              ⚡ Lightning Round
+              <span className={`block ${muted}`}>Everything else worth knowing, one line each, near the end of your brief.</span>
             </span>
           </label>
         </section>

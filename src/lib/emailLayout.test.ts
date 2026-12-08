@@ -17,9 +17,7 @@ const emails = () => [
     { id: 'n1', title: 'Your AI Brief', summary: '', sections: [{ id: 'research', title: 'Research', description: 'd', category: 'research', order: 0, articles: [story('a'), story('b')] }] },
     {
       ...base,
-      interests: ['research'],
       welcomeBack: true,
-      askToDrop: 'crypto',
       milestone: { kind: 'first' },
       boxes: {
         number: { value: '29 million', label: 'AI songs removed', url: 'https://n.test/a' },

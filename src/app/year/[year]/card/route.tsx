@@ -1,9 +1,8 @@
 import { ImageResponse } from 'next/og';
 import { NextRequest } from 'next/server';
 import { readRecapShare } from '@/lib/signedLinks';
-import { TOPICS } from '@/lib/topics';
+import { topicLabel } from '@/lib/taxonomy';
 
-const TOPIC_LABELS: Record<string, string> = Object.fromEntries(TOPICS.map((t) => [t.id, t.label]));
 
 // The preview image shown when a recap link is shared.
 export async function GET(request: NextRequest, { params }: { params: Promise<{ year: string }> }) {
@@ -26,7 +25,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           {box(recap.briefs.toLocaleString('en-US'), 'AI briefs received')}
           {box(`~${recap.linksOpened.toLocaleString('en-US')}`, 'stories opened')}
         </div>
-        {recap.topTopic ? <div style={{ fontSize: 36, color: '#334155' }}>{`Mostly ${TOPIC_LABELS[recap.topTopic] ?? recap.topTopic}`}</div> : null}
+        {recap.topTopic ? <div style={{ fontSize: 36, color: '#334155' }}>{`Mostly ${topicLabel(recap.topTopic)}`}</div> : null}
         <div style={{ fontSize: 30, color: '#0284c7', fontWeight: 800, marginTop: 36 }}>youraibrief.com</div>
       </div>
     ),

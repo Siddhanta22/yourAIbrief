@@ -1,10 +1,9 @@
 import type { EmailRecipient, RenderedEmail } from './newsletterEmail';
 import type { ReaderRecap, StoryOfTheYear } from './recap';
 import { buildOneClickUnsubscribeUrl, buildPreferencesUrl, buildRecapShareUrl, buildUnsubscribeUrl } from './signedLinks';
-import { TOPICS } from './topics';
+import { topicLabel } from './taxonomy';
 import { BRAND_NAME, C, FONT, button, emailShell, escapeHtml, p } from './emailLayout';
 
-const TOPIC_LABELS: Record<string, string> = Object.fromEntries(TOPICS.map((t) => [t.id, t.label]));
 
 function stat(value: string, label: string): string {
   return `<td align="center" width="50%" style="padding:18px 8px;background:${C.tint};border-radius:12px;">
@@ -20,7 +19,7 @@ export function renderRecapEmail(
 ): RenderedEmail {
   const { baseUrl, recipient } = opts;
   const first = recipient.name?.trim().split(/\s+/)[0];
-  const topic = recap.topTopic ? TOPIC_LABELS[recap.topTopic] ?? recap.topTopic : null;
+  const topic = recap.topTopic ? topicLabel(recap.topTopic) : null;
   const shareUrl = buildRecapShareUrl(baseUrl, recap);
   const unsubscribeUrl = buildUnsubscribeUrl(baseUrl, recipient.email);
   const manageUrl = buildPreferencesUrl(baseUrl, recipient.email);

@@ -1,9 +1,10 @@
 import { NewsletterArticle, NewsletterSection } from '@/types';
 import { categorizeArticle, isAboutAI } from './categorize';
 import { parseFeed, toPlainText, truncate, SUMMARY_MAX, type FeedItem } from './feeds';
-import { TOPICS } from './topics';
 import { sortByKeywords } from './storySort';
-import type { SectionId, StoryTopicId } from './taxonomy';
+import { BIG_ONE, LIGHTNING, STORY_SECTIONS, TRY_THIS, type SectionId, type StoryTopicId } from './taxonomy';
+import type { Length } from './readerPrefs';
+import type { Tool } from './extras';
 
 export interface FeedSource {
   name: string;
@@ -93,7 +94,6 @@ function isPromo(c: { title: string; summary: string }): boolean {
   return PROMO_PATTERNS.some((rx) => rx.test(text));
 }
 
-const TOPIC_LABELS: Record<string, string> = Object.fromEntries(TOPICS.map((t) => [t.id, t.label]));
 
 type Candidate = FeedItem & { source: string };
 
@@ -337,13 +337,15 @@ export interface CuratedContent {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-export const DEFAULT_PER_SECTION = 5;
 
-export interface SectionOptions {
+export interface IssueOptions {
   since: Date; // the reader's last brief (see issueWindow): only stories first seen after it
-  perSection: number;
-  extraStories: boolean; // add a closing section of the best stories outside the reader's topics
+  now: Date;
+  frequency: 'daily' | 'weekly' | 'monthly';
+  length: Length;
+  lightning: boolean; // the reader's Lightning Round of one-liners
   demoted?: Set<string>; // outlets readers flagged as low quality: their stories go last
+  tryThis?: Tool | null; // Claude's pick from the week's launches (see extras)
 }
 
 // A post first seen after the last brief but published this long before it is
@@ -359,57 +361,94 @@ export function inWindow(a: NewsletterArticle, since: Date): boolean {
   return seen > since.getTime() && new Date(a.publishedAt).getTime() >= since.getTime() - BACKDATE_GRACE_MS;
 }
 
-// A section per chosen topic, then, if wanted, a section of the best
-// remaining AI stories, all from the reader's window.
-export function pickSections(pool: NewsletterArticle[], userInterests: string[], opts: SectionOptions): NewsletterSection[] {
-  const used = new Set<string>();
+// The Big One comes from the same stretch for every reader of a frequency,
+// not from each reader's own window, so it is the story everyone shares.
+const BIG_ONE_PERIOD_MS: Record<IssueOptions['frequency'], number> = { daily: DAY_MS, weekly: 7 * DAY_MS, monthly: 30 * DAY_MS };
+
+const BIG_ONE_TITLE: Record<IssueOptions['frequency'], string> = {
+  daily: 'The Big One',
+  weekly: 'Story of the Week',
+  monthly: 'Story of the Month',
+};
+
+// Full stories after The Big One, by length (Skim, Read, Dive), shared across
+// the sections by rank rather than given to each section in turn.
+const FULL_STORIES: Record<Length, number> = { quick: 4, standard: 9, deep: 16 };
+const PER_SECTION_CAP = 4;
+const MAX_OTHER_SIDES = 2;
+const ONE_LINERS: Record<Length, number> = { quick: 3, standard: 5, deep: 8 };
+// Under the Hood is for builders, who arrive with reader levels; until then no
+// issue has it, and its stories can still make the Lightning Round.
+const FULL_SECTIONS = STORY_SECTIONS.filter((s) => s.id !== 'hood');
+// The visual sections: a story there needs a picture.
+const NEEDS_IMAGE = new Set<string>([BIG_ONE, 'drops']);
+
+const coverage = (a: NewsletterArticle) => 1 + (a.alsoCoveredBy?.length ?? 0);
+const scoreOf = (a: NewsletterArticle) => a.score ?? MIN_SCORE;
+const newer = (a: NewsletterArticle, b: NewsletterArticle) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime();
+// Best first: Claude's score, then how many outlets covered it, then the newest.
+const byRank = (a: NewsletterArticle, b: NewsletterArticle) => scoreOf(b) - scoreOf(a) || coverage(b) - coverage(a) || newer(a, b);
+
+// One issue in the fixed skeleton, from the stories in the reader's window.
+export function planIssue(library: NewsletterArticle[], opts: IssueOptions): NewsletterSection[] {
+  const pool = library.filter((a) => inWindow(a, opts.since) && scoreOf(a) >= MIN_SCORE);
   const sections: NewsletterSection[] = [];
-  pool = pool.filter((a) => inWindow(a, opts.since) && (a.score ?? MIN_SCORE) >= MIN_SCORE);
-  if (opts.demoted?.size) {
-    const demoted = opts.demoted;
-    pool = [...pool.filter((a) => !demoted.has(a.source)), ...pool.filter((a) => demoted.has(a.source))];
+  const add = (id: string, title: string, description: string, articles: NewsletterArticle[]) => {
+    if (articles.length) sections.push({ id, title, description, articles, category: id, order: sections.length });
+  };
+
+  // The Big One: the most significant, most covered story with a picture from
+  // the shared period. Topic settings don't touch it. A reader who already had
+  // the top story (it is outside their window) gets the runner-up instead.
+  const flagged = (a: NewsletterArticle) => (opts.demoted?.has(a.source) ? 1 : 0);
+  const periodStart = opts.now.getTime() - BIG_ONE_PERIOD_MS[opts.frequency];
+  const bigOne = pool
+    .filter((a) => a.image && new Date(a.firstSeenAt ?? a.publishedAt).getTime() > periodStart)
+    .sort((a, b) => flagged(a) - flagged(b) || scoreOf(b) * coverage(b) - scoreOf(a) * coverage(a) || newer(a, b))[0];
+  if (bigOne) add(BIG_ONE, BIG_ONE_TITLE[opts.frequency], 'The story everyone will be talking about.', [bigOne]);
+
+  const ranked = pool.filter((a) => a !== bigOne).sort((a, b) => flagged(a) - flagged(b) || byRank(a, b));
+  const full = new Map<string, NewsletterArticle[]>(FULL_SECTIONS.map((s) => [s.id, []]));
+  let slots = FULL_STORIES[opts.length];
+  for (const a of ranked) {
+    if (slots === 0) break;
+    const filed = full.get(a.section ?? '');
+    if (!filed || filed.length >= PER_SECTION_CAP || (NEEDS_IMAGE.has(a.section!) && !a.image)) continue;
+    filed.push(a);
+    slots--;
+  }
+  for (const s of FULL_SECTIONS) add(s.id, s.label, s.description, full.get(s.id)!);
+
+  if (opts.lightning) {
+    const used = new Set(sections.flatMap((s) => s.articles));
+    add(LIGHTNING, 'Lightning Round', 'Everything else worth knowing, one line each.', ranked.filter((a) => !used.has(a)).slice(0, ONE_LINERS[opts.length]));
   }
 
-  for (const topic of userInterests) {
-    if (!TOPIC_LABELS[topic]) continue;
-    const picked = pool.filter((a) => a.category === topic && !used.has(a.url)).slice(0, opts.perSection);
-    if (picked.length === 0) continue;
-    picked.forEach((a) => used.add(a.url));
-    sections.push({
-      id: topic,
-      title: TOPIC_LABELS[topic],
-      description: TOPIC_DESCRIPTIONS[topic] ?? '',
-      articles: picked,
-      category: topic,
-      order: sections.length,
+  // The tool's story may be from earlier in the week, so it is looked up in
+  // the whole library; it gives the tool its source, and its votes a topic.
+  // A story already in the issue covers the tool, and one link can't carry two votes.
+  const inIssue = new Set(sections.flatMap((s) => s.articles.map((a) => a.url)));
+  if (opts.tryThis && !inIssue.has(opts.tryThis.url)) {
+    const { name, what, url } = opts.tryThis;
+    const from = library.find((a) => a.url === url);
+    const source = from?.source ?? new URL(url).hostname.replace(/^www\./, '');
+    add(TRY_THIS, 'Try This', 'One thing to try today.', [
+      { id: url, title: name, summary: what, url, source, publishedAt: from?.publishedAt ?? new Date(), tags: [], relevance: 1, category: from?.category ?? 'misc', topic: from?.topic },
+    ]);
+  }
+
+  // "The other side" is for the first few opinion pieces a reader meets; any
+  // more and the issue reads like a debate. One-liners never carry it.
+  let sides = 0;
+  for (const s of sections) {
+    s.articles = s.articles.map((a) => {
+      if (!a.otherSide) return a;
+      if (s.id !== LIGHTNING && sides < MAX_OTHER_SIDES) {
+        sides++;
+        return a;
+      }
+      return { ...a, otherSide: null };
     });
-  }
-
-  if (opts.extraStories) {
-    const more = pool.filter((a) => !used.has(a.url)).slice(0, opts.perSection);
-    if (more.length > 0) {
-      sections.push({
-        id: 'whats-popping',
-        title: 'What’s Popping in AI?',
-        description: 'Other stories worth your time from across the AI world.',
-        articles: more,
-        category: 'misc',
-        order: sections.length,
-      });
-    }
   }
   return sections;
 }
-
-const TOPIC_DESCRIPTIONS: Record<string, string> = {
-  'ai-news': 'Major headlines and updates from the world of AI.',
-  startups: 'Emerging companies, funding rounds, and startup news.',
-  crypto: 'AI in crypto, blockchain, and Web3.',
-  fintech: 'AI in finance, business, and the economy.',
-  edtech: 'AI in education, learning, and upskilling.',
-  autonomous: 'Self-driving, robotics, and automation.',
-  healthtech: 'AI in healthcare, biotech, and life sciences.',
-  policy: 'AI policy, regulation, and ethical debates.',
-  research: 'Latest research, discoveries, and scientific advances.',
-  opinion: 'Expert takes, analysis, and commentary.',
-};

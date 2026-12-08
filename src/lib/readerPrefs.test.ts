@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyPreferenceChange, readerPrefs, storiesPerSection } from './readerPrefs';
+import { applyPreferenceChange, readerPrefs } from './readerPrefs';
 
 const NOW = new Date('2026-12-07T10:00:00Z');
 const saved = { frequency: 'weekly', dayOfWeek: 'Friday', dayOfMonth: 1 };
@@ -26,8 +26,3 @@ describe('applyPreferenceChange', () => {
   });
 });
 
-describe('storiesPerSection', () => {
-  it('gives 3, 5 and 8 stories for quick, standard and deep', () => {
-    expect([storiesPerSection('quick'), storiesPerSection('standard'), storiesPerSection('deep')]).toEqual([3, 5, 8]);
-  });
-});

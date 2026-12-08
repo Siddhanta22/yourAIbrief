@@ -1,6 +1,8 @@
 // "Your year in AI": the numbers for one reader's December recap, worked out
 // from the issues they were sent.
 
+import { storyTopic } from './storyClicks';
+
 export interface RecapIssue {
   publishedAt: Date;
   clicks: number; // per-issue click total; includes repeat clicks
@@ -18,20 +20,20 @@ const MIN_BRIEFS = 5;
 const MIN_MEMBERSHIP_MS = 30 * 24 * 60 * 60 * 1000;
 
 interface StoredArticle {
+  topic?: unknown;
   title?: unknown;
   url?: unknown;
   source?: unknown;
   category?: unknown;
 }
 
-// Each story in an issue with the topic it counts toward. Extra stories sit in
-// a "misc" section, where the story's own category is its topic.
+// Each story in an issue with the topic it counts toward (see storyTopic).
 function storiesOf(sections: unknown): { article: StoredArticle; topic: string | null }[] {
   if (!Array.isArray(sections)) return [];
   return sections.flatMap((section: { category?: unknown; articles?: unknown }) =>
     Array.isArray(section?.articles)
       ? (section.articles as StoredArticle[]).map((article) => {
-          const topic = section.category === 'misc' ? article.category : section.category;
+          const topic = storyTopic(section, article);
           return { article, topic: typeof topic === 'string' && topic !== 'misc' ? topic : null };
         })
       : []

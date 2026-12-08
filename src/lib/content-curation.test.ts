@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { collectStories, pickSections, type FeedSource } from './content-curation';
+import { collectStories, planIssue, type FeedSource } from './content-curation';
+import type { NewsletterArticle, NewsletterSection } from '@/types';
 
 const NOW = new Date('2026-12-06T12:00:00Z');
 const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3600_000);
@@ -289,81 +290,148 @@ describe('collectStories', () => {
   });
 });
 
-describe('pickSections', () => {
-  const story = (n: number, category: string, ageHours = 3) => ({
-    id: `${category}-${n}`, title: `${category} story ${n}`, summary: '', url: `https://x.test/${category}/${n}`,
-    source: 'x.test', publishedAt: hoursAgo(ageHours), tags: [], relevance: 1, category,
+describe('planIssue', () => {
+  type Over = Partial<NewsletterArticle>;
+  const story = (id: string, over: Over = {}): NewsletterArticle => ({
+    id, title: `Story ${id}`, summary: '', url: `https://x.test/${id}`, source: 'x.test', publishedAt: hoursAgo(3),
+    tags: [], relevance: 1, category: 'ai-news', section: 'money', topic: 'business', score: 3, image: 'https://img.test/1.jpg', ...over,
   });
-  const pool = [
-    ...Array.from({ length: 10 }, (_, i) => story(i, 'research')),
-    ...Array.from({ length: 10 }, (_, i) => story(i, 'ai-news')),
-  ];
+  const base = { since: hoursAgo(24), now: NOW, length: 'standard' as const, lightning: true, frequency: 'daily' as const };
+  const ids = (sections: NewsletterSection[], id?: string) =>
+    sections.filter((s) => !id || s.id === id).flatMap((s) => s.articles.map((a) => a.id));
+  const covered = (n: number) => Array.from({ length: n }, (_, i) => ({ source: `Outlet ${i}`, url: `https://o.test/${i}` }));
 
-  it('gives each topic as many stories as the reader’s length allows', () => {
-    const quick = pickSections(pool, ['research'], { since: hoursAgo(24), perSection: 3, extraStories: true });
-    expect(quick.map((s) => [s.id, s.articles.length])).toEqual([['research', 3], ['whats-popping', 3]]);
-    const deep = pickSections(pool, ['research'], { since: hoursAgo(24), perSection: 8, extraStories: true });
-    expect(deep[0].articles).toHaveLength(8);
+  it('leads with the story whose score times coverage is highest, and names it for the reader’s period', () => {
+    const pool = [
+      story('good-alone', { score: 5 }), // 5 x 1
+      story('widely-covered', { score: 4, alsoCoveredBy: covered(2) }), // 4 x 3
+      story('no-picture', { score: 5, alsoCoveredBy: covered(5), image: undefined }),
+    ];
+    const daily = planIssue(pool, base);
+    expect(daily[0]).toMatchObject({ id: 'big-one', title: 'The Big One' });
+    expect(ids(daily, 'big-one')).toEqual(['widely-covered']);
+    expect(planIssue(pool, { ...base, frequency: 'weekly' })[0].title).toBe('Story of the Week');
+    expect(planIssue(pool, { ...base, frequency: 'monthly' })[0].title).toBe('Story of the Month');
+  });
+
+  it('picks The Big One from the shared day, week or month, so readers with different windows get the same one', () => {
+    const pool = [
+      story('last-week-giant', { score: 5, alsoCoveredBy: covered(6), firstSeenAt: hoursAgo(24 * 4), publishedAt: hoursAgo(24 * 4) }),
+      story('todays-biggest', { score: 4, alsoCoveredBy: covered(1), firstSeenAt: hoursAgo(5) }),
+    ];
+    const backFromPause = planIssue(pool, { ...base, since: hoursAgo(24 * 7) });
+    const usual = planIssue(pool, base);
+    expect(ids(backFromPause, 'big-one')).toEqual(['todays-biggest']);
+    expect(ids(usual, 'big-one')).toEqual(['todays-biggest']);
+    expect(ids(backFromPause, 'money')).toContain('last-week-giant'); // still in their issue, just not the lead
+    expect(ids(planIssue(pool, { ...base, frequency: 'weekly', since: hoursAgo(24 * 7) }), 'big-one')).toEqual(['last-week-giant']);
+  });
+
+  it('never leads with a story the reader already had: the runner-up leads instead', () => {
+    const pool = [story('sent-this-morning', { score: 5, alsoCoveredBy: covered(3), firstSeenAt: hoursAgo(10) }), story('runner-up', { score: 4, firstSeenAt: hoursAgo(2) })];
+    expect(ids(planIssue(pool, { ...base, since: hoursAgo(6) }), 'big-one')).toEqual(['runner-up']);
+  });
+
+  it('shares the length’s full-story slots across the sections by score, at most 4 per section, in the fixed order', () => {
+    const many = (section: string, n: number, score: number) =>
+      Array.from({ length: n }, (_, i) => story(`${section}-${score}-${i}`, { section, score, image: undefined }));
+    const pool = [story('lead', { score: 5, alsoCoveredBy: covered(3) }), ...many('rulebook', 6, 5), ...many('lab', 3, 4), ...many('money', 3, 3), ...many('drops', 2, 3)];
+    const plan = (length: 'quick' | 'standard' | 'deep') => planIssue(pool, { ...base, length, lightning: false });
+
+    expect(plan('quick').map((s) => [s.id, s.articles.length])).toEqual([['big-one', 1], ['rulebook', 4]]);
+    expect(plan('standard').map((s) => [s.id, s.articles.length])).toEqual([['big-one', 1], ['money', 2], ['rulebook', 4], ['lab', 3]]);
+    expect(plan('deep').map((s) => [s.id, s.articles.length])).toEqual([['big-one', 1], ['money', 3], ['rulebook', 4], ['lab', 3]]);
+    expect(plan('standard').find((s) => s.id === 'rulebook')).toMatchObject({ title: 'Rulebook', category: 'rulebook' });
+  });
+
+  it('turns the best stories left over into Lightning Round one-liners, from any section, unless the reader turned it off', () => {
+    const pool = [
+      story('lead', { score: 5, alsoCoveredBy: covered(3) }),
+      ...Array.from({ length: 5 }, (_, i) => story(`money-${i}`, { score: 4 })),
+      story('hood', { section: 'hood', score: 5 }),
+      story('drop-no-picture', { section: 'drops', score: 4, image: undefined, publishedAt: hoursAgo(1) }),
+      ...Array.from({ length: 10 }, (_, i) => story(`filler-${i}`, { section: 'lab', score: 3, publishedAt: hoursAgo(4 + i) })),
+    ];
+    const quick = planIssue(pool, { ...base, length: 'quick' });
+    expect(ids(quick, 'big-one')).toEqual(['lead']);
+    expect(ids(quick, 'money')).toEqual(['money-0', 'money-1', 'money-2', 'money-3']);
+    expect(ids(quick, 'lightning')).toEqual(['hood', 'drop-no-picture', 'money-4']);
+    expect(quick.find((s) => s.id === 'lightning')).toMatchObject({ title: 'Lightning Round', category: 'lightning' });
+    expect(ids(quick, 'hood')).toEqual([]);
+
+    expect(ids(planIssue(pool, { ...base, length: 'standard' }), 'lightning')).toHaveLength(5);
+    expect(ids(planIssue(pool, { ...base, length: 'deep' }), 'lightning')).toHaveLength(8);
+    expect(planIssue(pool, { ...base, lightning: false }).map((s) => s.id)).not.toContain('lightning');
+  });
+
+  it('puts stories from outlets readers flagged after the rest, without leaving them out', () => {
+    const pool = [
+      story('hype-lead', { source: 'Hype Daily', score: 5, alsoCoveredBy: covered(4) }),
+      story('hype-money', { source: 'Hype Daily', score: 5 }),
+      story('lead', { score: 4 }),
+      story('money', { score: 3 }),
+    ];
+    const plan = planIssue(pool, { ...base, demoted: new Set(['Hype Daily']) });
+    expect(ids(plan, 'big-one')).toEqual(['lead']);
+    expect(ids(plan, 'money')).toEqual(['money', 'hype-lead', 'hype-money']);
+  });
+
+  it('keeps "the other side" on the first two opinion pieces in the issue only', () => {
+    const take = (id: string, score: number) => story(id, { score, opinion: true, otherSide: `Against ${id}` });
+    const pool = [take('a', 5), take('b', 4), take('c', 3), story('plain', { score: 3 })];
+    const sides = planIssue(pool, base).flatMap((s) => s.articles.map((a) => [a.id, a.otherSide ?? null]));
+    expect(sides).toEqual([['a', 'Against a'], ['b', 'Against b'], ['c', null], ['plain', null]]);
+    expect(pool[2].otherSide).toBe('Against c'); // the shared library copy is left alone
+  });
+
+  it('closes with Try This, written up from the story the tool came from', () => {
+    const launch = story('launch', { section: 'drops', topic: 'everyday', source: 'The Verge', publishedAt: hoursAgo(24 * 5) });
+    const tool = { name: 'Gemini Live', what: 'Talk to Gemini about what your camera sees.', url: launch.url };
+    const plan = planIssue([story('lead', { score: 5 }), launch], { ...base, tryThis: tool });
+    expect(plan.at(-1)).toMatchObject({
+      id: 'try',
+      title: 'Try This',
+      articles: [{ title: 'Gemini Live', summary: 'Talk to Gemini about what your camera sees.', url: launch.url, source: 'The Verge', topic: 'everyday' }],
+    });
+    expect(planIssue([story('lead')], base).map((s) => s.id)).not.toContain('try');
+  });
+
+  it('leaves out Try This when its story is already in the issue, so it isn’t shown twice', () => {
+    const launch = story('launch', { section: 'drops', score: 4 });
+    const tool = { name: 'Gemini Live', what: 'Talk to Gemini.', url: launch.url };
+    const plan = planIssue([story('lead', { score: 5 }), launch], { ...base, tryThis: tool });
+    expect(ids(plan, 'drops')).toEqual(['launch']);
+    expect(plan.map((s) => s.id)).not.toContain('try');
   });
 
   it('never sends a story Claude scored below 3, but sends one it hasn’t scored yet', () => {
-    const scored = [
-      { ...story(0, 'research'), score: 2 },
-      { ...story(1, 'research'), score: 1 },
-      { ...story(2, 'research'), score: 3 },
-      { ...story(3, 'research'), score: null },
-      { ...story(4, 'research') },
-      { ...story(5, 'ai-news'), score: 2 },
-    ];
-    const sections = pickSections(scored, ['research'], { since: hoursAgo(24), perSection: 10, extraStories: true });
-    expect(sections.flatMap((s) => s.articles.map((a) => a.id))).toEqual(['research-2', 'research-3', 'research-4']);
-  });
-
-  it('leaves out the extra stories section when the reader turned it off', () => {
-    const sections = pickSections(pool, ['research'], { since: hoursAgo(24), perSection: 5, extraStories: false });
-    expect(sections.map((s) => s.id)).toEqual(['research']);
-  });
-
-  it('puts stories from flagged outlets after the rest, without leaving them out', () => {
-    const mixed = [
-      { ...story(0, 'research'), source: 'Hype Daily' },
-      { ...story(1, 'research'), source: 'Hype Daily' },
-      story(2, 'research'),
-      story(3, 'research'),
-    ];
-    const [research] = pickSections(mixed, ['research'], { since: hoursAgo(24), perSection: 3, extraStories: false, demoted: new Set(['Hype Daily']) });
-    expect(research.articles.map((a) => a.id)).toEqual(['research-2', 'research-3', 'research-0']);
+    const pool = [story('two', { score: 2 }), story('one', { score: 1 }), story('three'), story('unscored', { score: null }), story('no-score', { score: undefined })];
+    expect(ids(planIssue(pool, { ...base, length: 'deep' })).sort()).toEqual(['no-score', 'three', 'unscored']);
   });
 
   describe('the reader’s window', () => {
-    const seen = (id: string, category: string, seenHoursAgo: number, publishedHoursAgo = seenHoursAgo) => ({
-      ...story(0, category, publishedHoursAgo), id, url: `https://x.test/${id}`, firstSeenAt: hoursAgo(seenHoursAgo),
-    });
-    const ids = (sections: ReturnType<typeof pickSections>) => sections.flatMap((s) => s.articles.map((a) => a.id));
+    const seen = (id: string, seenHoursAgo: number, publishedHoursAgo = seenHoursAgo) =>
+      story(id, { firstSeenAt: hoursAgo(seenHoursAgo), publishedAt: hoursAgo(publishedHoursAgo) });
+    const plan = (pool: NewsletterArticle[], sinceHours = 24) => ids(planIssue(pool, { ...base, length: 'deep', since: hoursAgo(sinceHours) })).sort();
 
     it('gives a weekly reader stories from their whole week', () => {
-      const week = [seen('monday', 'research', 24 * 6), seen('today', 'research', 2)];
-      expect(ids(pickSections(week, ['research'], { since: hoursAgo(24 * 7), perSection: 5, extraStories: false }))).toEqual(['monday', 'today']);
+      expect(plan([seen('monday', 24 * 6), seen('today', 2)], 24 * 7)).toEqual(['monday', 'today']);
     });
 
-    it('leaves out what a daily reader already had yesterday, including the extra stories', () => {
-      const stories = [seen('old', 'research', 30), seen('old-extra', 'ai-news', 30), seen('new', 'research', 2), seen('new-extra', 'ai-news', 3)];
-      const sections = pickSections(stories, ['research'], { since: hoursAgo(24), perSection: 5, extraStories: true });
-      expect(ids(sections)).toEqual(['new', 'new-extra']);
+    it('leaves out what a daily reader already had yesterday', () => {
+      expect(plan([seen('old', 30), seen('new', 2)])).toEqual(['new']);
     });
 
     it('counts a story by when it was first seen, so a backdated post still reaches the reader', () => {
-      const backdated = seen('backdated', 'research', 2, 30);
-      expect(ids(pickSections([backdated], ['research'], { since: hoursAgo(24), perSection: 5, extraStories: false }))).toEqual(['backdated']);
+      expect(plan([seen('backdated', 2, 30)])).toEqual(['backdated']);
     });
 
     it('leaves out an old post that was only just found', () => {
-      const ancient = seen('ancient', 'research', 2, 24 * 5);
-      expect(pickSections([ancient], ['research'], { since: hoursAgo(24), perSection: 5, extraStories: false })).toEqual([]);
+      expect(plan([seen('ancient', 2, 24 * 5)])).toEqual([]);
     });
 
     it('leaves out a story first seen at the very moment of the last brief', () => {
-      expect(pickSections([seen('edge', 'research', 24)], ['research'], { since: hoursAgo(24), perSection: 5, extraStories: false })).toEqual([]);
+      expect(plan([seen('edge', 24)])).toEqual([]);
     });
   });
 });

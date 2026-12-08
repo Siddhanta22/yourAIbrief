@@ -59,5 +59,5 @@ export async function POST(request: NextRequest) {
     await prisma.userAnalytics.create({ data: { userId, eventType: STORY_VOTE, eventData } });
   }
 
-  return NextResponse.json({ success: true, title: story.title, vote: vote.vote, reason: reason ?? null });
+  return NextResponse.json({ success: true, title: story.title, topic: story.topic, vote: vote.vote, reason: reason ?? null });
 }

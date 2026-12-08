@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AlertCircle, Loader2 } from 'lucide-react';
+import { STORY_TOPICS } from '@/lib/taxonomy';
 
 type Reason = 'not_my_topic' | 'knew_it' | 'not_interesting' | 'low_quality';
 
@@ -20,6 +21,9 @@ const THANKS: Record<Reason, string> = {
   low_quality: 'Thanks for flagging it. When enough readers do, that outlet drops down for everyone.',
 };
 
+// Older issues filed stories under topics that no longer exist: no name for those.
+const topicName = (id: string) => STORY_TOPICS.find((t) => t.id === id)?.label ?? null;
+
 const card = 'bg-white dark:bg-neutral-800 rounded-2xl shadow-sm border border-gray-200 dark:border-neutral-700 p-8 max-w-md w-full text-center';
 const secondary =
   'px-4 py-2.5 rounded-lg border border-blue-200 dark:border-neutral-600 text-blue-700 dark:text-blue-300 font-medium hover:bg-blue-50 dark:hover:bg-neutral-700 disabled:opacity-50';
@@ -33,6 +37,7 @@ export default function FeedbackContent() {
 
   const [state, setState] = useState<'sending' | 'saved' | 'failed'>('sending');
   const [title, setTitle] = useState('');
+  const [topic, setTopic] = useState<string | null>(null);
   const [reason, setReason] = useState<Reason | null>(null);
   const [error, setError] = useState('');
 
@@ -49,6 +54,7 @@ export default function FeedbackContent() {
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.success) throw new Error(data.message || 'That didn’t go through.');
         setTitle(data.title);
+        setTopic(typeof data.topic === 'string' ? topicName(data.topic) : null);
         if (withReason) setReason(withReason);
         setState('saved');
       } catch (err) {
@@ -84,7 +90,7 @@ export default function FeedbackContent() {
           <>
             <div className="text-5xl mb-3">{up ? '👍' : '👎'}</div>
             <h1 className="text-2xl font-extrabold text-gray-900 dark:text-neutral-100 mb-2">
-              {up ? 'More like this, got it.' : reason ? 'Thanks, noted.' : 'Got it. What was off?'}
+              {up ? (topic ? `Got it, more ${topic} stories like this.` : 'Got it, more stories like this.') : reason ? 'Thanks, noted.' : 'Got it, less like this. What was off?'}
             </h1>
             {title && <p className="text-sm text-gray-500 dark:text-neutral-400 mb-5">“{title}”</p>}
             {up && <p className="text-gray-700 dark:text-neutral-300">Your brief will lean toward stories like this one.</p>}

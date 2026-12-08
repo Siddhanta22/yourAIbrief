@@ -18,6 +18,17 @@ describe('readerRecap', () => {
     expect(recap).toEqual({ year: 2026, briefs: 5, linksOpened: 10, topTopic: 'research' });
   });
 
+  it('counts the story’s own topic in the new email, not the section it sat in or the tool', () => {
+    const newIssue = (day: string) =>
+      issue(day, 1, [
+        { category: 'big-one', articles: [{ ...story('b1'), topic: 'chips' }] },
+        { category: 'money', articles: [{ ...story('m1'), topic: 'chips' }, { ...story('m2'), topic: 'policy' }] },
+        { category: 'try', articles: [{ ...story('t1', 'misc') }] },
+      ]);
+    const days = ['2026-03-01', '2026-05-01', '2026-07-01', '2026-09-01', '2026-11-01'];
+    expect(readerRecap({ year: 2026, now: NOW, joinedAt: new Date('2026-01-10'), issues: days.map(newIssue) })?.topTopic).toBe('chips');
+  });
+
   it('skips readers with fewer than 5 briefs or who joined in the last month', () => {
     expect(readerRecap({ year: 2026, now: NOW, joinedAt: new Date('2026-01-10'), issues: fiveIssues.slice(0, 4) })).toBeNull();
     expect(readerRecap({ year: 2026, now: NOW, joinedAt: new Date('2026-11-20'), issues: fiveIssues })).toBeNull();

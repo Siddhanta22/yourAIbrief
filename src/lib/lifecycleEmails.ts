@@ -117,7 +117,7 @@ export function renderTuneEmail(opts: Base & { suggestions: string[]; interests:
              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">${addRows}</table>`
           : ''
       }
-      ${p(`<strong style="color:${C.ink};">Too much, or not enough?</strong> Pick Quick ⚡ (about 2 minutes), Standard, or Deep 📚, change your topics, or move your delivery time.`)}
+      ${p(`<strong style="color:${C.ink};">Too much, or not enough?</strong> Pick Skim ⚡ (about 2 minutes), Read ☕, or Dive 📚, change your topics, or move your delivery time.`)}
       ${button(manageUrl, 'Tune my brief')}
       ${p(`💌 Enjoying it? <a href="${escapeHtml(shareHref)}" style="color:${C.brand};font-weight:700;">Send it to a friend</a>. It’s free, and they pick their own topics.`)}
       ${p(`Anything we should do better? ${REPLY_LINE}`)}`,
