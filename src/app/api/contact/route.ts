@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 const contactSchema = z.object({
   name: z.string().min(1, 'Name is required'),
-  email: z.string().email('Valid email is required'),
+  email: z.email('Valid email is required'),
   subject: z.string().min(1, 'Subject is required'),
   message: z.string().min(10, 'Message must be at least 10 characters'),
 });
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ 
         success: false, 
         message: 'Invalid form data', 
-        errors: error.errors 
+        errors: error.issues 
       }, { status: 400 });
     }
 

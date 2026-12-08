@@ -65,7 +65,7 @@ const updateSchema = z
     sig: z.string(),
     change: preferenceChangeSchema.optional(),
     // Topics the reader sets by hand: theirs from then on, whatever their votes say.
-    topicSettings: z.record(z.enum(STORY_TOPIC_IDS as unknown as [StoryTopicId, ...StoryTopicId[]]), z.enum(TOPIC_SETTINGS)).optional(),
+    topicSettings: z.partialRecord(z.enum(STORY_TOPIC_IDS as unknown as [StoryTopicId, ...StoryTopicId[]]), z.enum(TOPIC_SETTINGS)).optional(),
     preferredSendTime: sendHour.optional(),
     name: z.string().trim().max(100).optional(),
     timezone: z.string().max(64).refine(isKnownTimezone).optional(),

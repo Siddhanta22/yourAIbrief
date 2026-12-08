@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyPreferenceChange, readerPrefs, shownSections } from './readerPrefs';
+import { applyPreferenceChange, preferenceChangeSchema, readerPrefs, shownSections } from './readerPrefs';
 
 const NOW = new Date('2026-12-07T10:00:00Z');
 const saved = { frequency: 'weekly', dayOfWeek: 'Friday', dayOfMonth: 1 };
@@ -58,3 +58,13 @@ describe('applyPreferenceChange', () => {
   });
 });
 
+
+describe('preferenceChangeSchema', () => {
+  it('accepts a change to only some sections', () => {
+    expect(preferenceChangeSchema.safeParse({ sections: { lab: false } }).success).toBe(true);
+  });
+
+  it('rejects an unknown section', () => {
+    expect(preferenceChangeSchema.safeParse({ sections: { nope: true } }).success).toBe(false);
+  });
+});
