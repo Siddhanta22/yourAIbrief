@@ -15,6 +15,15 @@ describe('clickedStory', () => {
     expect(clickedStory(sections, 'https://b.test/2')?.topic).toBe('startups');
   });
 
+  it('files a story in the new email under its own topic, whatever section it sits in', () => {
+    const issue = [
+      { id: 'money', category: 'money', articles: [{ title: 'Nvidia earnings', url: 'https://c.test/3', source: 'c.test', category: 'ai-news', topic: 'chips' }] },
+      { id: 'try', category: 'try', articles: [{ title: 'Gemini Live', url: 'https://d.test/4', source: 'd.test', category: 'misc' }] },
+    ];
+    expect(clickedStory(issue, 'https://c.test/3')?.topic).toBe('chips');
+    expect(clickedStory(issue, 'https://d.test/4')?.topic).toBe('misc');
+  });
+
   it('returns null for a link that was not in the issue, or a malformed issue', () => {
     expect(clickedStory(sections, 'https://elsewhere.test')).toBeNull();
     expect(clickedStory('not sections', 'https://a.test/1')).toBeNull();

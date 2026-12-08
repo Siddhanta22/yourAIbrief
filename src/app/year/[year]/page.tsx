@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { readRecapShare } from '@/lib/signedLinks';
-import { TOPICS } from '@/lib/topics';
+import { topicLabel } from '@/lib/taxonomy';
 
 type Props = { params: Promise<{ year: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-const TOPIC_LABELS: Record<string, string> = Object.fromEntries(TOPICS.map((t) => [t.id, t.label]));
 
 async function load({ params, searchParams }: Props) {
   const year = Number((await params).year);
@@ -60,7 +59,7 @@ export default async function YearPage(props: Props) {
             </div>
             {recap.topTopic && (
               <p className="text-gray-700 dark:text-neutral-300">
-                Mostly <strong>{TOPIC_LABELS[recap.topTopic] ?? recap.topTopic}</strong>
+                Mostly <strong>{topicLabel(recap.topTopic)}</strong>
               </p>
             )}
           </div>

@@ -2,6 +2,8 @@
 // them, and the keyword rules in storySort stand in when Claude has no answer.
 // Sections are the same for everyone; topics only change the ranking inside them.
 
+import { TOPICS } from './topics';
+
 // The sections a story can be filed in. The Big One, Lightning Round and Try
 // This are chosen when an issue is put together, so no story is filed there.
 export const STORY_SECTIONS = [
@@ -34,3 +36,9 @@ export const STORY_TOPIC_IDS: readonly StoryTopicId[] = STORY_TOPICS.map((t) => 
 
 export const isSectionId = (v: unknown): v is SectionId => SECTION_IDS.includes(v as SectionId);
 export const isStoryTopicId = (v: unknown): v is StoryTopicId => STORY_TOPIC_IDS.includes(v as StoryTopicId);
+
+// A topic's name for readers. Issues sent before these topics filed stories
+// under the old ones (see topics.ts), so those names still resolve.
+export function topicLabel(id: string): string {
+  return STORY_TOPICS.find((t) => t.id === id)?.label ?? TOPICS.find((t) => t.id === id)?.label ?? id;
+}
