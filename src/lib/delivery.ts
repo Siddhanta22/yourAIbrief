@@ -11,7 +11,7 @@ import { boxesFor, bubbleDue, extrasForLevel, numberOfTheDay } from '@/lib/extra
 import type { IssueBoxes } from '@/lib/newsletterEmail';
 import { isKnownTimezone } from '@/lib/subscribeInput';
 import { bestSummary } from '@/lib/storyNotes';
-import { BUBBLE, isNews } from '@/lib/taxonomy';
+import { BUBBLE, isNews, isStoryTopicId } from '@/lib/taxonomy';
 import { REPORT_WINDOW_DAYS, STORY_VOTE, lowQualityOutlets } from '@/lib/feedback';
 import { readerTaste, recordOfferAsked } from '@/lib/readerTaste';
 
@@ -65,7 +65,7 @@ async function milestoneFor(user: DeliverableUser, issueNumber: number, now: Dat
       const d = (c.eventData ?? {}) as StoredEvent;
       if (typeof d.url !== 'string' || urls.has(d.url)) continue;
       urls.add(d.url);
-      if (typeof d.topic === 'string' && d.topic !== 'misc') topics.set(d.topic, (topics.get(d.topic) ?? 0) + 1);
+      if (isStoryTopicId(d.topic)) topics.set(d.topic, (topics.get(d.topic) ?? 0) + 1);
     }
     const topTopic = [...topics].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
     return { milestone: m, readSoFar: { stories: urls.size, topTopic } };

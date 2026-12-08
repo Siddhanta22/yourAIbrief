@@ -169,8 +169,8 @@ describe('newsletter copy', () => {
     expect(at({ kind: 'first' }).html).toContain('Your very first brief');
     expect(plain(at({ kind: 'first' }).html)).toContain('Tap 👍 More or 👎 Less on any story and your brief learns what you like.');
     expect(plain(at({ kind: 'issue', number: 10 }, { stories: 4, topTopic: 'chips' }).html)).toContain('mostly Chips & Energy.');
-    const tenth = at({ kind: 'issue', number: 10 }, { stories: 23, topTopic: 'research' });
-    for (const body of [tenth.html, tenth.text]) expect(body.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ')).toContain('Issue #10! You’ve read 23 stories so far, mostly Research Breakthroughs.');
+    const tenth = at({ kind: 'issue', number: 10 }, { stories: 23, topTopic: 'science' });
+    for (const body of [plain(tenth.html), tenth.text.replace(/\s+/g, ' ')]) expect(body).toContain('Issue #10! You’ve read 23 stories so far, mostly Science & Health.');
     expect(at({ kind: 'issue', number: 50 }, { stories: 0, topTopic: null }).html).not.toContain('read 0');
     expect(at({ kind: 'anniversary', years: 1 }).html).toContain('One year');
     expect(at({ kind: 'anniversary', years: 2 }).html).toContain('2 years');

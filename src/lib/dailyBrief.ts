@@ -1,4 +1,5 @@
 import { bestSummary } from './storyNotes';
+import { STORY_TOPICS } from './taxonomy';
 
 // The public "Today in AI" page: each UTC day's top stories across every
 // topic, with Claude's lines where they're ready. Saved hourly, so a day's page
@@ -9,7 +10,7 @@ export interface DailyStory {
   title: string;
   summary: string;
   source: string;
-  category: string;
+  topic?: string; // missing on days saved before stories had the brief's topics
   publishedAt: string; // ISO
   whyItMatters: string | null;
   alsoCoveredBy: { source: string; url: string }[];
@@ -38,7 +39,7 @@ export function dailyStories(
     title: string;
     summary: string;
     source: string;
-    category: string;
+    topic: string;
     publishedAt: Date | string;
     alsoCoveredBy?: { source: string; url: string }[];
   }[],
@@ -58,12 +59,17 @@ export function dailyStories(
         title: s.title,
         summary: bestSummary(s.summary ?? '', note?.summary ?? null),
         source: s.source,
-        category: s.category,
+        topic: s.topic,
         publishedAt: new Date(s.publishedAt).toISOString(),
         whyItMatters: note?.whyItMatters ?? null,
         alsoCoveredBy: (s.alsoCoveredBy ?? []).filter((o) => isWebLink(o.url)),
       };
     });
+}
+
+// The topics a day's stories are filed under, in the brief's topic order.
+export function dayTopics(stories: Pick<DailyStory, 'topic'>[]): { id: string; label: string }[] {
+  return STORY_TOPICS.filter((t) => stories.some((s) => s.topic === t.id)).map((t) => ({ id: t.id, label: t.label }));
 }
 
 // A day's page only grows: the pool holds only each feed's newest items, and

@@ -5,14 +5,16 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
 import { STORY_SECTIONS, STORY_TOPICS, isStoryTopicId } from '@/lib/taxonomy';
-import { MIN_SECTIONS_ON, SWITCHABLE_SECTIONS, shownSections, type Level, type SwitchableSection } from '@/lib/readerPrefs';
+import { LEVEL_OPTIONS, MIN_SECTIONS_ON, SWITCHABLE_SECTIONS, shownSections, type Level, type SwitchableSection } from '@/lib/readerPrefs';
 import type { TopicSetting } from '@/lib/feedback';
+import { SEND_HOURS } from '@/lib/subscribeInput';
 
 type Length = 'quick' | 'standard' | 'deep';
 type Frequency = 'daily' | 'weekly' | 'monthly';
 
 interface Reader {
   email: string;
+  name: string | null;
   isActive: boolean;
   topics: Record<string, { setting: TopicSetting; byHand: boolean; tuned: 'up' | 'down' | null }>;
   preferredSendTime: string;
@@ -27,10 +29,6 @@ interface Reader {
   unsubscribeUrl: string;
 }
 
-const LEVELS: { id: Level; label: string; detail: string }[] = [
-  { id: 'builder', label: '🛠️ I build with it', detail: 'Technical “why it matters” lines, 🔧 Under the Hood, and a trending model to try' },
-  { id: 'curious', label: '☕ I’m just keeping up', detail: 'Plain-English “why it matters” lines and an app to try' },
-];
 
 const SETTINGS: { id: TopicSetting; label: string }[] = [
   { id: 'less', label: 'Less' },
@@ -182,6 +180,7 @@ export default function PreferencesContent() {
       {
         topicSettings: changedTopics,
         preferredSendTime: draft.preferredSendTime,
+        name: draft.name ?? '',
         change: {
           length: draft.length,
           level: draft.level,
@@ -320,9 +319,22 @@ export default function PreferencesContent() {
         )}
 
         <section className={card}>
+          <label className="block text-sm text-gray-700 dark:text-neutral-300">
+            Your name <span className="text-gray-500">(optional, so we can say hello)</span>
+            <input
+              type="text"
+              maxLength={100}
+              className="block mt-1 w-full border rounded-lg px-3 py-2 bg-white dark:bg-neutral-700"
+              value={draft.name ?? ''}
+              onChange={(e) => set({ name: e.target.value })}
+            />
+          </label>
+        </section>
+
+        <section className={card}>
           <h2 className={`${heading} mb-4`}>Your level</h2>
           <div className="grid sm:grid-cols-2 gap-2">
-            {LEVELS.map((l) => (
+            {LEVEL_OPTIONS.map((l) => (
               <button
                 key={l.id}
                 type="button"
@@ -464,12 +476,15 @@ export default function PreferencesContent() {
             )}
             <label className="text-sm text-gray-700 dark:text-neutral-300">
               At
-              <input
-                type="time"
+              <select
                 className="block mt-1 border rounded-lg px-3 py-2 bg-white dark:bg-neutral-700"
                 value={draft.preferredSendTime}
                 onChange={(e) => set({ preferredSendTime: e.target.value })}
-              />
+              >
+                {SEND_HOURS.map((h) => (
+                  <option key={h.value} value={h.value}>{h.label}</option>
+                ))}
+              </select>
             </label>
           </div>
           <p className={`${muted} mt-2`}>

@@ -1,5 +1,17 @@
 import { z } from 'zod';
-import { TOPIC_IDS } from './topics';
+import { isStoryTopicId } from './taxonomy';
+import { LEVELS, rawPreferences } from './readerPrefs';
+import { SETTING_WEIGHT } from './feedback';
+
+// Signup turns up at most this many topics; the rest start on Normal.
+export const MAX_SIGNUP_TOPICS = 3;
+
+// Briefs go out on the hour (the job runs hourly), so a send time is a whole hour.
+export const sendHour = z.string().regex(/^([01]\d|2[0-3]):00$/, 'Use a whole hour, HH:00 (24-hour)');
+
+export const hourLabel = (h: number) => `${h % 12 || 12}:00 ${h < 12 ? 'AM' : 'PM'}`;
+// The send times readers choose from: "08:00", shown as "8:00 AM".
+export const SEND_HOURS = Array.from({ length: 24 }, (_, h) => ({ value: `${String(h).padStart(2, '0')}:00`, label: hourLabel(h) }));
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
 
@@ -15,12 +27,15 @@ export function isKnownTimezone(tz: string): boolean {
 const schema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
   name: z.string().trim().max(100).optional(),
-  interests: z
+  level: z.enum(LEVELS),
+  // The topics the reader is especially into: each starts on More.
+  topics: z
     .array(z.string())
     .max(20)
     .default([])
-    .transform((ids) => [...new Set(ids)].filter((id) => (TOPIC_IDS as readonly string[]).includes(id))),
-  preferredSendTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM (24-hour)').default('08:00'),
+    .transform((ids) => [...new Set(ids)].filter(isStoryTopicId))
+    .refine((ids) => ids.length <= MAX_SIGNUP_TOPICS, `Pick up to ${MAX_SIGNUP_TOPICS} topics`),
+  preferredSendTime: sendHour.default('08:00'),
   frequency: z.enum(['daily', 'weekly', 'monthly']).default('daily'),
   dayOfWeek: z.enum(WEEKDAYS).default('Monday'),
   dayOfMonth: z.coerce.number().int().min(1).max(31).default(1),
@@ -42,4 +57,26 @@ export function parseSubscribeInput(
     return { ok: false, message: `${issue.path.join('.') || 'body'}: ${issue.message}` };
   }
   return { ok: true, data: result.data };
+}
+
+interface TopicRow {
+  category: string;
+  weight: number;
+}
+
+// What a signup saves. A returning reader (unsubscribed, now back) keeps the
+// settings they made before, such as length, section switches and topic
+// settings; their new answers go on top, and any pause ends.
+export function signupSettings(
+  before: { preferences: unknown; topics: TopicRow[] } | null,
+  answers: Pick<SubscribeInput, 'level' | 'topics' | 'frequency' | 'dayOfWeek' | 'dayOfMonth'>
+): { preferences: Record<string, unknown>; topics: TopicRow[] } {
+  const kept = { ...rawPreferences(before?.preferences) };
+  delete kept.pausedUntil;
+  const { level, frequency, dayOfWeek, dayOfMonth } = answers;
+  // Topic settings made before stay; the topics picked now are set to More.
+  const byTopic = new Map<string, TopicRow>();
+  for (const t of before?.topics ?? []) if (isStoryTopicId(t.category)) byTopic.set(t.category, { category: t.category, weight: t.weight });
+  for (const category of answers.topics) byTopic.set(category, { category, weight: SETTING_WEIGHT.more });
+  return { preferences: { ...kept, frequency, dayOfWeek, dayOfMonth, level }, topics: [...byTopic.values()] };
 }

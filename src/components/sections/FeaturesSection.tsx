@@ -2,13 +2,13 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Brain, Zap, Target, Shield, Clock, Users } from 'lucide-react';
+import { Brain, Zap, Target, Shield, Clock, GraduationCap } from 'lucide-react';
 
 const features = [
   {
     icon: Brain,
     title: 'AI-Powered Curation',
-    description: 'Advanced algorithms analyze and curate the most relevant AI content from hundreds of sources.',
+    description: 'Claude reads every story from 30+ trusted outlets, labs and newsletters, scores its quality and says why it matters.',
   },
   {
     icon: Zap,
@@ -18,12 +18,12 @@ const features = [
   {
     icon: Target,
     title: 'Personalized Content',
-    description: 'Tailored newsletters based on your interests, role, and reading preferences.',
+    description: 'Written for your level, and it learns the topics you like from your 👍 and 👎.',
   },
   {
     icon: Shield,
-    title: 'Quality Assurance',
-    description: 'Human editorial review ensures accuracy and relevance of all content.',
+    title: 'Straight to the Source',
+    description: 'Every story links to the original reporting, with the other outlets that covered it. Low-quality stories are left out.',
   },
   {
     icon: Clock,
@@ -31,9 +31,9 @@ const features = [
     description: 'Choose your preferred delivery time and frequency.',
   },
   {
-    icon: Users,
-    title: 'Community Insights',
-    description: 'Access to expert analysis and community discussions.',
+    icon: GraduationCap,
+    title: 'Learn as You Go',
+    description: 'An AI term explained, a quick quiz on the week’s news, and something new to try in every brief.',
   },
 ];
 
@@ -52,7 +52,7 @@ export function FeaturesSection() {
             Why Choose YourAIbrief?
           </h2>
           <p className="text-base sm:text-lg md:text-xl text-neutral-600 dark:text-neutral-400 max-w-3xl mx-auto">
-            We combine cutting-edge AI technology with human expertise to deliver the most relevant and timely AI content.
+            Claude reads the day’s AI news from trusted outlets so you don’t have to, and every story links to the original reporting.
           </p>
         </motion.div>
 

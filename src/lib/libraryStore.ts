@@ -4,7 +4,6 @@ import { collectStories, planIssue, MIN_SCORE, type CuratedContent, type IssueOp
 import { nextSourceHealth } from './sourceHealth';
 import { clusterStories } from './storyClusters';
 import { SimpleEmailService } from './simple-email';
-import { TOPICS } from './topics';
 
 // The story library: every story the hourly job has found, with Claude's notes
 // once written. Issues, the homepage preview and the daily pages all read from
@@ -20,9 +19,7 @@ const READ_CAP = 1500; // a month of stories; clustering compares every pair, so
 const ISSUE_SPAN_MS = 37 * DAY_MS;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 
-const TOPIC_LABELS: Record<string, string> = Object.fromEntries(TOPICS.map((t) => [t.id, t.label]));
-
-export type LibraryArticle = NewsletterArticle & { categoryLabel: string };
+export type LibraryArticle = NewsletterArticle & { topic: string; section: string };
 
 // Reads every source and stores the stories the library doesn't have yet, then
 // records how each source fared. Returns how many stories were new.
@@ -98,8 +95,6 @@ export async function readLibrary({ seenAfter, withImage = false }: { seenAfter:
     firstSeenAt: r.firstSeenAt,
     tags: [],
     relevance: 1,
-    category: r.category,
-    categoryLabel: TOPIC_LABELS[r.category] ?? r.category,
     image: r.image ?? undefined,
     topic: r.topic,
     section: r.section,

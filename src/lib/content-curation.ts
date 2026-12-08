@@ -1,5 +1,5 @@
 import { NewsletterArticle, NewsletterSection } from '@/types';
-import { categorizeArticle, isAboutAI } from './categorize';
+import { isAboutAI } from './aboutAI';
 import { parseFeed, toPlainText, truncate, SUMMARY_MAX, type FeedItem } from './feeds';
 import { sortByKeywords } from './storySort';
 import { BIG_ONE, BUBBLE, LIGHTNING, STORY_SECTIONS, TRY_THIS, topicLabel, type SectionId, type StoryTopicId } from './taxonomy';
@@ -258,7 +258,6 @@ export interface NewStory {
   source: string;
   publishedAt: Date;
   image?: string;
-  category: string;
   topic: StoryTopicId; // keyword sorting, until Claude's note replaces it
   section: SectionId;
 }
@@ -318,7 +317,6 @@ export async function collectStories({
       source: c.source,
       publishedAt: c.publishedAt,
       image: c.image,
-      category: categorizeArticle({ title: c.title, description: c.summary }),
       ...sortByKeywords({ title: c.title, description: c.summary }),
     }));
   return { stories, outcomes };
@@ -468,7 +466,7 @@ export function planIssue(library: NewsletterArticle[], opts: IssueOptions): New
     const from = library.find((a) => a.url === url);
     const source = from?.source ?? new URL(url).hostname.replace(/^www\./, '');
     add(TRY_THIS, 'Try This', 'One thing to try today.', [
-      { id: url, title: name, summary: what, url, source, publishedAt: from?.publishedAt ?? new Date(), tags: [], relevance: 1, category: from?.category ?? 'misc', topic: from?.topic },
+      { id: url, title: name, summary: what, url, source, publishedAt: from?.publishedAt ?? new Date(), tags: [], relevance: 1, topic: from?.topic },
     ]);
   }
 

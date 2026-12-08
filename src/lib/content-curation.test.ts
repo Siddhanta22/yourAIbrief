@@ -294,7 +294,7 @@ describe('planIssue', () => {
   type Over = Partial<NewsletterArticle>;
   const story = (id: string, over: Over = {}): NewsletterArticle => ({
     id, title: `Story ${id}`, summary: '', url: `https://x.test/${id}`, source: 'x.test', publishedAt: hoursAgo(3),
-    tags: [], relevance: 1, category: 'ai-news', section: 'money', topic: 'business', score: 3, image: 'https://img.test/1.jpg', ...over,
+    tags: [], relevance: 1, section: 'money', topic: 'business', score: 3, image: 'https://img.test/1.jpg', ...over,
   });
   const CURIOUS = ['drops', 'money', 'rulebook', 'lab', 'lightning', 'try'];
   const BUILDER = ['drops', 'money', 'rulebook', 'lab', 'hood', 'lightning', 'try'];

@@ -6,7 +6,8 @@ import { PreferenceError, applyPreferenceChange, preferenceChangeSchema, readerP
 import { SETTING_WEIGHT, TOPIC_SETTINGS } from '@/lib/feedback';
 import { readerTaste } from '@/lib/readerTaste';
 import { STORY_TOPIC_IDS, type StoryTopicId } from '@/lib/taxonomy';
-import { isKnownTimezone } from '@/lib/subscribeInput';
+import { isKnownTimezone, sendHour } from '@/lib/subscribeInput';
+import { parsePreferredHour } from '@/lib/deliveryTime';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -39,7 +40,7 @@ async function view(user: NonNullable<Awaited<ReturnType<typeof findReader>>>) {
     topics: Object.fromEntries(
       Object.entries(taste).map(([id, t]) => [id, { setting: t.setting, byHand: t.byHand, tuned: t.byHand || t.weight === 0 ? null : t.weight > 0 ? 'up' : 'down' }])
     ),
-    preferredSendTime: user.preferredSendTime ?? '08:00',
+    preferredSendTime: `${String(parsePreferredHour(user.preferredSendTime) ?? 8).padStart(2, '0')}:00`, // the hour it really goes out
     timezone: user.timezone ?? 'UTC',
     ...prefs,
     unsubscribeUrl: buildUnsubscribeUrl(process.env.NEXTAUTH_URL || 'http://localhost:3000', user.email),
@@ -65,7 +66,8 @@ const updateSchema = z
     change: preferenceChangeSchema.optional(),
     // Topics the reader sets by hand: theirs from then on, whatever their votes say.
     topicSettings: z.record(z.enum(STORY_TOPIC_IDS as unknown as [StoryTopicId, ...StoryTopicId[]]), z.enum(TOPIC_SETTINGS)).optional(),
-    preferredSendTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+    preferredSendTime: sendHour.optional(),
+    name: z.string().trim().max(100).optional(),
     timezone: z.string().max(64).refine(isKnownTimezone).optional(),
   })
   .strict();
@@ -75,7 +77,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ success: false, message: 'That change was not understood.' }, { status: 400 });
   }
-  const { email, sig, change, topicSettings, preferredSendTime, timezone } = parsed.data;
+  const { email, sig, change, topicSettings, preferredSendTime, timezone, name } = parsed.data;
   if (!authorized(email, sig)) return NextResponse.json({ success: false, message: LINK_PROBLEM }, { status: 403 });
 
   const user = await findReader(email);
@@ -102,6 +104,7 @@ export async function POST(request: NextRequest) {
         ...(preferences ? { preferences: preferences as any } : {}),
         ...(preferredSendTime ? { preferredSendTime } : {}),
         ...(timezone ? { timezone } : {}),
+        ...(name !== undefined ? { name: name || null } : {}),
       },
     });
     for (const [category, setting] of Object.entries(topicSettings ?? {})) {

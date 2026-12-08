@@ -3,8 +3,8 @@ import type { Figure, QuizQuestion, Term } from './extras';
 import type { NewsletterArticle, NewsletterSection } from '@/types';
 import { isKnownTimezone } from './subscribeInput';
 import { buildClickUrl, buildOneClickUnsubscribeUrl, buildPreferencesUrl, buildQuizUrl, buildUnsubscribeUrl, buildViewUrl, buildVoteUrl } from './signedLinks';
-import type { Length } from './readerPrefs';
-import { BIG_ONE, BUBBLE, LIGHTNING, STORY_SECTIONS, STORY_TOPICS, TRY_THIS, isNews, topicLabel } from './taxonomy';
+import { LENGTH_NAMES, type Length } from './readerPrefs';
+import { BIG_ONE, BUBBLE, LIGHTNING, SECTION_EMOJI, STORY_SECTIONS, STORY_TOPICS, TRY_THIS, isNews, topicLabel } from './taxonomy';
 import { BRAND_NAME, C, FONT, emailShell, escapeHtml } from './emailLayout';
 
 export { escapeHtml };
@@ -42,25 +42,6 @@ export interface RenderedEmail {
 
 const STORY_TOPIC_BY_ID = new Map<string, { emoji: string; label: string }>(STORY_TOPICS.map((t) => [t.id, t]));
 
-const SECTION_EMOJI: Record<string, string> = {
-  [BIG_ONE]: '⭐',
-  ...Object.fromEntries(STORY_SECTIONS.map((s) => [s.id, s.emoji])),
-  [LIGHTNING]: '⚡',
-  [BUBBLE]: '🔭',
-  [TRY_THIS]: '🎁',
-  // Sections of issues sent before the fixed sections.
-  'ai-news': '📰',
-  startups: '🚀',
-  crypto: '🪙',
-  fintech: '💸',
-  edtech: '🎓',
-  autonomous: '🤖',
-  healthtech: '🧬',
-  policy: '⚖️',
-  research: '🔬',
-  opinion: '💬',
-  'whats-popping': '🍿',
-};
 
 const SIGN_OFFS = [
   'That’s the brief. Go build something cool.',
@@ -78,7 +59,6 @@ const PERIOD: Record<string, { noun: string; next: string; unit: string }> = {
 
 // Lengths are stored by their old ids; readers see Skim, Read and Dive.
 const LENGTH_EMOJI: Record<Length, string> = { quick: '⚡', standard: '☕', deep: '📚' };
-const LENGTH_NAMES: Record<Length, string> = { quick: 'Skim ⚡', standard: 'Read ☕', deep: 'Dive 📚' };
 const VOTES_LINE = 'Your brief learns from 👍 More and 👎 Less, and from what you read.';
 
 const CHOICE_LETTERS = ['A', 'B', 'C'];
@@ -405,7 +385,7 @@ export function renderNewsletterEmail(
     : '';
 
   const forwardHref = `mailto:?subject=${encodeURIComponent(`Thought you'd like ${BRAND_NAME}`)}&body=${encodeURIComponent(
-    `I read this AI brief and think you'd like it. It's free, and you pick the topics: ${baseUrl}`
+    `I read this AI brief and think you'd like it. It's free, and it learns what you like: ${baseUrl}`
   )}`;
 
   const outro = `
@@ -416,7 +396,7 @@ export function renderNewsletterEmail(
         <p style="margin:0 0 20px;font-family:${FONT};font-size:16px;line-height:1.6;color:${C.body};">${period.next}. 👋<br><span style="color:${C.muted};">— ${SIGNATURE}</span></p>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
           <tr><td style="padding:16px 18px;background:#f8fafc;border-radius:10px;font-family:${FONT};font-size:14px;line-height:1.6;color:${C.body};">
-            💌 <strong style="color:${C.ink};">Know someone who’d like this?</strong> <a href="${escapeHtml(forwardHref)}" style="color:${C.brand};font-weight:700;">Send them the brief</a>. It’s free, and they pick their own topics.
+            💌 <strong style="color:${C.ink};">Know someone who’d like this?</strong> <a href="${escapeHtml(forwardHref)}" style="color:${C.brand};font-weight:700;">Send them the brief</a>. It’s free, and it learns what they like.
           </td></tr>
         </table>
       </td></tr>

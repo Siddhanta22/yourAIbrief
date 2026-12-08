@@ -27,7 +27,7 @@ const emails = () => [
     }
   ),
   renderRecapEmail({ year: 2026, briefs: 9, linksOpened: 3, topTopic: 'research' }, [{ title: 't', url: 'https://n.test/a', source: 's', briefs: 2 }], base),
-  renderTuneEmail({ ...base, suggestions: ['crypto'], interests: [] }),
+  renderTuneEmail({ ...base, suggestions: ['crypto'] }),
   renderWinBackEmail({ ...base, frequency: 'daily' }),
   renderYoureInEmail({ ...base, firstBriefAt: null, timeZone: 'UTC', schedule: 'Every day', topics: ['research'], fromAddress: 'b@x.test' }),
 ];

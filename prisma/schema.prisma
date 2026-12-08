@@ -232,7 +232,6 @@ model Story {
   summary      String    @db.Text // the source's own
   source       String
   image        String?
-  category     String // the old topics, for the current email until the new one ships
   topic        String    @default("everyday") // see taxonomy: keyword sorting until Claude's note replaces it
   section      String    @default("drops")
   publishedAt  DateTime

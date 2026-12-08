@@ -5,15 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { User, Clock, Settings, CalendarDays, Send, ChevronRight } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
-import { TOPICS } from '@/lib/topics';
-
-const TOPIC_LABELS: Record<string, string> = Object.fromEntries(TOPICS.map((t) => [t.id, t.label]));
-
-function describeSchedule(frequency: string, prefs: { dayOfWeek?: string; dayOfMonth?: number | string }): string {
-  if (frequency === 'weekly') return `Weekly on ${prefs.dayOfWeek || 'Monday'}`;
-  if (frequency === 'monthly') return `Monthly on day ${prefs.dayOfMonth || 1}`;
-  return 'Daily';
-}
+import type { ReaderSummary } from '@/lib/readerSummary';
 
 interface PastIssue {
   id: string;
@@ -34,10 +26,7 @@ interface UserData {
   name: string;
   isActive: boolean;
   emailConfirmed: boolean;
-  timezone: string;
-  preferredSendTime: string;
-  schedule: string;
-  topics: string[];
+  brief: ReaderSummary;
   stats: {
     newslettersReceived: number;
     memberSince: string;
@@ -91,10 +80,7 @@ export default function DashboardPage() {
           name: data.name ?? '',
           isActive: data.isActive ?? true,
           emailConfirmed: data.emailConfirmed ?? false,
-          timezone: data.timezone ?? 'UTC',
-          preferredSendTime: data.preferredSendTime ?? '08:00',
-          schedule: describeSchedule(data.preferences?.frequency ?? 'daily', data.preferences ?? {}),
-          topics: data.topics ?? [],
+          brief: data.brief,
           stats: {
             newslettersReceived: data.stats?.newslettersReceived ?? 0,
             memberSince: data.stats?.memberSince ?? new Date().toISOString(),
@@ -240,40 +226,27 @@ export default function DashboardPage() {
           <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-sm p-6">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-neutral-100 mb-4 flex items-center">
               <Settings className="w-5 h-5 mr-2" />
-              Newsletter Preferences
+              Your brief
             </h3>
-            <div className="space-y-3">
-              <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-neutral-400">Delivery Time</label>
-                <p className="text-gray-900 dark:text-neutral-100 flex items-center">
-                  <Clock className="w-4 h-4 mr-2" />
-                  {user.preferredSendTime || '08:00'} ({user.timezone.replace(/_/g, ' ')})
-                </p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-neutral-400">Frequency</label>
-                <p className="text-gray-900 dark:text-neutral-100">
-                  {user.schedule}
-                </p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-neutral-400">Interests</label>
-                <div className="flex flex-wrap gap-2 mt-1">
-                  {user.topics.length > 0 ? (
-                    user.topics.map((interest) => (
-                      <span
-                        key={interest}
-                        className="px-2 py-1 bg-blue-100 dark:bg-primary-900/30 text-blue-800 dark:text-primary-300 text-xs rounded-full"
-                      >
-                        {TOPIC_LABELS[interest] ?? interest}
-                      </span>
-                    ))
-                  ) : (
-                    <p className="text-sm text-gray-500 dark:text-neutral-500">No topics selected</p>
-                  )}
+            <dl className="space-y-3">
+              {(
+                [
+                  ['Level', user.brief.level],
+                  ['More of', user.brief.more.join(', ') || 'Nothing turned up'],
+                  ['Less of', user.brief.less.join(', ') || 'Nothing turned down'],
+                  ['Length', user.brief.length],
+                  ['Delivery', user.brief.schedule],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-sm font-medium text-gray-600 dark:text-neutral-400">{label}</dt>
+                  <dd className="text-gray-900 dark:text-neutral-100">{value}</dd>
                 </div>
-              </div>
-            </div>
+              ))}
+            </dl>
+            <a href="/api/user/manage" className="btn-primary inline-block mt-5">
+              Manage your brief →
+            </a>
           </div>
         </div>
 
