@@ -4,7 +4,7 @@ import type { NewsletterArticle, NewsletterSection } from '@/types';
 import { isKnownTimezone } from './subscribeInput';
 import { buildClickUrl, buildOneClickUnsubscribeUrl, buildPreferencesUrl, buildQuizUrl, buildUnsubscribeUrl, buildViewUrl, buildVoteUrl } from './signedLinks';
 import type { Length } from './readerPrefs';
-import { BIG_ONE, LIGHTNING, STORY_SECTIONS, STORY_TOPICS, TRY_THIS, isNews, topicLabel } from './taxonomy';
+import { BIG_ONE, BUBBLE, LIGHTNING, STORY_SECTIONS, STORY_TOPICS, TRY_THIS, isNews, topicLabel } from './taxonomy';
 import { BRAND_NAME, C, FONT, emailShell, escapeHtml } from './emailLayout';
 
 export { escapeHtml };
@@ -28,6 +28,10 @@ export interface IssueBoxes {
   quiz?: { id: string; title: string; questions: QuizQuestion[] };
 }
 
+// A one-tap change the brief suggests from the reader's votes and clicks. The
+// link opens their preferences to confirm it; nothing changes from the email.
+export type IssueOffer = { kind: 'less'; topic: string } | { kind: 'builder' };
+
 export interface RenderedEmail {
   subject: string;
   html: string;
@@ -42,6 +46,7 @@ const SECTION_EMOJI: Record<string, string> = {
   [BIG_ONE]: '⭐',
   ...Object.fromEntries(STORY_SECTIONS.map((s) => [s.id, s.emoji])),
   [LIGHTNING]: '⚡',
+  [BUBBLE]: '🔭',
   [TRY_THIS]: '🎁',
   // Sections of issues sent before the fixed sections.
   'ai-news': '📰',
@@ -115,6 +120,7 @@ export function renderNewsletterEmail(
     milestone?: Milestone | null;
     readSoFar?: { stories: number; topTopic: string | null }; // for the #10/#50/#100 banners
     boxes?: IssueBoxes;
+    offer?: IssueOffer | null;
   }
 ): RenderedEmail {
   const { baseUrl, recipient } = opts;
@@ -197,6 +203,35 @@ export function renderNewsletterEmail(
   const lineup = sections
     .map((s) => `${SECTION_EMOJI[s.id] ?? '•'}&nbsp;${escapeHtml(s.title).replace(/ /g, '&nbsp;')}&nbsp;<span style="color:${C.faint};">(${s.articles.length})</span>`)
     .join('&nbsp;&nbsp; ');
+
+  const offer = (() => {
+    if (opts.offer?.kind === 'less') {
+      const topic = topicLabel(opts.offer.topic);
+      return {
+        url: buildPreferencesUrl(baseUrl, recipient.email, 'less', opts.offer.topic),
+        html: `🤔 You’ve said a few ${escapeHtml(topic)} stories aren’t your thing. <strong style="color:${C.ink};">Show fewer of them?</strong>`,
+        action: 'Yes, show fewer →',
+        text: `Show fewer ${topic} stories?`,
+      };
+    }
+    if (opts.offer?.kind === 'builder') {
+      return {
+        url: buildPreferencesUrl(baseUrl, recipient.email, 'builder'),
+        html: `🔧 You’ve been reading a lot of the technical stories. <strong style="color:${C.ink};">Want the builder version?</strong> You’d get Under the Hood and more technical “why it matters” lines.`,
+        action: 'Yes, switch me →',
+        text: 'Want the builder version?',
+      };
+    }
+    return null;
+  })();
+  const offerHtml = offer
+    ? `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;">
+      <tr><td style="padding:12px 16px;background:${C.tint};border-radius:10px;font-family:${FONT};font-size:14px;line-height:1.6;color:${C.body};">
+        ${offer.html} <a href="${escapeHtml(offer.url)}" style="color:${C.brand};font-weight:700;">${offer.action}</a>
+      </td></tr>
+    </table>`
+    : '';
 
   const welcomeBack = opts.welcomeBack
     ? `
@@ -397,7 +432,7 @@ export function renderNewsletterEmail(
     title: subject,
     preheader,
     header,
-    content: milestoneHtml + welcomeBack + intro + leadHtml + numberHtml + sectionsHtml + termHtml + quizHtml + outro,
+    content: milestoneHtml + welcomeBack + offerHtml + intro + leadHtml + numberHtml + sectionsHtml + termHtml + quizHtml + outro,
     footer,
   });
 
@@ -409,6 +444,7 @@ export function renderNewsletterEmail(
     hello,
     ...(opts.welcomeBack ? [`Welcome back! Your brief is on again. Need another break? ${pauseUrl}`] : []),
     ...(milestoneLine ? [`${milestoneLine.bold} ${milestoneLine.rest}`] : []),
+    ...(offer ? [`${offer.text} ${offer.url}`] : []),
     `${count} ${storyWord} worth knowing ${period.noun}.`,
     '',
     lead ? `${leadLabel.toUpperCase()}\n${textStory(lead)}` : '',

@@ -35,11 +35,12 @@ export type StoryTopicId = (typeof STORY_TOPICS)[number]['id'];
 export const STORY_TOPIC_IDS: readonly StoryTopicId[] = STORY_TOPICS.map((t) => t.id);
 
 // The sections an issue is built from (see planIssue): the filed sections
-// above, plus the three chosen when the issue is put together.
+// above, plus the ones chosen when the issue is put together.
 export const BIG_ONE = 'big-one';
 export const LIGHTNING = 'lightning';
+export const BUBBLE = 'bubble'; // Outside Your Bubble: one strong story from a topic the reader set to Less
 export const TRY_THIS = 'try';
-export const ISSUE_SECTION_IDS: readonly string[] = [BIG_ONE, ...SECTION_IDS, LIGHTNING, TRY_THIS];
+export const ISSUE_SECTION_IDS: readonly string[] = [BIG_ONE, ...SECTION_IDS, LIGHTNING, BUBBLE, TRY_THIS];
 // Try This is a tool, not news: it isn't counted, previewed or written up as a story.
 export const isNews = (section: { id: string }) => section.id !== TRY_THIS;
 

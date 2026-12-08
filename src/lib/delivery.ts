@@ -3,16 +3,17 @@ import { ContentCurationService } from '@/lib/libraryStore';
 import { issueWindowStart } from '@/lib/issueWindow';
 import { SimpleEmailService } from '@/lib/simple-email';
 import { renderNewsletterEmail } from '@/lib/newsletterEmail';
-import { applyPreferenceChange, readerPrefs } from '@/lib/readerPrefs';
+import { applyPreferenceChange, readerPrefs, shownSections } from '@/lib/readerPrefs';
 import { STORY_CLICK } from '@/lib/storyClicks';
 import { milestone, type Milestone } from '@/lib/lifecycle';
 import { readyExtras, readyNotes, type ReadyNote } from '@/lib/storyNoteStore';
-import { boxesFor, numberOfTheDay } from '@/lib/extras';
+import { boxesFor, bubbleDue, extrasForLevel, numberOfTheDay } from '@/lib/extras';
 import type { IssueBoxes } from '@/lib/newsletterEmail';
 import { isKnownTimezone } from '@/lib/subscribeInput';
 import { bestSummary } from '@/lib/storyNotes';
-import { isNews } from '@/lib/taxonomy';
+import { BUBBLE, isNews } from '@/lib/taxonomy';
 import { REPORT_WINDOW_DAYS, STORY_VOTE, lowQualityOutlets } from '@/lib/feedback';
+import { readerTaste, recordOfferAsked } from '@/lib/readerTaste';
 
 export interface DeliverableUser {
   id: string;
@@ -20,7 +21,7 @@ export interface DeliverableUser {
   name: string | null;
   timezone?: string | null;
   preferences: unknown;
-  userInterests: { category: string }[];
+  userInterests: { category: string; weight: number }[];
   createdAt: Date;
   emailVerified: Date | null;
   lastSentAt: Date | null; // the last brief before this one: the issue covers what came after it
@@ -108,19 +109,28 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
   // A pause that has run out: this is the first issue back.
   const welcomeBack = prefs.pausedUntil !== null && new Date(prefs.pausedUntil).getTime() <= now.getTime();
 
-  const [demoted, extras] = await Promise.all([
+  const timeZone = user.timezone && isKnownTimezone(user.timezone) ? user.timezone : 'UTC';
+  const weekday = now.toLocaleDateString('en-US', { weekday: 'long', timeZone });
+
+  const [demoted, allExtras, { taste, offer }] = await Promise.all([
     flaggedOutlets(now),
     readyExtras(now).catch((error) => {
       console.error('[Delivery] could not read extras:', error);
       return null;
     }),
+    readerTaste(user, { level: prefs.level, now }),
   ]);
+  const extras = extrasForLevel(allExtras, prefs.level);
+  const turnedDown = Object.entries(taste).filter(([, t]) => t.byHand && t.setting === 'less').map(([topic]) => topic);
   const curated = await curation.curateContent(now, {
     since: opts.since ?? issueWindowStart({ lastSentAt: user.lastSentAt, pausedUntil: prefs.pausedUntil, now }),
     now,
     frequency: prefs.frequency,
     length: prefs.length,
-    lightning: prefs.extraStories,
+    level: prefs.level,
+    sections: shownSections(prefs),
+    topicWeights: Object.fromEntries(Object.entries(taste).map(([topic, t]) => [topic, t.weight])),
+    bubble: bubbleDue(prefs.frequency, weekday) ? turnedDown : [],
     demoted,
     tryThis: extras?.tool,
   });
@@ -137,7 +147,8 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
     section.articles = section.articles.map((a) => {
       const note = notes.get(a.url);
       if (!note) return a;
-      return { ...a, whyItMatters: note.whyItMatters, summary: bestSummary(a.summary ?? '', note.summary), figure: note.figure };
+      const why = prefs.level === 'builder' ? note.builderWhy ?? note.whyItMatters : note.whyItMatters;
+      return { ...a, whyItMatters: why, summary: bestSummary(a.summary ?? '', note.summary), figure: note.figure };
     });
   }
   curated.articles = curated.sections.flatMap((s) => s.articles);
@@ -160,11 +171,10 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
     // Includes this issue, so the first one a subscriber gets is #1.
     const issueNumber = await prisma.newsletterSubscription.count({ where: { userId: user.id } });
     marked = await milestoneFor(user, issueNumber, now);
-    const timeZone = user.timezone && isKnownTimezone(user.timezone) ? user.timezone : 'UTC';
-    const weekday = now.toLocaleDateString('en-US', { weekday: 'long', timeZone });
     const boxes: IssueBoxes = {};
     const number = numberOfTheDay(curated.sections.filter(isNews).flatMap((s) => s.articles));
-    for (const kind of boxesFor({ frequency: prefs.frequency, weekday, extras, number: !!number })) {
+    const bubble = curated.sections.some((s) => s.id === BUBBLE);
+    for (const kind of boxesFor({ frequency: prefs.frequency, weekday, extras, number: !!number, bubble })) {
       if (kind === 'number') boxes.number = number!;
       if (kind === 'term') boxes.term = extras!.term!;
       if (kind === 'quiz') boxes.quiz = { id: extras!.id, title: prefs.frequency === 'daily' ? 'Friday quiz' : 'Weekly quiz', questions: extras!.quiz! };
@@ -180,6 +190,7 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
         milestone: marked.milestone,
         readSoFar: marked.readSoFar,
         boxes,
+        offer,
         date: now,
         timeZone: user.timezone ?? undefined,
         issueNumber,
@@ -211,6 +222,8 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
       data: { to: user.email, subject: title, status: 'SENT', metadata: { userId: user.id, newsletterId: issue.id } },
     })
     .catch((logError) => console.error('[Delivery] could not log send:', logError));
+
+  if (offer) await recordOfferAsked(user.id, offer).catch((error) => console.error('[Delivery] could not record the offer:', error));
 
   if (marked.milestone?.kind === 'anniversary') {
     await prisma.userAnalytics

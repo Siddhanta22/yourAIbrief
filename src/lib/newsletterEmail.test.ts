@@ -291,6 +291,39 @@ describe('the new email', () => {
   });
 });
 
+describe('personal touches', () => {
+  it('shows Outside Your Bubble as its own card, saying why it is there, in both versions', () => {
+    const robot = art('robot', { topic: 'robots' });
+    const bubble = sec('bubble', 'Outside Your Bubble', 'You set Robots & Physical AI to Less, but this one is worth a look.', [robot]);
+    const { html, text } = renderSkeleton({}, [...skeleton.sections, bubble]);
+    expect(plain(html)).toContain('🔭 Outside Your Bubble You set Robots & Physical AI to Less, but this one is worth a look.');
+    expect(plain(html)).toContain('Headline robot');
+    expect(plain(html)).toContain('👍 More like this');
+    expect(text).toContain('🔭 OUTSIDE YOUR BUBBLE\n');
+  });
+
+  it('offers to show less of a topic the reader keeps marking "Not my topic", by a signed link, in both versions', () => {
+    const { html, text } = renderSkeleton({ offer: { kind: 'less', topic: 'robots' } });
+    expect(plain(html)).toContain('You’ve said a few Robots & Physical AI stories aren’t your thing. Show fewer of them? Yes, show fewer →');
+    const link = hrefs(html).find((u) => u.searchParams.get('offer') === 'less')!;
+    expect(link.pathname).toBe('/preferences');
+    expect(link.searchParams.get('topic')).toBe('robots');
+    expect(text).toContain('Show fewer Robots & Physical AI stories? https://brief.example/preferences?');
+  });
+
+  it('offers the builder version to a reader who keeps reading the technical stories', () => {
+    const { html, text } = renderSkeleton({ offer: { kind: 'builder' } });
+    expect(plain(html)).toContain('You’ve been reading a lot of the technical stories. Want the builder version? You’d get Under the Hood and more technical “why it matters” lines. Yes, switch me →');
+    expect(hrefs(html).some((u) => u.pathname === '/preferences' && u.searchParams.get('offer') === 'builder')).toBe(true);
+    expect(text).toContain('Want the builder version? https://brief.example/preferences?');
+  });
+
+  it('makes no offer when there is none', () => {
+    const { html } = renderSkeleton();
+    expect(hrefs(html).some((u) => ['less', 'builder'].includes(u.searchParams.get('offer') ?? ''))).toBe(false);
+  });
+});
+
 describe('extra boxes', () => {
   const quiz = {
     id: 'extras-1',

@@ -6,7 +6,7 @@ import { runLifecycle } from '@/lib/lifecycleSend';
 import { pruneLibrary, readLibrary, refreshLibrary } from '@/lib/libraryStore';
 import { refreshNotes } from '@/lib/storyNotes';
 import { saveDailyBriefs } from '@/lib/dailyBriefStore';
-import { PrismaNoteStore } from '@/lib/storyNoteStore';
+import { PrismaNoteStore, refreshTrendingModel } from '@/lib/storyNoteStore';
 import { ClaudeStoryWriter } from '@/lib/claudeStoryWriter';
 
 export const dynamic = 'force-dynamic';
@@ -40,6 +40,12 @@ export async function GET(request: NextRequest) {
       console.error('[Cron] library refresh failed:', error);
       return null;
     });
+
+  // Builders' Try This for the day, once a day. Without it they get the plain tool.
+  const trending = await refreshTrendingModel(now).catch((error) => {
+    console.error('[Cron] trending model failed:', error);
+    return null;
+  });
 
   const users = await prisma.user.findMany({
     where: { isActive: true, emailVerified: { not: null }, preferredSendTime: { not: null } },
@@ -124,6 +130,6 @@ export async function GET(request: NextRequest) {
     return null;
   });
 
-  console.log('[Cron] run complete', counts, lifecycle, notes, { library, dailyPages, pruned });
-  return NextResponse.json({ ok: true, ...counts, library, lifecycle, notes, dailyPages, pruned });
+  console.log('[Cron] run complete', counts, lifecycle, notes, { library, trending, dailyPages, pruned });
+  return NextResponse.json({ ok: true, ...counts, library, trending, lifecycle, notes, dailyPages, pruned });
 }

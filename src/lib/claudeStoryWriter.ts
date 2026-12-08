@@ -191,12 +191,14 @@ export function readResult(r: MessageBatchIndividualResponse, urls: Map<string, 
   };
 }
 
-// The one request per day that writes the extras: AI term, tool and quiz.
+// The one request per day that writes the extras: AI term (plain and builder), tool and quiz.
 export const EXTRAS_ID = 'extras';
 
 const EXTRAS_SYSTEM = `You write the small extras in YourAIbrief, a daily email of AI news, from this week's stories. Each story has an id, an outlet, a headline and a summary. Use only what the stories say; never add facts, numbers or names that aren't there.
 
 Term: one AI term that appears word for word in a story's headline or summary and that a newcomer may not know (for example "open weights", "inference", "agent"). Explain it in one plain sentence of at most 25 words, without jargon. Give the story id.
+
+Builder term: a second, more technical term that appears word for word in a story's headline or summary, one that people who build AI products would want explained precisely (for example "KV cache", "mixture of experts", "quantization", "context window"). Not the same as the first term. Explain it in one sentence of at most 25 words; technical words are fine. Give the story id. If no story has such a term, return empty strings.
 
 Tool: one new AI tool, app or product that launched this week and that readers can try, named exactly as in the story, with one sentence of at most 20 words saying what it does. Give the story id. If no story is about such a launch, return empty strings.
 
@@ -206,6 +208,12 @@ const EXTRAS_SCHEMA = {
   type: 'object',
   properties: {
     term: {
+      type: 'object',
+      properties: { term: { type: 'string' }, explanation: { type: 'string' }, story: { type: 'string' } },
+      required: ['term', 'explanation', 'story'],
+      additionalProperties: false,
+    },
+    builderTerm: {
       type: 'object',
       properties: { term: { type: 'string' }, explanation: { type: 'string' }, story: { type: 'string' } },
       required: ['term', 'explanation', 'story'],
@@ -233,12 +241,15 @@ const EXTRAS_SCHEMA = {
       },
     },
   },
-  required: ['term', 'tool', 'quiz'],
+  required: ['term', 'builderTerm', 'tool', 'quiz'],
   additionalProperties: false,
 } as const;
 
+const termSchema = z.object({ term: z.string(), explanation: z.string(), story: z.string() });
 const extrasSchema = z.object({
-  term: z.object({ term: z.string(), explanation: z.string(), story: z.string() }),
+  term: termSchema,
+  builderTerm: termSchema.optional(), // answers to requests sent before builder terms existed have none
+
   tool: z.object({ name: z.string(), what: z.string(), story: z.string() }),
   quiz: z.array(z.object({ question: z.string(), choices: z.array(z.string()), answer: z.number().int(), explanation: z.string(), story: z.string() })),
 });
@@ -248,7 +259,7 @@ const mentions = (s: StoryInput, words: string) => `${s.title} ${s.summary}`.toL
 // The day's extras, each checked against its story; null to ask again.
 export function readExtras(r: MessageBatchIndividualResponse, known: StoryInput[]): ExtrasDraft | null {
   const res = r.result;
-  const none: ExtrasDraft = { term: null, tool: null, quiz: null };
+  const none: ExtrasDraft = { term: null, builderTerm: null, tool: null, quiz: null };
   if (res.type === 'expired' || res.type === 'canceled') return null;
   if (res.type === 'errored') return res.error.error.type === 'invalid_request_error' ? none : null;
   if (res.message.stop_reason === 'refusal') return none;
@@ -260,10 +271,15 @@ export function readExtras(r: MessageBatchIndividualResponse, known: StoryInput[
   }
   const byId = new Map(known.map((s) => [headlineId(s.url), s]));
 
-  const termStory = byId.get(a.term.story);
-  const termText = a.term.term.trim();
-  const explanation = clean(a.term.explanation, 30);
-  const term = termStory && termText && explanation && mentions(termStory, termText) ? { term: termText, explanation, url: termStory.url } : null;
+  // A term counts only if its story really uses it.
+  const checkedTerm = (t: z.infer<typeof termSchema> | undefined) => {
+    const story = t && byId.get(t.story);
+    const text = t?.term.trim();
+    const explanation = t && clean(t.explanation, 30);
+    return story && text && explanation && mentions(story, text) ? { term: text, explanation, url: story.url } : null;
+  };
+  const term = checkedTerm(a.term);
+  const builderTerm = checkedTerm(a.builderTerm);
 
   const toolStory = byId.get(a.tool.story);
   const name = a.tool.name.trim();
@@ -282,7 +298,8 @@ export function readExtras(r: MessageBatchIndividualResponse, known: StoryInput[
   const varied = new Set(sound.map((q) => q.url)).size === 3 && new Set(sound.map((q) => q.question)).size === 3;
   const quiz = questions.length === 3 && sound.length === 3 && varied ? sound : null;
 
-  return { term, tool, quiz };
+  const repeats = builderTerm && term && builderTerm.term.toLowerCase() === term.term.toLowerCase();
+  return { term, builderTerm: repeats ? null : builderTerm, tool, quiz };
 }
 
 function extrasPrompt(stories: StoryInput[]): string {

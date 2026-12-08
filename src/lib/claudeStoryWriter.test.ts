@@ -123,6 +123,7 @@ describe('readExtras', () => {
     { url: 'https://a.test/1', title: 'Meta releases open weights for Llama 5', source: 'The Verge', summary: 'Anyone can download it.' },
     { url: 'https://b.test/1', title: 'Cursor 3 launches with background agents', source: 'TechCrunch', summary: 'The editor now runs tasks alone.' },
     { url: 'https://c.test/1', title: 'Tidal removes 29 million AI songs', source: 'Ars Technica', summary: '' },
+    { url: 'https://d.test/1', title: 'DeepSeek cuts serving costs with a smaller KV cache', source: 'The Decoder', summary: 'Long chats get cheaper.' },
   ];
   const id = (n: number) => headlineId(stories[n].url);
   const question = (n: number, extra = {}) => ({
@@ -135,6 +136,7 @@ describe('readExtras', () => {
   });
   const good = {
     term: { term: 'open weights', explanation: 'The model files are public, so anyone can run it.', story: id(0) },
+    builderTerm: { term: 'KV cache', explanation: 'Stored attention keys and values, so each new token skips recomputing the prompt.', story: id(3) },
     tool: { name: 'Cursor 3', what: 'An AI code editor that can now work through tasks on its own.', story: id(1) },
     quiz: [question(0), question(1), question(2)],
   };
@@ -144,14 +146,20 @@ describe('readExtras', () => {
   it('turns Claude’s answer into the day’s extras, linked to their stories', () => {
     expect(readExtras(answer(good), stories)).toEqual({
       term: { term: 'open weights', explanation: 'The model files are public, so anyone can run it.', url: 'https://a.test/1' },
+      builderTerm: { term: 'KV cache', explanation: 'Stored attention keys and values, so each new token skips recomputing the prompt.', url: 'https://d.test/1' },
       tool: { name: 'Cursor 3', what: 'An AI code editor that can now work through tasks on its own.', url: 'https://b.test/1' },
       quiz: [0, 1, 2].map((n) => ({ question: `Question ${n}?`, choices: ['One', 'Two', 'Three'], answer: 2, explanation: 'Because the story said so.', url: stories[n].url })),
     });
   });
 
   it('drops a term or tool that its story never mentions, and an empty tool in a quiet week', () => {
-    const made = { ...good, term: { ...good.term, term: 'mixture of experts' }, tool: { name: '', what: '', story: '' } };
-    expect(readExtras(answer(made), stories)).toMatchObject({ term: null, tool: null });
+    const made = { ...good, term: { ...good.term, term: 'mixture of experts' }, builderTerm: { ...good.builderTerm, term: 'speculative decoding' }, tool: { name: '', what: '', story: '' } };
+    expect(readExtras(answer(made), stories)).toMatchObject({ term: null, builderTerm: null, tool: null });
+  });
+
+  it('drops a builder term that only repeats the plain one', () => {
+    const same = { ...good, builderTerm: { ...good.term, explanation: 'Weights anyone can download and run.' } };
+    expect(readExtras(answer(same), stories)!.builderTerm).toBeNull();
   });
 
   it('drops the whole quiz unless there are three sound questions', () => {
@@ -165,7 +173,7 @@ describe('readExtras', () => {
   });
 
   it('settles for no extras on a refusal, and asks again after an error or unreadable output', () => {
-    expect(readExtras(answer(good, 'refusal'), stories)).toEqual({ term: null, tool: null, quiz: null });
+    expect(readExtras(answer(good, 'refusal'), stories)).toEqual({ term: null, builderTerm: null, tool: null, quiz: null });
     expect(readExtras({ custom_id: EXTRAS_ID, result: { type: 'expired' } } as any, stories)).toBeNull();
     expect(readExtras(answer('not json', 'max_tokens'), stories)).toBeNull();
   });

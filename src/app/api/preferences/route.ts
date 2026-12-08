@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { buildUnsubscribeUrl, verifyPreferences, verifyUnsubscribe } from '@/lib/signedLinks';
-import { applyPreferenceChange, preferenceChangeSchema, readerPrefs } from '@/lib/readerPrefs';
-import { TOPIC_IDS } from '@/lib/topics';
+import { PreferenceError, applyPreferenceChange, preferenceChangeSchema, readerPrefs } from '@/lib/readerPrefs';
+import { SETTING_WEIGHT, TOPIC_SETTINGS } from '@/lib/feedback';
+import { readerTaste } from '@/lib/readerTaste';
+import { STORY_TOPIC_IDS, type StoryTopicId } from '@/lib/taxonomy';
 import { isKnownTimezone } from '@/lib/subscribeInput';
 
 export const dynamic = 'force-dynamic';
@@ -25,15 +27,21 @@ async function findReader(email: string) {
   });
 }
 
-function view(user: NonNullable<Awaited<ReturnType<typeof findReader>>>) {
+// Each topic's setting, whether the reader chose it, and which way their votes
+// have nudged it (for the "Tuned from your votes" note).
+async function view(user: NonNullable<Awaited<ReturnType<typeof findReader>>>) {
+  const prefs = readerPrefs(user.preferences);
+  const { taste } = await readerTaste(user, { level: prefs.level, now: new Date() });
   return {
     email: user.email,
     name: user.name,
     isActive: user.isActive,
-    topics: user.userInterests.map((i) => i.category),
+    topics: Object.fromEntries(
+      Object.entries(taste).map(([id, t]) => [id, { setting: t.setting, byHand: t.byHand, tuned: t.byHand || t.weight === 0 ? null : t.weight > 0 ? 'up' : 'down' }])
+    ),
     preferredSendTime: user.preferredSendTime ?? '08:00',
     timezone: user.timezone ?? 'UTC',
-    ...readerPrefs(user.preferences),
+    ...prefs,
     unsubscribeUrl: buildUnsubscribeUrl(process.env.NEXTAUTH_URL || 'http://localhost:3000', user.email),
   };
 }
@@ -47,7 +55,7 @@ export async function GET(request: NextRequest) {
   }
   const user = await findReader(email);
   if (!user) return NextResponse.json({ success: false, message: 'We could not find that subscription.' }, { status: 404 });
-  return NextResponse.json({ success: true, reader: view(user) });
+  return NextResponse.json({ success: true, reader: await view(user) });
 }
 
 const updateSchema = z
@@ -55,11 +63,8 @@ const updateSchema = z
     email: z.string(),
     sig: z.string(),
     change: preferenceChangeSchema.optional(),
-    topics: z
-      .array(z.string())
-      .max(20)
-      .transform((ids) => [...new Set(ids)].filter((id) => (TOPIC_IDS as readonly string[]).includes(id)))
-      .optional(),
+    // Topics the reader sets by hand: theirs from then on, whatever their votes say.
+    topicSettings: z.record(z.enum(STORY_TOPIC_IDS as unknown as [StoryTopicId, ...StoryTopicId[]]), z.enum(TOPIC_SETTINGS)).optional(),
     preferredSendTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
     timezone: z.string().max(64).refine(isKnownTimezone).optional(),
   })
@@ -70,7 +75,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ success: false, message: 'That change was not understood.' }, { status: 400 });
   }
-  const { email, sig, change, topics, preferredSendTime, timezone } = parsed.data;
+  const { email, sig, change, topicSettings, preferredSendTime, timezone } = parsed.data;
   if (!authorized(email, sig)) return NextResponse.json({ success: false, message: LINK_PROBLEM }, { status: 403 });
 
   const user = await findReader(email);
@@ -82,23 +87,35 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  let preferences: Record<string, unknown> | undefined;
+  try {
+    preferences = change ? applyPreferenceChange(user.preferences, change, new Date()) : undefined;
+  } catch (error) {
+    if (error instanceof PreferenceError) return NextResponse.json({ success: false, message: error.message }, { status: 400 });
+    throw error;
+  }
+
   await prisma.$transaction(async (tx) => {
     await tx.user.update({
       where: { id: user.id },
       data: {
-        ...(change ? { preferences: applyPreferenceChange(user.preferences, change, new Date()) as any } : {}),
+        ...(preferences ? { preferences: preferences as any } : {}),
         ...(preferredSendTime ? { preferredSendTime } : {}),
         ...(timezone ? { timezone } : {}),
       },
     });
-    if (topics) {
-      await tx.userInterest.deleteMany({ where: { userId: user.id } });
-      if (topics.length > 0) await tx.userInterest.createMany({ data: topics.map((category) => ({ userId: user.id, category })) });
+    for (const [category, setting] of Object.entries(topicSettings ?? {})) {
+      const weight = SETTING_WEIGHT[setting];
+      await tx.userInterest.upsert({
+        where: { userId_category: { userId: user.id, category } },
+        create: { userId: user.id, category, weight },
+        update: { weight },
+      });
     }
   });
   await prisma.userAnalytics
-    .create({ data: { userId: user.id, eventType: 'preferences_changed', eventData: { change: change ?? null, topics: topics ?? null } as any } })
+    .create({ data: { userId: user.id, eventType: 'preferences_changed', eventData: { change: change ?? null, topicSettings: topicSettings ?? null } as any } })
     .catch(() => {});
 
-  return NextResponse.json({ success: true, reader: view((await findReader(email))!) });
+  return NextResponse.json({ success: true, reader: await view((await findReader(email))!) });
 }

@@ -2,8 +2,8 @@ import { NewsletterArticle, NewsletterSection } from '@/types';
 import { categorizeArticle, isAboutAI } from './categorize';
 import { parseFeed, toPlainText, truncate, SUMMARY_MAX, type FeedItem } from './feeds';
 import { sortByKeywords } from './storySort';
-import { BIG_ONE, LIGHTNING, STORY_SECTIONS, TRY_THIS, type SectionId, type StoryTopicId } from './taxonomy';
-import type { Length } from './readerPrefs';
+import { BIG_ONE, BUBBLE, LIGHTNING, STORY_SECTIONS, TRY_THIS, topicLabel, type SectionId, type StoryTopicId } from './taxonomy';
+import type { Length, Level } from './readerPrefs';
 import type { Tool } from './extras';
 
 export interface FeedSource {
@@ -343,9 +343,12 @@ export interface IssueOptions {
   now: Date;
   frequency: 'daily' | 'weekly' | 'monthly';
   length: Length;
-  lightning: boolean; // the reader's Lightning Round of one-liners
+  level: Level;
+  sections: readonly string[]; // the sections the reader has on (see shownSections)
+  topicWeights?: Partial<Record<string, number>>; // the reader's taste (see topicTaste), added to each story's score
+  bubble?: readonly string[]; // topics the reader set to Less, when this issue has Outside Your Bubble
   demoted?: Set<string>; // outlets readers flagged as low quality: their stories go last
-  tryThis?: Tool | null; // Claude's pick from the week's launches (see extras)
+  tryThis?: Tool | null; // the day's pick for the reader's level (see extras)
 }
 
 // A post first seen after the last brief but published this long before it is
@@ -377,38 +380,60 @@ const FULL_STORIES: Record<Length, number> = { quick: 4, standard: 9, deep: 16 }
 const PER_SECTION_CAP = 4;
 const MAX_OTHER_SIDES = 2;
 const ONE_LINERS: Record<Length, number> = { quick: 3, standard: 5, deep: 8 };
-// Under the Hood is for builders, who arrive with reader levels; until then no
-// issue has it, and its stories can still make the Lightning Round.
-const FULL_SECTIONS = STORY_SECTIONS.filter((s) => s.id !== 'hood');
+// Outside Your Bubble needs a story Claude scored this high: it has to be worth the detour.
+const BUBBLE_MIN_SCORE = 4;
+// A story filed in a section the reader has off reaches them only if it is this big.
+const BIG_STORY_SCORE = 5;
+// Engineering stories are for builders: they never lead a curious reader's issue.
+const BUILDERS_ONLY = 'hood';
 // The visual sections: a story there needs a picture.
 const NEEDS_IMAGE = new Set<string>([BIG_ONE, 'drops']);
 
 const coverage = (a: NewsletterArticle) => 1 + (a.alsoCoveredBy?.length ?? 0);
 const scoreOf = (a: NewsletterArticle) => a.score ?? MIN_SCORE;
 const newer = (a: NewsletterArticle, b: NewsletterArticle) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime();
-// Best first: Claude's score, then how many outlets covered it, then the newest.
-const byRank = (a: NewsletterArticle, b: NewsletterArticle) => scoreOf(b) - scoreOf(a) || coverage(b) - coverage(a) || newer(a, b);
+
+// Best first for this reader: flagged outlets last, then Claude's score plus
+// the reader's weight for the topic, then coverage, then the newest.
+function rankFor(stories: NewsletterArticle[], opts: Pick<IssueOptions, 'topicWeights' | 'demoted'>): NewsletterArticle[] {
+  const flagged = (a: NewsletterArticle) => (opts.demoted?.has(a.source) ? 1 : 0);
+  const rank = (a: NewsletterArticle) => scoreOf(a) + (opts.topicWeights?.[a.topic ?? ''] ?? 0);
+  return [...stories].sort((a, b) => flagged(a) - flagged(b) || rank(b) - rank(a) || coverage(b) - coverage(a) || newer(a, b));
+}
+
+// The most significant story, whatever the reader's taste: flagged outlets
+// last, then score times coverage, then the newest.
+function mostSignificant(stories: NewsletterArticle[], demoted?: Set<string>): NewsletterArticle | undefined {
+  const flagged = (a: NewsletterArticle) => (demoted?.has(a.source) ? 1 : 0);
+  return [...stories].sort((a, b) => flagged(a) - flagged(b) || scoreOf(b) * coverage(b) - scoreOf(a) * coverage(a) || newer(a, b))[0];
+}
 
 // One issue in the fixed skeleton, from the stories in the reader's window.
 export function planIssue(library: NewsletterArticle[], opts: IssueOptions): NewsletterSection[] {
   const pool = library.filter((a) => inWindow(a, opts.since) && scoreOf(a) >= MIN_SCORE);
+  const shown = new Set(opts.sections);
   const sections: NewsletterSection[] = [];
   const add = (id: string, title: string, description: string, articles: NewsletterArticle[]) => {
     if (articles.length) sections.push({ id, title, description, articles, category: id, order: sections.length });
   };
 
   // The Big One: the most significant, most covered story with a picture from
-  // the shared period. Topic settings don't touch it. A reader who already had
-  // the top story (it is outside their window) gets the runner-up instead.
-  const flagged = (a: NewsletterArticle) => (opts.demoted?.has(a.source) ? 1 : 0);
+  // the shared period, the same for every reader at a level. Topic settings
+  // don't touch it. A reader who already had the top story (it is outside
+  // their window) gets the runner-up instead.
   const periodStart = opts.now.getTime() - BIG_ONE_PERIOD_MS[opts.frequency];
-  const bigOne = pool
-    .filter((a) => a.image && new Date(a.firstSeenAt ?? a.publishedAt).getTime() > periodStart)
-    .sort((a, b) => flagged(a) - flagged(b) || scoreOf(b) * coverage(b) - scoreOf(a) * coverage(a) || newer(a, b))[0];
+  const bigOne = mostSignificant(
+    pool.filter(
+      (a) => a.image && new Date(a.firstSeenAt ?? a.publishedAt).getTime() > periodStart && (opts.level === 'builder' || a.section !== BUILDERS_ONLY)
+    ),
+    opts.demoted
+  );
   if (bigOne) add(BIG_ONE, BIG_ONE_TITLE[opts.frequency], 'The story everyone will be talking about.', [bigOne]);
 
-  const ranked = pool.filter((a) => a !== bigOne).sort((a, b) => flagged(a) - flagged(b) || byRank(a, b));
-  const full = new Map<string, NewsletterArticle[]>(FULL_SECTIONS.map((s) => [s.id, []]));
+  // The rest by score plus the reader's weight for the story's topic.
+  const ranked = rankFor(pool.filter((a) => a !== bigOne), opts);
+  const fullSections = STORY_SECTIONS.filter((s) => shown.has(s.id));
+  const full = new Map<string, NewsletterArticle[]>(fullSections.map((s) => [s.id, []]));
   let slots = FULL_STORIES[opts.length];
   for (const a of ranked) {
     if (slots === 0) break;
@@ -417,18 +442,28 @@ export function planIssue(library: NewsletterArticle[], opts: IssueOptions): New
     filed.push(a);
     slots--;
   }
-  for (const s of FULL_SECTIONS) add(s.id, s.label, s.description, full.get(s.id)!);
+  for (const s of fullSections) add(s.id, s.label, s.description, full.get(s.id)!);
 
-  if (opts.lightning) {
-    const used = new Set(sections.flatMap((s) => s.articles));
-    add(LIGHTNING, 'Lightning Round', 'Everything else worth knowing, one line each.', ranked.filter((a) => !used.has(a)).slice(0, ONE_LINERS[opts.length]));
+  // Outside Your Bubble: the strongest story left from a topic the reader
+  // turned down, picked before the one-liners so it isn't spent on one.
+  // Neither spends a slot on a story from a section the reader has off, unless it is big.
+  const inPlace = new Set(sections.flatMap((s) => s.articles));
+  const left = ranked.filter((a) => !inPlace.has(a) && (shown.has(a.section ?? '') || scoreOf(a) >= BIG_STORY_SCORE));
+  const bubble = mostSignificant(
+    left.filter((a) => (opts.bubble ?? []).includes(a.topic ?? '') && scoreOf(a) >= BUBBLE_MIN_SCORE),
+    opts.demoted
+  );
+
+  if (shown.has(LIGHTNING)) {
+    add(LIGHTNING, 'Lightning Round', 'Everything else worth knowing, one line each.', left.filter((a) => a !== bubble).slice(0, ONE_LINERS[opts.length]));
   }
+  if (bubble) add(BUBBLE, 'Outside Your Bubble', `You set ${topicLabel(bubble.topic!)} to Less, but this one is worth a look.`, [bubble]);
 
   // The tool's story may be from earlier in the week, so it is looked up in
   // the whole library; it gives the tool its source, and its votes a topic.
   // A story already in the issue covers the tool, and one link can't carry two votes.
   const inIssue = new Set(sections.flatMap((s) => s.articles.map((a) => a.url)));
-  if (opts.tryThis && !inIssue.has(opts.tryThis.url)) {
+  if (shown.has(TRY_THIS) && opts.tryThis && !inIssue.has(opts.tryThis.url)) {
     const { name, what, url } = opts.tryThis;
     const from = library.find((a) => a.url === url);
     const source = from?.source ?? new URL(url).hostname.replace(/^www\./, '');

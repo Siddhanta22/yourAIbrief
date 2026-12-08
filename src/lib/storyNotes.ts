@@ -28,8 +28,9 @@ export interface StoryNote {
   otherSide?: string | null; // the strongest fair counterpoint, opinion pieces only
 }
 
-export type ExtrasDraft = Omit<Extras, 'id'>;
-const NO_EXTRAS: ExtrasDraft = { term: null, tool: null, quiz: null };
+// What Claude writes each day; the builders' tool comes from Hugging Face instead (see trendingModels).
+export type ExtrasDraft = Omit<Extras, 'id' | 'builderTool'>;
+const NO_EXTRAS: ExtrasDraft = { term: null, builderTerm: null, tool: null, quiz: null };
 
 export interface Headline {
   url: string;
