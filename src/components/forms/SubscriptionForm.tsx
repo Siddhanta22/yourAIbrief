@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { Mail, Check } from 'lucide-react';
 import { STORY_TOPICS } from '@/lib/taxonomy';
 import { LEVEL_OPTIONS, type Level } from '@/lib/readerPrefs';
