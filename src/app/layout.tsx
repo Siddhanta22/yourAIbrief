@@ -36,14 +36,6 @@ export const metadata: Metadata = {
     description: 'Stay ahead with curated AI news, breakthroughs, and insights delivered to your inbox daily.',
     url: '/',
     siteName: 'YourAIbrief',
-    images: [
-      {
-        url: '/og-image.png',
-        width: 1200,
-        height: 630,
-        alt: 'YourAIbrief',
-      },
-    ],
     locale: 'en_US',
     type: 'website',
   },
@@ -51,7 +43,6 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'YourAIbrief - Your Daily AI Intelligence',
     description: 'Stay ahead with curated AI news, breakthroughs, and insights delivered to your inbox daily.',
-    images: ['/og-image.png'],
   },
   robots: {
     index: true,
@@ -63,9 +54,6 @@ export const metadata: Metadata = {
       'max-image-preview': 'large',
       'max-snippet': -1,
     },
-  },
-  verification: {
-    google: 'your-google-verification-code',
   },
 };
 
