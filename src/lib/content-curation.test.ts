@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildArticlePool, pickSections, type FeedSource } from './content-curation';
+import { collectStories, pickSections, type FeedSource } from './content-curation';
 
 const NOW = new Date('2026-12-06T12:00:00Z');
 const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3600_000);
@@ -42,8 +42,8 @@ function fakeFetch(routes: Record<string, string | Error>, hackerNews = hn([])):
   }) as typeof fetch;
 }
 
-describe('buildArticlePool', () => {
-  it('merges feeds and Hacker News newest first, filling missing images from the article page', async () => {
+describe('collectStories', () => {
+  it('merges feeds and Hacker News newest first, filling missing images from the article page and keeping stories without one', async () => {
     const fetch = fakeFetch(
       {
         'https://alpha.test/feed': rss([
@@ -58,10 +58,11 @@ describe('buildArticlePool', () => {
       hn([{ title: 'New AI accelerator chip', url: 'https://hn.test/story', points: 400, date: hoursAgo(3) }]),
     );
 
-    const pool = await buildArticlePool({ fetch, now: NOW, feeds: FEEDS });
+    const { stories: pool } = await collectStories({ fetch, now: NOW, feeds: FEEDS });
 
     expect(pool.map((a) => [a.title, a.source, a.image, a.summary])).toEqual([
       ['Model B launches', 'Alpha News', 'https://alpha.test/b.jpg', 'About B.'],
+      ['No picture anywhere', 'Beta Blog', undefined, 'About C.'],
       ['New AI accelerator chip', 'hn.test', 'https://hn.test/og.png', 'An AI lab explains its new chip.'],
       ['Model A launches', 'Alpha News', 'https://alpha.test/a.jpg', 'About A.'],
     ]);
@@ -79,7 +80,7 @@ describe('buildArticlePool', () => {
       hn([{ title: 'Shared AI story', url: 'https://shared.test/story', points: 300, date: hoursAgo(4) }]),
     );
 
-    const pool = await buildArticlePool({ fetch, now: NOW, feeds: FEEDS });
+    const { stories: pool } = await collectStories({ fetch, now: NOW, feeds: FEEDS });
 
     expect(pool.map((a) => [a.url, a.source])).toEqual([['https://shared.test/story', 'Beta Blog']]);
   });
@@ -97,7 +98,7 @@ describe('buildArticlePool', () => {
       ]),
     );
 
-    const pool = await buildArticlePool({ fetch, now: NOW, feeds: [] });
+    const { stories: pool } = await collectStories({ fetch, now: NOW, feeds: [] });
 
     expect(pool[0].summary).toBe("OpenAI's new model can't count.");
     expect(pool[1].summary.length).toBeLessThanOrEqual(301);
@@ -113,7 +114,7 @@ describe('buildArticlePool', () => {
       ]),
     });
 
-    const pool = await buildArticlePool({ fetch, now: NOW, feeds: FEEDS });
+    const { stories: pool } = await collectStories({ fetch, now: NOW, feeds: FEEDS });
 
     expect(pool.map((a) => a.url)).toEqual(['https://alpha.test/real']);
   });
@@ -129,7 +130,7 @@ describe('buildArticlePool', () => {
       hn([{ title: 'AI story', url: 'https://www.alpha.test/2026/story?utm_source=hn#top', points: 300, date: hoursAgo(1) }]),
     );
 
-    const pool = await buildArticlePool({ fetch, now: NOW, feeds: FEEDS });
+    const { stories: pool } = await collectStories({ fetch, now: NOW, feeds: FEEDS });
 
     expect(pool.map((a) => [a.url, a.source])).toEqual([['https://alpha.test/2026/story/', 'Alpha News']]);
   });
@@ -152,9 +153,113 @@ describe('buildArticlePool', () => {
       ]),
     );
 
-    const pool = await buildArticlePool({ fetch, now: NOW, feeds: FEEDS });
+    const { stories: pool } = await collectStories({ fetch, now: NOW, feeds: FEEDS });
 
     expect(pool.map((a) => a.url)).toEqual(['https://hn.test/ai', 'https://alpha.test/fresh']);
+  });
+
+  it('keeps only AI stories from a source that covers more than AI, judging by the page summary too', async () => {
+    const fetch = fakeFetch({
+      'https://wide.test/feed': rss([
+        { title: 'Chips race heats up', link: 'https://wide.test/chips', date: hoursAgo(1), image: 'https://wide.test/1.jpg' },
+        { title: 'OpenAI opens an office', link: 'https://wide.test/openai', date: hoursAgo(1), description: 'x', image: 'https://wide.test/2.jpg' },
+        { title: 'Mahjong is back in the Bay Area', link: 'https://wide.test/mahjong', date: hoursAgo(1), description: 'A game.', image: 'https://wide.test/3.jpg' },
+      ]),
+      'https://wide.test/chips': page({ description: 'Nvidia sells more AI accelerators.' }),
+    });
+
+    const { stories } = await collectStories({ fetch, now: NOW, feeds: [{ name: 'Wide World', url: 'https://wide.test/feed', aiFilter: true }] });
+
+    expect(stories.map((s) => s.url).sort()).toEqual(['https://wide.test/chips', 'https://wide.test/openai']);
+  });
+
+  it('turns down a story its feed already shows is off-topic without fetching its page', async () => {
+    const fetched: string[] = [];
+    const routes = {
+      'https://wide.test/feed': rss([{ title: 'Mahjong is back in the Bay Area', link: 'https://wide.test/mahjong', date: hoursAgo(1), description: 'A game.' }]),
+      'https://wide.test/mahjong': page({ image: 'https://wide.test/m.jpg' }),
+    };
+    const spy = (async (input: RequestInfo | URL) => {
+      fetched.push(String(input));
+      return fakeFetch(routes)(input);
+    }) as typeof fetch;
+
+    const { stories } = await collectStories({ fetch: spy, now: NOW, feeds: [{ name: 'Wide World', url: 'https://wide.test/feed', aiFilter: true }] });
+
+    expect(stories).toEqual([]);
+    expect(fetched).not.toContain('https://wide.test/mahjong');
+  });
+
+  it('drops a source’s filler and paywalled posts by its own rules', async () => {
+    const fetch = fakeFetch({
+      'https://stat.test/feed': rss([
+        { title: 'STAT+: Hospital AI use explodes', link: 'https://stat.test/paid', date: hoursAgo(1), description: 'x', image: 'https://stat.test/1.jpg' },
+        { title: 'Video Friday: robots dance', link: 'https://stat.test/video', date: hoursAgo(1), description: 'x', image: 'https://stat.test/2.jpg' },
+        { title: 'AI triages stroke patients in Alaska', link: 'https://stat.test/free', date: hoursAgo(1), description: 'x', image: 'https://stat.test/3.jpg' },
+      ]),
+    });
+    const feed: FeedSource = { name: 'Stat', url: 'https://stat.test/feed', skip: [/^STAT\+:/, /^Video Friday/i] };
+
+    const { stories } = await collectStories({ fetch, now: NOW, feeds: [feed] });
+
+    expect(stories.map((s) => s.url)).toEqual(['https://stat.test/free']);
+  });
+
+  it('reads Hugging Face daily papers, keeping only well-upvoted recent ones', async () => {
+    const paper = (id: string, title: string, upvotes: number, date: Date) => ({
+      paper: { id, title, summary: `${title} abstract.`, upvotes, publishedAt: date.toISOString() },
+      publishedAt: date.toISOString(),
+      thumbnail: `https://hf.test/thumbs/${id}.png`,
+    });
+    const fetch = fakeFetch({
+      'https://hf.test/api/daily_papers': JSON.stringify([
+        paper('2612.00001', 'Faster attention', 45, hoursAgo(10)),
+        paper('2612.00002', 'A minor tweak', 19, hoursAgo(10)),
+        paper('2612.00004', 'Just enough votes', 20, hoursAgo(12)),
+        paper('2611.00003', 'Old but popular', 90, hoursAgo(24 * 9)),
+      ]),
+    });
+    const feed: FeedSource = { name: 'Hugging Face Papers', url: 'https://hf.test/api/daily_papers', kind: 'hf-papers' };
+
+    const { stories } = await collectStories({ fetch, now: NOW, feeds: [feed] });
+
+    expect(stories.map((s) => [s.title, s.url, s.source, s.image, s.summary])).toEqual([
+      ['Faster attention', 'https://huggingface.co/papers/2612.00001', 'Hugging Face Papers', 'https://hf.test/thumbs/2612.00001.png', 'Faster attention abstract.'],
+      ['Just enough votes', 'https://huggingface.co/papers/2612.00004', 'Hugging Face Papers', 'https://hf.test/thumbs/2612.00004.png', 'Just enough votes abstract.'],
+    ]);
+  });
+
+  it('skips stories the library already has, without fetching their pages again', async () => {
+    const fetched: string[] = [];
+    const routes: Record<string, string> = {
+      'https://alpha.test/feed': rss([
+        { title: 'Known AI story', link: 'https://alpha.test/known', date: hoursAgo(2), description: 'x' },
+        { title: 'New AI story', link: 'https://alpha.test/new', date: hoursAgo(1), description: 'x' },
+      ]),
+      'https://alpha.test/known': page({ image: 'https://alpha.test/k.jpg' }),
+      'https://alpha.test/new': page({ image: 'https://alpha.test/n.jpg' }),
+    };
+    const spy = (async (input: RequestInfo | URL) => {
+      fetched.push(String(input));
+      return fakeFetch(routes)(input);
+    }) as typeof fetch;
+
+    const { stories } = await collectStories({ fetch: spy, now: NOW, feeds: FEEDS, known: new Set(['alpha.test/known']) });
+
+    expect(stories.map((s) => s.url)).toEqual(['https://alpha.test/new']);
+    expect(fetched).not.toContain('https://alpha.test/known');
+  });
+
+  it('reports which sources worked and which failed', async () => {
+    const fetch = fakeFetch({ 'https://alpha.test/feed': rss([]), 'https://beta.test/feed': new Error('socket hang up') });
+
+    const { outcomes } = await collectStories({ fetch, now: NOW, feeds: FEEDS });
+
+    expect(outcomes).toEqual([
+      { source: 'Alpha News', ok: true },
+      { source: 'Beta Blog', ok: false, error: 'socket hang up' },
+      { source: 'Hacker News', ok: true },
+    ]);
   });
 });
 
@@ -169,14 +274,14 @@ describe('pickSections', () => {
   ];
 
   it('gives each topic as many stories as the reader’s length allows', () => {
-    const quick = pickSections(pool, ['research'], NOW, { perSection: 3, extraStories: true });
+    const quick = pickSections(pool, ['research'], { since: hoursAgo(24), perSection: 3, extraStories: true });
     expect(quick.map((s) => [s.id, s.articles.length])).toEqual([['research', 3], ['whats-popping', 3]]);
-    const deep = pickSections(pool, ['research'], NOW, { perSection: 8, extraStories: true });
+    const deep = pickSections(pool, ['research'], { since: hoursAgo(24), perSection: 8, extraStories: true });
     expect(deep[0].articles).toHaveLength(8);
   });
 
   it('leaves out the extra stories section when the reader turned it off', () => {
-    const sections = pickSections(pool, ['research'], NOW, { perSection: 5, extraStories: false });
+    const sections = pickSections(pool, ['research'], { since: hoursAgo(24), perSection: 5, extraStories: false });
     expect(sections.map((s) => s.id)).toEqual(['research']);
   });
 
@@ -187,7 +292,39 @@ describe('pickSections', () => {
       story(2, 'research'),
       story(3, 'research'),
     ];
-    const [research] = pickSections(mixed, ['research'], NOW, { perSection: 3, extraStories: false, demoted: new Set(['Hype Daily']) });
+    const [research] = pickSections(mixed, ['research'], { since: hoursAgo(24), perSection: 3, extraStories: false, demoted: new Set(['Hype Daily']) });
     expect(research.articles.map((a) => a.id)).toEqual(['research-2', 'research-3', 'research-0']);
+  });
+
+  describe('the reader’s window', () => {
+    const seen = (id: string, category: string, seenHoursAgo: number, publishedHoursAgo = seenHoursAgo) => ({
+      ...story(0, category, publishedHoursAgo), id, url: `https://x.test/${id}`, firstSeenAt: hoursAgo(seenHoursAgo),
+    });
+    const ids = (sections: ReturnType<typeof pickSections>) => sections.flatMap((s) => s.articles.map((a) => a.id));
+
+    it('gives a weekly reader stories from their whole week', () => {
+      const week = [seen('monday', 'research', 24 * 6), seen('today', 'research', 2)];
+      expect(ids(pickSections(week, ['research'], { since: hoursAgo(24 * 7), perSection: 5, extraStories: false }))).toEqual(['monday', 'today']);
+    });
+
+    it('leaves out what a daily reader already had yesterday, including the extra stories', () => {
+      const stories = [seen('old', 'research', 30), seen('old-extra', 'ai-news', 30), seen('new', 'research', 2), seen('new-extra', 'ai-news', 3)];
+      const sections = pickSections(stories, ['research'], { since: hoursAgo(24), perSection: 5, extraStories: true });
+      expect(ids(sections)).toEqual(['new', 'new-extra']);
+    });
+
+    it('counts a story by when it was first seen, so a backdated post still reaches the reader', () => {
+      const backdated = seen('backdated', 'research', 2, 30);
+      expect(ids(pickSections([backdated], ['research'], { since: hoursAgo(24), perSection: 5, extraStories: false }))).toEqual(['backdated']);
+    });
+
+    it('leaves out an old post that was only just found', () => {
+      const ancient = seen('ancient', 'research', 2, 24 * 5);
+      expect(pickSections([ancient], ['research'], { since: hoursAgo(24), perSection: 5, extraStories: false })).toEqual([]);
+    });
+
+    it('leaves out a story first seen at the very moment of the last brief', () => {
+      expect(pickSections([seen('edge', 'research', 24)], ['research'], { since: hoursAgo(24), perSection: 5, extraStories: false })).toEqual([]);
+    });
   });
 });

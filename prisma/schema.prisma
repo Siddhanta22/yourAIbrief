@@ -132,36 +132,6 @@ model NewsletterAnalytics {
   @@unique([newsletterId])
 }
 
-model ContentSource {
-  id          String   @id @default(cuid())
-  name        String
-  url         String
-  type        SourceType
-  isActive    Boolean  @default(true)
-  lastFetched DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  articles Article[]
-}
-
-model Article {
-  id          String   @id @default(cuid())
-  title       String
-  content     String   @db.Text
-  summary     String?
-  url         String
-  sourceId    String
-  publishedAt DateTime?
-  tags        String[]
-  relevance   Float    @default(0.0)
-  isProcessed Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  source ContentSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
-}
-
 model UserInterest {
   id       String @id @default(cuid())
   userId   String
@@ -213,13 +183,6 @@ enum UserRole {
   PREMIUM
 }
 
-enum SourceType {
-  RSS
-  API
-  SCRAPER
-  MANUAL
-}
-
 enum EmailStatus {
   PENDING
   SENT
@@ -229,25 +192,6 @@ enum EmailStatus {
   BOUNCED
   FAILED
 } 
-// A "Why it matters" line (and a summary where the source had none) for one
-// story, written by Claude ahead of the sends. In flight while batchId is set
-// and writtenAt is empty.
-model StoryNote {
-  url          String    @id
-  whyItMatters String?
-  summary      String?
-  batchId      String?
-  sameAs       String? // an earlier story Claude judged to be the same news
-  figure       String? // a striking number copied from the story, for the number box
-  figureLabel  String?
-  attempts     Int       @default(0)
-  writtenAt    DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-
-  @@index([batchId])
-}
-
 // The day's extras (AI term, tool of the week, quiz), written by Claude from
 // the week's stories. One row per UTC day; issues use the newest written one.
 model BriefExtras {
@@ -273,4 +217,46 @@ model DailyBrief {
   stories   Json
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// The story library: every story the hourly run finds, stored once (key is the
+// normalised URL), with Claude's note on it once written. Issues are picked
+// from here by when each story was first seen. Kept 90 days.
+model Story {
+  url          String    @id
+  key          String    @unique // dedupeKey(url): the same article linked two ways
+  title        String
+  summary      String    @db.Text // the source's own
+  source       String
+  image        String?
+  category     String
+  publishedAt  DateTime
+  firstSeenAt  DateTime  @default(now())
+  // Claude's note: in flight while batchId is set and writtenAt is empty;
+  // written once writtenAt is set (it may be empty if Claude had nothing to say).
+  whyItMatters String?
+  noteSummary  String?   @db.Text // Claude's summary, where the source's says too little
+  figure       String? // a striking number copied from the story, for the number box
+  figureLabel  String?
+  sameAs       String? // an earlier story Claude judged to be the same news
+  batchId      String?
+  attempts     Int       @default(0)
+  writtenAt    DateTime?
+  updatedAt    DateTime  @updatedAt
+
+  @@index([firstSeenAt])
+  @@index([publishedAt])
+  @@index([batchId])
+}
+
+// Whether each news source still works (see sourceHealth.ts). Keyed by the
+// source's name in FEEDS.
+model ContentSource {
+  name          String    @id
+  failuresInRow Int       @default(0)
+  failingSince  DateTime?
+  lastSuccessAt DateTime?
+  lastError     String?
+  alertedAt     DateTime?
+  updatedAt     DateTime  @updatedAt
 }

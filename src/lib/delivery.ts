@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
-import { ContentCurationService } from '@/lib/content-curation';
+import { ContentCurationService } from '@/lib/libraryStore';
+import { issueWindowStart } from '@/lib/issueWindow';
 import { SimpleEmailService } from '@/lib/simple-email';
 import { renderNewsletterEmail } from '@/lib/newsletterEmail';
 import { applyPreferenceChange, readerPrefs, storiesPerSection } from '@/lib/readerPrefs';
@@ -21,6 +22,7 @@ export interface DeliverableUser {
   userInterests: { category: string }[];
   createdAt: Date;
   emailVerified: Date | null;
+  lastSentAt: Date | null; // the last brief before this one: the issue covers what came after it
 }
 
 export type DeliveryResult = 'sent' | 'empty' | 'failed';
@@ -134,7 +136,8 @@ async function flaggedOutlets(now: Date): Promise<Set<string>> {
 
 // Curates, stores and emails one issue to one user. The issue row is kept only
 // if the email actually went out, and an issue with no stories is never sent.
-export async function deliverIssue(user: DeliverableUser, opts: { title?: string; now?: Date } = {}): Promise<DeliveryResult> {
+// opts.since overrides the reader's window, for a send outside their schedule.
+export async function deliverIssue(user: DeliverableUser, opts: { title?: string; now?: Date; since?: Date } = {}): Promise<DeliveryResult> {
   const now = opts.now ?? new Date();
   const title = opts.title ?? 'Your AI Brief';
   const interests = user.userInterests.map((i) => i.category);
@@ -145,6 +148,7 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
 
   const [taste, demoted] = await Promise.all([readerTaste(user.id, interests, now), flaggedOutlets(now)]);
   const curated = await curation.curateContent(taste.order, now, {
+    since: opts.since ?? issueWindowStart({ lastSentAt: user.lastSentAt, pausedUntil: prefs.pausedUntil, now }),
     perSection: storiesPerSection(prefs.length),
     extraStories: prefs.extraStories,
     demoted,

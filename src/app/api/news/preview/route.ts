@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ContentCurationService } from '@/lib/content-curation';
+import { ContentCurationService } from '@/lib/libraryStore';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';

@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { isUserDue } from '@/lib/deliveryTime';
 import { deliverIssue } from '@/lib/delivery';
 import { runLifecycle } from '@/lib/lifecycleSend';
-import { getArticlePool } from '@/lib/content-curation';
+import { pruneLibrary, readLibrary, refreshLibrary } from '@/lib/libraryStore';
 import { refreshNotes } from '@/lib/storyNotes';
 import { saveDailyBriefs } from '@/lib/dailyBriefStore';
 import { PrismaNoteStore } from '@/lib/storyNoteStore';
@@ -31,6 +31,16 @@ export async function GET(request: NextRequest) {
   }
 
   const now = new Date();
+
+  // New stories into the library first, so this hour's briefs include them.
+  // A failure here still leaves everything stored earlier to send from.
+  const library = await refreshLibrary(now)
+    .then((added) => ({ added }))
+    .catch((error) => {
+      console.error('[Cron] library refresh failed:', error);
+      return null;
+    });
+
   const users = await prisma.user.findMany({
     where: { isActive: true, emailVerified: { not: null }, preferredSendTime: { not: null } },
     include: { userInterests: true },
@@ -84,8 +94,10 @@ export async function GET(request: NextRequest) {
 
   // Claude's "Why it matters" lines for the next runs: save what the last batch
   // wrote, send the new stories. Skipped without an API key.
-  // One pool for the notes and the daily pages (usually still cached from the sends).
-  const pool = await getArticlePool().catch((error) => {
+  // One pool for the notes and the daily pages: the library's last week. Images
+  // stay required until the new email, so notes aren't written for stories no
+  // issue would show.
+  const pool = await readLibrary({ seenAfter: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000), withImage: true }).catch((error) => {
     console.error('[Cron] could not load stories:', error);
     return null;
   });
@@ -107,6 +119,11 @@ export async function GET(request: NextRequest) {
       })
     : null;
 
-  console.log('[Cron] run complete', counts, lifecycle, notes, { dailyPages });
-  return NextResponse.json({ ok: true, ...counts, lifecycle, notes, dailyPages });
+  const pruned = await pruneLibrary(now).catch((error) => {
+    console.error('[Cron] library cleanup failed:', error);
+    return null;
+  });
+
+  console.log('[Cron] run complete', counts, lifecycle, notes, { library, dailyPages, pruned });
+  return NextResponse.json({ ok: true, ...counts, library, lifecycle, notes, dailyPages, pruned });
 }

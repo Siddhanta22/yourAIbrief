@@ -23,4 +23,5 @@ export interface NewsletterArticle {
   whyItMatters?: string | null; // written by Claude ahead of the send
   alsoCoveredBy?: { source: string; url: string }[]; // other outlets with the same news
   figure?: { value: string; label: string } | null; // a striking number from the story (number box)
+  firstSeenAt?: Date | string; // when the library first stored it: an issue's window is counted by this
 }

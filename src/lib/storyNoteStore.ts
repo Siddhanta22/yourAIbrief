@@ -3,12 +3,13 @@ import { Prisma } from '@prisma/client';
 import { newestOfEach, type Extras, type Figure } from './extras';
 import type { ExtrasDraft, NoteStore, StoryInput, StoryNote } from './storyNotes';
 
-// StoryNote rows: in flight while batchId is set and writtenAt is empty;
-// written once writtenAt is set (the note itself may be empty if Claude had
-// nothing useful to say or declined).
+// Claude's notes live on the library's Story rows: in flight while batchId is
+// set and writtenAt is empty; written once writtenAt is set (the note itself may
+// be empty if Claude had nothing useful to say or declined). Notes are only
+// asked for stories already in the library, so every row exists.
 export class PrismaNoteStore implements NoteStore {
   async pendingBatches() {
-    const rows = await prisma.storyNote.findMany({ where: { batchId: { not: null }, writtenAt: null }, select: { url: true, batchId: true } });
+    const rows = await prisma.story.findMany({ where: { batchId: { not: null }, writtenAt: null }, select: { url: true, batchId: true } });
     const extras = await prisma.briefExtras.findMany({ where: { batchId: { not: null }, writtenAt: null }, select: { day: true, batchId: true, attempts: true, sentFrom: true } });
     const byBatch = new Map<string, string[]>();
     for (const r of rows) byBatch.set(r.batchId!, [...(byBatch.get(r.batchId!) ?? []), r.url]);
@@ -46,7 +47,7 @@ export class PrismaNoteStore implements NoteStore {
   }
 
   async handled(urls: string[]) {
-    const rows = await prisma.storyNote.findMany({
+    const rows = await prisma.story.findMany({
       where: { url: { in: urls }, OR: [{ batchId: { not: null } }, { writtenAt: { not: null } }] },
       select: { url: true },
     });
@@ -54,18 +55,14 @@ export class PrismaNoteStore implements NoteStore {
   }
 
   async attempts(urls: string[]) {
-    const rows = await prisma.storyNote.findMany({ where: { url: { in: urls } }, select: { url: true, attempts: true } });
+    const rows = await prisma.story.findMany({ where: { url: { in: urls } }, select: { url: true, attempts: true } });
     return new Map(rows.map((r) => [r.url, r.attempts]));
   }
 
   async markSubmitted(urls: string[], batchId: string) {
     await prisma.$transaction(
       urls.map((url) =>
-        prisma.storyNote.upsert({
-          where: { url },
-          create: { url, batchId, attempts: 1 },
-          update: { batchId, attempts: { increment: 1 } },
-        })
+        prisma.story.update({ where: { url }, data: { batchId, attempts: { increment: 1 } } })
       )
     );
   }
@@ -74,9 +71,9 @@ export class PrismaNoteStore implements NoteStore {
     const writtenAt = new Date();
     await prisma.$transaction(
       notes.map((n) =>
-        prisma.storyNote.update({
+        prisma.story.update({
           where: { url: n.url },
-          data: { whyItMatters: n.whyItMatters, summary: n.summary, figure: n.figure?.value ?? null, figureLabel: n.figure?.label ?? null, writtenAt },
+          data: { whyItMatters: n.whyItMatters, noteSummary: n.summary, figure: n.figure?.value ?? null, figureLabel: n.figure?.label ?? null, writtenAt },
         })
       )
     );
@@ -84,12 +81,12 @@ export class PrismaNoteStore implements NoteStore {
 
   async saveSameAs(pairs: { url: string; sameAs: string }[]) {
     await prisma.$transaction(
-      pairs.map((p) => prisma.storyNote.upsert({ where: { url: p.url }, create: { url: p.url, sameAs: p.sameAs }, update: { sameAs: p.sameAs } }))
+      pairs.map((p) => prisma.story.updateMany({ where: { url: p.url }, data: { sameAs: p.sameAs } }))
     );
   }
 
   async release(urls: string[]) {
-    await prisma.storyNote.updateMany({ where: { url: { in: urls } }, data: { batchId: null } });
+    await prisma.story.updateMany({ where: { url: { in: urls } }, data: { batchId: null } });
   }
 }
 
@@ -98,14 +95,14 @@ export type ReadyNote = { whyItMatters: string | null; summary: string | null; f
 
 export async function readyNotes(urls: string[]): Promise<Map<string, ReadyNote>> {
   if (urls.length === 0) return new Map();
-  const rows = await prisma.storyNote.findMany({
+  const rows = await prisma.story.findMany({
     where: { url: { in: urls }, writtenAt: { not: null } },
-    select: { url: true, whyItMatters: true, summary: true, figure: true, figureLabel: true },
+    select: { url: true, whyItMatters: true, noteSummary: true, figure: true, figureLabel: true },
   });
   return new Map(
     rows.map((r) => [
       r.url,
-      { whyItMatters: r.whyItMatters, summary: r.summary, figure: r.figure && r.figureLabel ? { value: r.figure, label: r.figureLabel } : null },
+      { whyItMatters: r.whyItMatters, summary: r.noteSummary, figure: r.figure && r.figureLabel ? { value: r.figure, label: r.figureLabel } : null },
     ])
   );
 }
@@ -135,6 +132,6 @@ function extrasFromRow(row: { id: string; term: unknown; tool: unknown; quiz: un
 // Stories Claude judged to be the same news as an earlier one: url -> first report.
 export async function sameAsMap(urls: string[]): Promise<Map<string, string>> {
   if (urls.length === 0) return new Map();
-  const rows = await prisma.storyNote.findMany({ where: { url: { in: urls }, sameAs: { not: null } }, select: { url: true, sameAs: true } });
+  const rows = await prisma.story.findMany({ where: { url: { in: urls }, sameAs: { not: null } }, select: { url: true, sameAs: true } });
   return new Map(rows.map((r) => [r.url, r.sameAs!]));
 }
