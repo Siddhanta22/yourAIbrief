@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import type { NewsletterArticle } from '@/types';
-import { collectStories, pickSections, DEFAULT_PER_SECTION, type CuratedContent, type SectionOptions, type SourceOutcome } from './content-curation';
+import { collectStories, pickSections, DEFAULT_PER_SECTION, MIN_SCORE, type CuratedContent, type SectionOptions, type SourceOutcome } from './content-curation';
 import { nextSourceHealth } from './sourceHealth';
 import { clusterStories } from './storyClusters';
 import { SimpleEmailService } from './simple-email';
@@ -78,7 +78,13 @@ async function recordSourceHealth(outcomes: SourceOutcome[], now: Date): Promise
 // several outlets merged into one story (see storyClusters).
 export async function readLibrary({ seenAfter, withImage = false }: { seenAfter: Date; withImage?: boolean }): Promise<LibraryArticle[]> {
   const rows = await prisma.story.findMany({
-    where: { firstSeenAt: { gt: seenAfter }, ...(withImage ? { image: { not: null } } : {}) },
+    // Junk goes before clustering, so a low-scored first report can't take
+    // better coverage of the same news down with it. Unscored stories stay.
+    where: {
+      firstSeenAt: { gt: seenAfter },
+      OR: [{ score: null }, { score: { gte: MIN_SCORE } }],
+      ...(withImage ? { image: { not: null } } : {}),
+    },
     orderBy: { publishedAt: 'desc' },
     take: READ_CAP,
   });
@@ -95,6 +101,12 @@ export async function readLibrary({ seenAfter, withImage = false }: { seenAfter:
     category: r.category,
     categoryLabel: TOPIC_LABELS[r.category] ?? r.category,
     image: r.image ?? undefined,
+    topic: r.topic,
+    section: r.section,
+    score: r.score,
+    opinion: r.opinion,
+    builderWhy: r.builderWhy,
+    otherSide: r.otherSide,
   }));
   const sameAs = new Map(rows.filter((r) => r.sameAs).map((r) => [r.url, r.sameAs!]));
   return clusterStories(articles, sameAs);

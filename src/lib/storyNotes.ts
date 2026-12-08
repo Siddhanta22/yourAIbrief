@@ -1,4 +1,5 @@
 import type { Extras, Figure } from './extras';
+import type { SectionId, StoryTopicId } from './taxonomy';
 
 // "Why it matters" lines (and a summary where the source gave none), written
 // by Claude ahead of the sends. Each hour: save what the last batch wrote,
@@ -15,9 +16,16 @@ export interface StoryInput {
 
 export interface StoryNote {
   url: string;
-  whyItMatters: string | null;
+  whyItMatters: string | null; // for curious readers, in plain words
+  builderWhy?: string | null; // for readers who build with AI
   summary: string | null; // only when the source had no usable summary
   figure?: Figure | null; // a striking number from the story, for the number box
+  // Claude's filing; null keeps the keyword sorting (see storySort)
+  section?: SectionId | null;
+  topic?: StoryTopicId | null;
+  score?: number | null; // 1-5; stories below 3 never reach an issue
+  opinion?: boolean; // an opinion or analysis piece (the 💬 tag)
+  otherSide?: string | null; // the strongest fair counterpoint, opinion pieces only
 }
 
 export type ExtrasDraft = Omit<Extras, 'id'>;
@@ -63,6 +71,10 @@ export const NOTE_MAX_AGE_DAYS = 7;
 const MAX_ATTEMPTS = 2;
 const DEFAULT_LIMIT = 300;
 const HEADLINE_WINDOW_MS = 2 * DAY_MS;
+// Same-news grouping is the priciest request in a run, so it is asked for on
+// every third hourly run (00:00, 03:00… UTC). Between them, similar headlines
+// are still merged by wording (see storyClusters).
+const GROUPING_EVERY_HOURS = 3;
 const EXTRAS_STORIES = 60;
 
 export async function refreshNotes(opts: {
@@ -122,7 +134,8 @@ export async function refreshNotes(opts: {
         .slice(0, EXTRAS_STORIES)
         .map(input)
     : undefined;
-  const batchId = await writer.submit(todo.map(input), todo.length ? headlines : [], extrasFrom);
+  const groupingDue = todo.length > 0 && now.getUTCHours() % GROUPING_EVERY_HOURS === 0;
+  const batchId = await writer.submit(todo.map(input), groupingDue ? headlines : [], extrasFrom);
   if (todo.length) await store.markSubmitted(todo.map((s) => s.url), batchId);
   if (extrasFrom) await store.markExtrasSubmitted(day, batchId, extrasFrom);
   return { saved, submitted: todo.length };

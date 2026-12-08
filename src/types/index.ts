@@ -24,4 +24,10 @@ export interface NewsletterArticle {
   alsoCoveredBy?: { source: string; url: string }[]; // other outlets with the same news
   figure?: { value: string; label: string } | null; // a striking number from the story (number box)
   firstSeenAt?: Date | string; // when the library first stored it: an issue's window is counted by this
+  score?: number | null; // Claude's 1-5 quality score; null until it has read the story
+  section?: string; // where the new email files it (see taxonomy)
+  topic?: string; // the new topics (see taxonomy)
+  opinion?: boolean; // an opinion piece: shown with the 💬 tag
+  builderWhy?: string | null; // "Why it matters" for builders
+  otherSide?: string | null; // the fair counterpoint to an opinion piece
 }

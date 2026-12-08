@@ -118,6 +118,19 @@ describe('refreshNotes', () => {
     await refreshNotes({ pool, store, writer, now: NOW });
     expect(store.sameAs).toEqual(new Map([['https://n.test/1', 'https://n.test/2'], ['https://n.test/3', 'https://n.test/2']]));
   });
+
+  it('asks about the same news only every third hour, while notes still go out hourly', async () => {
+    const at = (h: number) => new Date(`2026-12-07T${String(h).padStart(2, '0')}:05:00Z`);
+    const headlinesAt = async (h: number) => {
+      const writer = new FakeWriter();
+      await refreshNotes({ pool: [story(1, 1), story(2, 2)], store: new MemoryStore(), writer, now: at(h) });
+      return { notes: writer.batches.get('batch-1')!.stories.length, headlines: writer.batches.get('batch-1')!.headlines.length };
+    };
+    expect(await headlinesAt(13)).toEqual({ notes: 2, headlines: 0 });
+    expect(await headlinesAt(14)).toEqual({ notes: 2, headlines: 0 });
+    expect(await headlinesAt(15)).toEqual({ notes: 2, headlines: 2 });
+    expect(await headlinesAt(0)).toEqual({ notes: 2, headlines: 2 });
+  });
 });
 
 describe('refreshNotes: the day’s extras', () => {

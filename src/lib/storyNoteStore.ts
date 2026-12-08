@@ -73,7 +73,20 @@ export class PrismaNoteStore implements NoteStore {
       notes.map((n) =>
         prisma.story.update({
           where: { url: n.url },
-          data: { whyItMatters: n.whyItMatters, noteSummary: n.summary, figure: n.figure?.value ?? null, figureLabel: n.figure?.label ?? null, writtenAt },
+          data: {
+            whyItMatters: n.whyItMatters,
+            builderWhy: n.builderWhy ?? null,
+            noteSummary: n.summary,
+            figure: n.figure?.value ?? null,
+            figureLabel: n.figure?.label ?? null,
+            score: n.score ?? null,
+            opinion: n.opinion ?? false,
+            otherSide: n.otherSide ?? null,
+            // Claude's filing replaces the keyword sorting; without one the keywords stay.
+            ...(n.topic ? { topic: n.topic } : {}),
+            ...(n.section ? { section: n.section } : {}),
+            writtenAt,
+          },
         })
       )
     );
