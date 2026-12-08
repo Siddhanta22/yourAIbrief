@@ -12,7 +12,7 @@ export default function AboutPage() {
             About YourAIbrief
           </h1>
           <p className="text-xl text-gray-600 dark:text-neutral-400 mb-8 max-w-3xl mx-auto">
-            We combine cutting-edge AI technology with human expertise to deliver the most relevant and timely AI content to researchers, developers, and AI enthusiasts worldwide.
+            Claude reads the day’s AI news from trusted outlets so you don’t have to, and every story links to the original reporting. Written for builders and for anyone keeping up with AI.
           </p>
         </div>
       </section>
