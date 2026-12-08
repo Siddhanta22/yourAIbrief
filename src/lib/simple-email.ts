@@ -1,6 +1,6 @@
 import { Resend } from 'resend';
 import type { RenderedEmail } from './newsletterEmail';
-import { BRAND_NAME, C, FONT, button, card, chip, emailShell, escapeHtml, h1, link, p, small } from './emailLayout';
+import { BRAND_NAME, C, FONT, button, card, chip, codeBox, emailShell, escapeHtml, formatCode, h1, link, p, small } from './emailLayout';
 import { STORY_TOPICS, sectionGuide, topicLabel } from './taxonomy';
 import { LEVEL_NAMES, type Level } from './readerPrefs';
 import { describeSchedule, type Schedule } from './readerSummary';
@@ -93,8 +93,8 @@ export class SimpleEmailService {
     await this.send({ kind: 'newsletter', to, subject: email.subject, html: email.html, text: email.text, headers: email.headers });
   }
 
-  // Double opt-in: nothing is delivered until verifyLink is clicked.
-  async sendWelcomeEmail(email: string, name: string | undefined, verifyLink: string, details: SignupDetails): Promise<boolean> {
+  // Double opt-in: nothing is delivered until the code is entered on the site.
+  async sendWelcomeEmail(email: string, name: string | undefined, code: string, details: SignupDetails): Promise<boolean> {
     try {
       if (!this.apiKey) {
         console.error('[SimpleEmail] No Resend API key, cannot send welcome email');
@@ -107,10 +107,10 @@ export class SimpleEmailService {
       const topicsLine = topics.length > 0 ? `More of: ${topics.join(', ')}` : `Topics: all ${STORY_TOPICS.length} on Normal`;
       const level = LEVEL_NAMES[details.level];
       const sections = sectionGuide(details.level);
-      const signInUrl = this.url('/auth/signin');
+      const shown = formatCode(code);
 
-      const subject = first ? `${first}, one tap to confirm your AI brief` : 'One tap to confirm your AI brief';
-      const preheader = `Confirm your email and your first brief arrives on schedule: ${schedule.toLowerCase()}.`;
+      const subject = `${shown} is your ${BRAND_NAME} code`;
+      const preheader = `Enter it on the page you signed up on and your first brief arrives on schedule: ${schedule.toLowerCase()}.`;
       const teaches = '👍 More / 👎 Less teaches your brief';
       const teachesWhy = 'Tap them on any story and the topics you like rise to the top. Change anything later from your preferences.';
 
@@ -129,10 +129,10 @@ export class SimpleEmailService {
         title: subject,
         preheader,
         content: `
-          ${h1(`You’re one tap away${first ? `, ${escapeHtml(first)}` : ''} 👆`)}
-          ${p('Thanks for signing up! Confirm it’s really you and we’ll start sending the AI news worth knowing, in a brief you can read over coffee.')}
-          ${button(verifyLink, 'Yes, send me the brief')}
-          ${small(`This button works for 15 minutes. If it has expired, ${link(signInUrl, 'sign in')} with this address and that confirms you too.`, 'text-align:center;margin-bottom:28px;')}
+          ${h1(`One code and you’re in${first ? `, ${escapeHtml(first)}` : ''} 👋`)}
+          ${p('Thanks for signing up! Enter this code on the page you signed up on, and we’ll start sending the AI news worth knowing, in a brief you can read over coffee.')}
+          ${codeBox(code)}
+          ${small('It works once, for 10 minutes. Closed the page? Sign in with this address and you’ll get a new code.', 'text-align:center;margin-bottom:28px;')}
           ${card(`
             <p style="margin:0 0 12px;font-family:${FONT};font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${C.muted};">Here’s what you signed up for</p>
             ${settingRow('Your level', escapeHtml(level))}
@@ -147,11 +147,13 @@ export class SimpleEmailService {
       });
 
       const text = [
-        `You're one tap away${first ? `, ${first}` : ''}!`,
+        `One code and you're in${first ? `, ${first}` : ''}!`,
         '',
-        'Confirm your email to start getting your AI brief:',
-        verifyLink,
-        `(Works for 15 minutes. Expired? Sign in at ${signInUrl} with this address and that confirms you too.)`,
+        'Enter this code on the page you signed up on to start getting your AI brief:',
+        '',
+        `    ${shown}`,
+        '',
+        "(It works once, for 10 minutes. Closed the page? Sign in with this address and you'll get a new code.)",
         '',
         "HERE'S WHAT YOU SIGNED UP FOR",
         `Your level: ${level}`,
@@ -175,42 +177,43 @@ export class SimpleEmailService {
     }
   }
 
-  public async sendSignInEmail(toEmail: string, link: string, name?: string): Promise<boolean> {
+  public async sendSignInCode(toEmail: string, code: string, name?: string): Promise<boolean> {
     const config = this.validateConfiguration();
     if (!config.valid) {
-      console.error(`[SimpleEmailService] Failed to send sign-in email: ${config.error}`);
+      console.error(`[SimpleEmailService] Failed to send sign-in code: ${config.error}`);
       return false;
     }
 
     try {
       const first = name?.trim().split(/\s+/)[0];
-      const subject = `Your sign-in link for ${BRAND_NAME}`;
+      const shown = formatCode(code);
+      const subject = `${shown} is your ${BRAND_NAME} code`;
       const html = emailShell({
         title: subject,
-        preheader: 'Tap to sign in. The link works for 15 minutes.',
+        preheader: 'Enter it on the sign-in page. It works for 10 minutes.',
         content: `
           ${h1(`Welcome back${first ? `, ${escapeHtml(first)}` : ''} 👋`)}
-          ${p('Tap the button and you’re in. No password needed.')}
-          ${button(link, `Sign in to ${BRAND_NAME}`)}
-          ${small('This link works once and expires in 15 minutes.', 'text-align:center;')}
+          ${p('Enter this code on the sign-in page and you’re in. No password needed.')}
+          ${codeBox(code)}
+          ${small('It works once, for 10 minutes.', 'text-align:center;')}
         `,
-        footer: `<p style="margin:0;">Didn’t ask to sign in? You can ignore this email. Nobody can get in without this link.</p>`,
+        footer: `<p style="margin:0;">Didn’t ask to sign in? You can ignore this email. Nobody can get in without this code.</p>`,
       });
       const text = [
         `Welcome back${first ? `, ${first}` : ''}!`,
         '',
-        `Sign in to ${BRAND_NAME}:`,
-        link,
+        `Your ${BRAND_NAME} sign-in code:`,
         '',
-        'This link works once and expires in 15 minutes.',
-        "Didn't ask to sign in? You can ignore this email.",
+        `    ${shown}`,
+        '',
+        'It works once, for 10 minutes.',
+        "Didn't ask to sign in? You can ignore this email. Nobody can get in without this code.",
       ].join('\n');
 
       await this.send({ kind: 'account', to: toEmail, subject, html, text });
-      console.log(`[SimpleEmailService] Sign-in email sent to ${toEmail}`);
       return true;
-    } catch (error: any) {
-      console.error(`[SimpleEmailService] Error sending sign-in email to ${toEmail}:`, error);
+    } catch (error) {
+      console.error('[SimpleEmailService] Error sending sign-in code:', error);
       return false;
     }
   }
@@ -288,48 +291,27 @@ export class SimpleEmailService {
     }
 
     try {
-      const first = contactName.trim().split(/\s+/)[0];
       const quoted = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
         <tr><td style="padding:14px 16px;border-left:3px solid ${C.line};background:#f8fafc;font-family:${FONT};font-size:14px;line-height:1.6;color:${C.body};white-space:pre-wrap;"><strong style="color:${C.ink};">${escapeHtml(subject)}</strong>\n${escapeHtml(message)}</td></tr>
       </table>`;
 
-      await Promise.all([
-        // Notification to admin (from address)
-        this.send({
-          kind: 'account',
-          to: this.replyTo ?? this.accountFromEmail,
-          replyTo: contactEmail,
-          subject: `Contact form: ${subject}`,
-          html: emailShell({
-            title: `Contact form: ${subject}`,
-            preheader: `${contactName}: ${message.slice(0, 100)}`,
-            content: `
-              ${h1('New message from the contact form')}
-              ${p(`<strong>${escapeHtml(contactName)}</strong> (${escapeHtml(contactEmail)}) wrote:`)}
-              ${quoted}
-              ${small(`Reply to this email to answer ${escapeHtml(contactName)} directly.`)}
-            `,
-          }),
-          text: `New contact form message\nFrom: ${contactName} <${contactEmail}>\nSubject: ${subject}\n\n${message}\n\nReply to this email to answer directly.`,
+      await this.send({
+        kind: 'account',
+        to: this.replyTo ?? this.accountFromEmail,
+        replyTo: contactEmail,
+        subject: `Contact form: ${subject}`,
+        html: emailShell({
+          title: `Contact form: ${subject}`,
+          preheader: `${contactName}: ${message.slice(0, 100)}`,
+          content: `
+            ${h1('New message from the contact form')}
+            ${p(`<strong>${escapeHtml(contactName)}</strong> (${escapeHtml(contactEmail)}) wrote:`)}
+            ${quoted}
+            ${small(`Reply to this email to answer ${escapeHtml(contactName)} directly.`)}
+          `,
         }),
-        // Confirmation to user
-        this.send({
-          kind: 'account',
-          to: contactEmail,
-          subject: 'Got your message 📨',
-          html: emailShell({
-            title: 'Got your message',
-            preheader: 'A real person will read it and reply to this address.',
-            content: `
-              ${h1(`Thanks${first ? `, ${escapeHtml(first)}` : ''}! Message received.`)}
-              ${p(`A real person will read it and reply to <strong>${escapeHtml(contactEmail)}</strong>. Here’s a copy for your records:`)}
-              ${quoted}
-            `,
-          }),
-          text: `Thanks${first ? `, ${first}` : ''}! Message received.\n\nA real person will read it and reply to ${contactEmail}. Here's a copy for your records:\n\n${subject}\n${message}`,
-        }),
-      ]);
-      console.log(`[SimpleEmailService] Contact form notification sent for ${contactEmail}`);
+        text: `New contact form message\nFrom: ${contactName} <${contactEmail}>\nSubject: ${subject}\n\n${message}\n\nReply to this email to answer directly.`,
+      });
       return true;
     } catch (error: any) {
       console.error(`[SimpleEmailService] Error sending contact form notification:`, error);

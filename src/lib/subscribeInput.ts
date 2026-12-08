@@ -48,13 +48,20 @@ const schema = z.object({
 
 export type SubscribeInput = z.infer<typeof schema>;
 
+// What a reader can fix themselves; anything else came from the form, not them.
+const FRIENDLY: Record<string, string> = {
+  email: 'Please enter a valid email address.',
+  name: 'Please keep your name under 100 characters.',
+  topics: `Please pick up to ${MAX_SIGNUP_TOPICS} topics.`,
+};
+
 export function parseSubscribeInput(
   body: unknown
 ): { ok: true; data: SubscribeInput } | { ok: false; message: string } {
   const result = schema.safeParse(body);
   if (!result.success) {
-    const issue = result.error.issues[0];
-    return { ok: false, message: `${issue.path.join('.') || 'body'}: ${issue.message}` };
+    const field = result.error.issues[0].path[0];
+    return { ok: false, message: FRIENDLY[field as string] ?? 'Something in the form didn’t look right. Please check it and try again.' };
   }
   return { ok: true, data: result.data };
 }

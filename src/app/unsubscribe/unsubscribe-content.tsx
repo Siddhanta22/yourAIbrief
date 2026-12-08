@@ -47,23 +47,23 @@ export default function UnsubscribePage() {
     }
   };
 
-  // Pre-fill the email from the link, and if that address is already
-  // unsubscribed, say so. Only the linked address is checked: checking while
-  // the user types would fire on every keystroke.
+  // Pre-fill the email from the link. A signed link may also say whether that
+  // address is already unsubscribed; nothing is looked up without one.
   useEffect(() => {
     const emailParam = searchParams?.get('email');
     if (!emailParam) return;
     setEmail(emailParam);
+    if (!sig) return;
 
     setIsChecking(true);
-    fetch(`/api/user/exists?email=${encodeURIComponent(emailParam)}`)
+    fetch(`/api/preferences?email=${encodeURIComponent(emailParam)}&sig=${encodeURIComponent(sig)}`)
       .then((res) => res.json())
       .then((data) => {
-        if (data.exists && !data.isActive) setSubmitted(true);
+        if (data.success && data.reader && !data.reader.isActive) setSubmitted(true);
       })
-      .catch((err) => console.error('Error checking unsubscribe status:', err))
+      .catch(() => {})
       .finally(() => setIsChecking(false));
-  }, [searchParams]);
+  }, [searchParams, sig]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

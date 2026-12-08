@@ -1,0 +1,96 @@
+import { describe, it, expect } from 'vitest';
+import { SignInCodes, type CodeStore } from './signInCode';
+import { Limiter, memoryStore } from './rateLimit';
+
+// The VerificationToken table, in memory.
+function fakeTokens(): CodeStore {
+  const rows = new Map<string, { identifier: string; expires: Date }>();
+  return {
+    async replace(identifier, hash, expires) {
+      for (const [k, r] of rows) if (r.identifier === identifier) rows.delete(k);
+      rows.set(hash, { identifier, expires });
+    },
+    async take(hash) {
+      const r = rows.get(hash) ?? null;
+      rows.delete(hash);
+      return r;
+    },
+    async clear(identifier) {
+      for (const [k, r] of rows) if (r.identifier === identifier) rows.delete(k);
+    },
+  };
+}
+
+function setup() {
+  let now = Date.parse('2026-12-08T12:00:00Z');
+  const clock = () => now;
+  const codes = new SignInCodes(fakeTokens(), new Limiter(memoryStore(clock)), clock);
+  return { codes, advance: (ms: number) => (now += ms) };
+}
+
+describe('sign-in codes', () => {
+  it('lets the address in once with the code it was sent', async () => {
+    const { codes } = setup();
+    const code = await codes.issue('ada@example.com');
+    expect(code).toMatch(/^\d{6}$/);
+    expect(await codes.redeem('ada@example.com', code)).toBe('ok');
+    expect(await codes.redeem('ada@example.com', code)).toBe('wrong');
+  });
+
+  it('refuses a code after its 10 minutes are up', async () => {
+    const { codes, advance } = setup();
+    const code = await codes.issue('ada@example.com');
+    advance(10 * 60 * 1000);
+    expect(await codes.redeem('ada@example.com', code)).toBe('wrong');
+  });
+
+  it('refuses another address’s code', async () => {
+    const { codes } = setup();
+    const code = await codes.issue('ada@example.com');
+    expect(await codes.redeem('eve@example.com', code)).toBe('wrong');
+  });
+
+  it('keeps only the newest code for an address', async () => {
+    const { codes } = setup();
+    const first = await codes.issue('ada@example.com');
+    const second = await codes.issue('ada@example.com');
+    if (first !== second) expect(await codes.redeem('ada@example.com', first)).toBe('wrong');
+    expect(await codes.redeem('ada@example.com', second)).toBe('ok');
+  });
+
+  it('accepts the code typed with spaces or a different-case address', async () => {
+    const { codes } = setup();
+    const code = await codes.issue('Ada@Example.com');
+    expect(await codes.redeem(' ada@example.COM ', `${code.slice(0, 3)} ${code.slice(3)}`)).toBe('ok');
+  });
+
+  it('kills the code after 5 wrong tries', async () => {
+    const { codes } = setup();
+    const code = await codes.issue('ada@example.com');
+    const wrong = code === '000000' ? '111111' : '000000';
+    for (let i = 0; i < 4; i++) expect(await codes.redeem('ada@example.com', wrong)).toBe('wrong');
+    expect(await codes.redeem('ada@example.com', wrong)).toBe('locked');
+    expect(await codes.redeem('ada@example.com', code)).toBe('locked');
+  });
+
+  it('gives a new code a fresh 5 tries', async () => {
+    const { codes } = setup();
+    await codes.issue('ada@example.com');
+    for (let i = 0; i < 5; i++) await codes.redeem('ada@example.com', 'nope00');
+    const code = await codes.issue('ada@example.com');
+    expect(await codes.redeem('ada@example.com', code)).toBe('ok');
+  });
+
+  it('locks the address for the hour after 10 wrong tries, whatever new codes it gets', async () => {
+    const { codes, advance } = setup();
+    for (let round = 0; round < 2; round++) {
+      await codes.issue('ada@example.com');
+      for (let i = 0; i < 5; i++) await codes.redeem('ada@example.com', '999999x');
+    }
+    const code = await codes.issue('ada@example.com');
+    expect(await codes.redeem('ada@example.com', code)).toBe('locked');
+    advance(60 * 60 * 1000);
+    const later = await codes.issue('ada@example.com');
+    expect(await codes.redeem('ada@example.com', later)).toBe('ok');
+  });
+});
