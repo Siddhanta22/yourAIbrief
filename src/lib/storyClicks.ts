@@ -10,6 +10,7 @@ export interface ClickedStory {
   url: string;
   topic: string;
   source: string;
+  section: string | null; // where the story was filed (see taxonomy), whatever part of the issue showed it
 }
 
 // The sections of the new email (see planIssue): none of them is a topic.
@@ -41,7 +42,13 @@ export function clickedStory(sections: unknown, url: string): ClickedStory | nul
         : undefined;
       if (a?.url !== url && !other) continue;
       const topic = storyTopic(section, a);
-      return { title: String(a.title ?? ''), url, topic: typeof topic === 'string' ? topic : 'misc', source: String((other ?? a).source ?? '') };
+      return {
+        title: String(a.title ?? ''),
+        url,
+        topic: typeof topic === 'string' ? topic : 'misc',
+        source: String((other ?? a).source ?? ''),
+        section: typeof a.section === 'string' ? a.section : null,
+      };
     }
   }
   return null;

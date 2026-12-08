@@ -296,7 +296,10 @@ describe('planIssue', () => {
     id, title: `Story ${id}`, summary: '', url: `https://x.test/${id}`, source: 'x.test', publishedAt: hoursAgo(3),
     tags: [], relevance: 1, category: 'ai-news', section: 'money', topic: 'business', score: 3, image: 'https://img.test/1.jpg', ...over,
   });
-  const base = { since: hoursAgo(24), now: NOW, length: 'standard' as const, lightning: true, frequency: 'daily' as const };
+  const CURIOUS = ['drops', 'money', 'rulebook', 'lab', 'lightning', 'try'];
+  const BUILDER = ['drops', 'money', 'rulebook', 'lab', 'hood', 'lightning', 'try'];
+  const without = (id: string) => CURIOUS.filter((s) => s !== id);
+  const base = { since: hoursAgo(24), now: NOW, length: 'standard' as const, level: 'curious' as const, sections: CURIOUS, frequency: 'daily' as const };
   const ids = (sections: NewsletterSection[], id?: string) =>
     sections.filter((s) => !id || s.id === id).flatMap((s) => s.articles.map((a) => a.id));
   const covered = (n: number) => Array.from({ length: n }, (_, i) => ({ source: `Outlet ${i}`, url: `https://o.test/${i}` }));
@@ -336,7 +339,7 @@ describe('planIssue', () => {
     const many = (section: string, n: number, score: number) =>
       Array.from({ length: n }, (_, i) => story(`${section}-${score}-${i}`, { section, score, image: undefined }));
     const pool = [story('lead', { score: 5, alsoCoveredBy: covered(3) }), ...many('rulebook', 6, 5), ...many('lab', 3, 4), ...many('money', 3, 3), ...many('drops', 2, 3)];
-    const plan = (length: 'quick' | 'standard' | 'deep') => planIssue(pool, { ...base, length, lightning: false });
+    const plan = (length: 'quick' | 'standard' | 'deep') => planIssue(pool, { ...base, length, sections: without('lightning') });
 
     expect(plan('quick').map((s) => [s.id, s.articles.length])).toEqual([['big-one', 1], ['rulebook', 4]]);
     expect(plan('standard').map((s) => [s.id, s.articles.length])).toEqual([['big-one', 1], ['money', 2], ['rulebook', 4], ['lab', 3]]);
@@ -361,7 +364,82 @@ describe('planIssue', () => {
 
     expect(ids(planIssue(pool, { ...base, length: 'standard' }), 'lightning')).toHaveLength(5);
     expect(ids(planIssue(pool, { ...base, length: 'deep' }), 'lightning')).toHaveLength(8);
-    expect(planIssue(pool, { ...base, lightning: false }).map((s) => s.id)).not.toContain('lightning');
+    expect(planIssue(pool, { ...base, sections: without('lightning') }).map((s) => s.id)).not.toContain('lightning');
+  });
+
+  describe('the reader’s settings', () => {
+    it('ranks stories inside each section by score plus the reader’s weight for their topic', () => {
+      const pool = [
+        story('lead', { score: 5, alsoCoveredBy: covered(3) }),
+        story('business-4', { score: 4, topic: 'business' }),
+        story('chips-3', { score: 3, topic: 'chips', publishedAt: hoursAgo(2) }),
+        story('robots-4', { score: 4, topic: 'robots', publishedAt: hoursAgo(1) }),
+      ];
+      expect(ids(planIssue(pool, base), 'money')).toEqual(['robots-4', 'business-4', 'chips-3']);
+      const tuned = planIssue(pool, { ...base, topicWeights: { chips: 1, robots: -1 } });
+      expect(ids(tuned, 'money')).toEqual(['chips-3', 'business-4', 'robots-4']); // 4 (newer), 4, 3
+    });
+
+    it('never lets topic settings change The Big One', () => {
+      const pool = [story('chips-giant', { score: 5, topic: 'chips', alsoCoveredBy: covered(3) }), story('liked', { score: 4, topic: 'robots' })];
+      expect(ids(planIssue(pool, { ...base, topicWeights: { chips: -1, robots: 1 } }), 'big-one')).toEqual(['chips-giant']);
+    });
+
+    it('leaves out a section the reader switched off, while a big story from it can still be a one-liner', () => {
+      const pool = [
+        story('lead', { score: 5, alsoCoveredBy: covered(3) }),
+        story('big-law', { section: 'rulebook', score: 5 }),
+        story('small-law', { section: 'rulebook', score: 4 }),
+        story('deal', { score: 3 }),
+      ];
+      const plan = planIssue(pool, { ...base, sections: without('rulebook') });
+      expect(plan.map((s) => s.id)).toEqual(['big-one', 'money', 'lightning']);
+      expect(ids(plan, 'lightning')).toEqual(['big-law']);
+    });
+
+    it('leaves out Try This when the reader switched it off', () => {
+      const tool = { name: 'Gemini Live', what: 'Talk to Gemini.', url: 'https://g.test/live' };
+      expect(planIssue([story('lead')], { ...base, sections: without('try'), tryThis: tool }).map((s) => s.id)).not.toContain('try');
+    });
+
+    it('gives builders Under the Hood, after Lab Notes', () => {
+      const pool = [story('lead', { score: 5, alsoCoveredBy: covered(3) }), story('kv-cache', { section: 'hood', score: 4 }), story('paper', { section: 'lab', score: 4 })];
+      const plan = planIssue(pool, { ...base, level: 'builder', sections: BUILDER });
+      expect(plan.map((s) => s.id)).toEqual(['big-one', 'lab', 'hood']);
+      expect(plan.find((s) => s.id === 'hood')).toMatchObject({ title: 'Under the Hood' });
+    });
+
+    it('leads builders with an engineering story when it is the biggest, but never curious readers', () => {
+      const pool = [story('open-weights', { section: 'hood', score: 5, alsoCoveredBy: covered(3) }), story('launch', { section: 'drops', score: 4 })];
+      expect(ids(planIssue(pool, { ...base, level: 'builder', sections: BUILDER }), 'big-one')).toEqual(['open-weights']);
+      expect(ids(planIssue(pool, base), 'big-one')).toEqual(['launch']);
+    });
+  });
+
+  describe('Outside Your Bubble', () => {
+    const pool = [
+      story('lead', { score: 5, alsoCoveredBy: covered(3) }),
+      story('robots-strong', { section: 'lab', topic: 'robots', score: 4, alsoCoveredBy: covered(1) }),
+      story('robots-weak', { section: 'lab', topic: 'robots', score: 3, alsoCoveredBy: covered(5) }),
+      ...Array.from({ length: 9 }, (_, i) => story(`money-${i}`, { section: i < 4 ? 'money' : i < 8 ? 'rulebook' : 'drops', score: 4 })),
+    ];
+    const opts = { ...base, sections: without('lightning'), topicWeights: { robots: -1 }, bubble: ['robots'] };
+
+    it('picks one strong story from a topic the reader set to Less, after the sections and before Try This', () => {
+      const plan = planIssue(pool, opts);
+      expect(ids(plan, 'bubble')).toEqual(['robots-strong']);
+      expect(plan.find((s) => s.id === 'bubble')).toMatchObject({ title: 'Outside Your Bubble', description: 'You set Robots & Physical AI to Less, but this one is worth a look.' });
+      expect(plan.map((s) => s.id).at(-1)).toBe('bubble');
+    });
+
+    it('skips a story already in the issue, and has nothing when no story from those topics is strong', () => {
+      const weak = pool.filter((a) => a.id !== 'robots-strong');
+      expect(planIssue(weak, opts).map((s) => s.id)).not.toContain('bubble');
+      const inIssue = planIssue(pool, { ...opts, length: 'deep' });
+      expect(ids(inIssue, 'lab')).toContain('robots-strong');
+      expect(inIssue.map((s) => s.id)).not.toContain('bubble');
+      expect(planIssue(pool, { ...opts, bubble: [] }).map((s) => s.id)).not.toContain('bubble');
+    });
   });
 
   it('puts stories from outlets readers flagged after the rest, without leaving them out', () => {

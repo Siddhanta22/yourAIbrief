@@ -193,13 +193,16 @@ enum EmailStatus {
   FAILED
 } 
 // The day's extras (AI term, tool of the week, quiz), written by Claude from
-// the week's stories. One row per UTC day; issues use the newest written one.
+// the week's stories, plus builders' trending model from Hugging Face. One row
+// per UTC day; issues use the newest set that has each.
 model BriefExtras {
-  id        String    @id @default(cuid())
-  day       String    @unique // YYYY-MM-DD (UTC)
-  term      Json?
-  tool      Json?
-  quiz      Json?
+  id          String    @id @default(cuid())
+  day         String    @unique // YYYY-MM-DD (UTC)
+  term        Json?
+  tool        Json?
+  quiz        Json?
+  builderTerm Json?
+  builderTool Json? // saved by the hourly run, not Claude (see trendingModels)
   sentFrom  Json? // the stories Claude was given, to check its answer against
   batchId   String?
   attempts  Int       @default(0)

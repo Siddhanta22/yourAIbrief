@@ -11,7 +11,7 @@ const story = (n: number, h = 1, outlets = 0) => ({
   publishedAt: hoursAgo(h),
   alsoCoveredBy: Array.from({ length: outlets }, (_, i) => ({ source: `Outlet ${i}`, url: `https://o.test/${n}/${i}` })),
 });
-const DRAFT: ExtrasDraft = { term: { term: 'Story', explanation: 'A story.', url: 'https://n.test/1' }, tool: null, quiz: null };
+const DRAFT: ExtrasDraft = { term: { term: 'Story', explanation: 'A story.', url: 'https://n.test/1' }, builderTerm: null, tool: null, quiz: null };
 
 // Claude stand-in: each batch "finishes" once collected after it was submitted.
 class FakeWriter implements StoryWriter {
@@ -184,7 +184,7 @@ describe('refreshNotes: the day’s extras', () => {
     expect(writer.batches.get('batch-2')!.extrasFrom).toBeDefined();
     writer.finish('batch-2', [], [], null);
     await refreshNotes({ pool, store, writer, now: NOW });
-    expect(store.extras.get('2026-12-07')!.draft).toEqual({ term: null, tool: null, quiz: null });
+    expect(store.extras.get('2026-12-07')!.draft).toEqual({ term: null, builderTerm: null, tool: null, quiz: null });
     expect(writer.batches.size).toBe(2);
   });
 });

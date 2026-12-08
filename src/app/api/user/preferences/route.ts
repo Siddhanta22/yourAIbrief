@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { STORY_TOPIC_IDS, isStoryTopicId } from '@/lib/taxonomy';
 import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -141,10 +142,13 @@ export async function POST(req: NextRequest) {
             ...(timezone ? { timezone } : {}),
           },
         });
-        await tx.userInterest.deleteMany({ where: { userId: u.id } });
-        if (topics.length > 0) {
+        // Old-style topic picks only: rows for the new topics hold the reader's
+        // More / Normal / Less settings, set on /preferences.
+        const oldPicks = topics.filter((category: string) => !isStoryTopicId(category));
+        await tx.userInterest.deleteMany({ where: { userId: u.id, category: { notIn: [...STORY_TOPIC_IDS] } } });
+        if (oldPicks.length > 0) {
           await tx.userInterest.createMany({
-            data: topics.map((category) => ({ userId: u.id, category })),
+            data: oldPicks.map((category: string) => ({ userId: u.id, category })),
             skipDuplicates: true,
           });
         }

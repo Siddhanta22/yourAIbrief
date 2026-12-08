@@ -50,6 +50,7 @@ export async function GET(request: NextRequest) {
               url: story.url,
               title: story.title,
               topic: story.topic,
+              section: story.section,
             },
           },
         });

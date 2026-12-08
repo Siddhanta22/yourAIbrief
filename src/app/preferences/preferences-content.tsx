@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
-import { TOPICS } from '@/lib/topics';
+import { STORY_SECTIONS, STORY_TOPICS, isStoryTopicId } from '@/lib/taxonomy';
+import { MIN_SECTIONS_ON, SWITCHABLE_SECTIONS, shownSections, type Level, type SwitchableSection } from '@/lib/readerPrefs';
+import type { TopicSetting } from '@/lib/feedback';
 
 type Length = 'quick' | 'standard' | 'deep';
 type Frequency = 'daily' | 'weekly' | 'monthly';
@@ -12,17 +14,43 @@ type Frequency = 'daily' | 'weekly' | 'monthly';
 interface Reader {
   email: string;
   isActive: boolean;
-  topics: string[];
+  topics: Record<string, { setting: TopicSetting; byHand: boolean; tuned: 'up' | 'down' | null }>;
   preferredSendTime: string;
   timezone: string;
   frequency: Frequency;
   dayOfWeek: string;
   dayOfMonth: number;
   length: Length;
-  extraStories: boolean;
+  level: Level;
+  sections: Partial<Record<SwitchableSection, boolean>>;
   pausedUntil: string | null;
   unsubscribeUrl: string;
 }
+
+const LEVELS: { id: Level; label: string; detail: string }[] = [
+  { id: 'builder', label: '🛠️ I build with it', detail: 'Technical “why it matters” lines, 🔧 Under the Hood, and a trending model to try' },
+  { id: 'curious', label: '☕ I’m just keeping up', detail: 'Plain-English “why it matters” lines and an app to try' },
+];
+
+const SETTINGS: { id: TopicSetting; label: string }[] = [
+  { id: 'less', label: 'Less' },
+  { id: 'normal', label: 'Normal' },
+  { id: 'more', label: 'More' },
+];
+
+const SECTION_NAMES: Record<SwitchableSection, { label: string; description: string }> = {
+  ...(Object.fromEntries(STORY_SECTIONS.map((s) => [s.id, { label: `${s.emoji} ${s.label}`, description: s.description }])) as Record<
+    (typeof STORY_SECTIONS)[number]['id'],
+    { label: string; description: string }
+  >),
+  lightning: { label: '⚡ Lightning Round', description: 'Everything else worth knowing, one line each.' },
+  try: { label: '🎁 Try This', description: 'One thing to try today.' },
+};
+
+const topicName = (id: string) => {
+  const t = STORY_TOPICS.find((x) => x.id === id);
+  return t ? `${t.emoji} ${t.label}` : id;
+};
 
 const LENGTHS: { id: Length; label: string; detail: string }[] = [
   { id: 'quick', label: 'Skim ⚡', detail: 'The Big One plus up to 4 stories and 3 one-liners, about 2 minutes' },
@@ -133,17 +161,31 @@ export default function PreferencesContent() {
 
   const paused = reader.pausedUntil && new Date(reader.pausedUntil).getTime() > Date.now() ? reader.pausedUntil : null;
   const set = (patch: Partial<Reader>) => setDraft({ ...draft, ...patch });
-  const toggleTopic = (id: string) =>
-    set({ topics: draft.topics.includes(id) ? draft.topics.filter((t) => t !== id) : [...draft.topics, id] });
+  // Picking what a topic already follows from votes leaves it following them.
+  const setTopic = (id: string, setting: TopicSetting) => {
+    const saved = reader.topics[id];
+    const next = saved && !saved.byHand && saved.setting === setting ? saved : { setting, byHand: true, tuned: null };
+    set({ topics: { ...draft.topics, [id]: next } });
+  };
+  const shown = new Set<string>(shownSections(draft));
+  const toggleSection = (id: SwitchableSection) => set({ sections: { ...draft.sections, [id]: !shown.has(id) } });
+
+  // Only the topics the reader touched become theirs; the rest keep following their votes.
+  const changedTopics = Object.fromEntries(
+    Object.entries(draft.topics)
+      .filter(([id, t]) => t.byHand && (!reader.topics[id]?.byHand || reader.topics[id].setting !== t.setting))
+      .map(([id, t]) => [id, t.setting])
+  );
 
   const saveAll = () =>
     save(
       {
-        topics: draft.topics,
+        topicSettings: changedTopics,
         preferredSendTime: draft.preferredSendTime,
         change: {
           length: draft.length,
-          extraStories: draft.extraStories,
+          level: draft.level,
+          sections: draft.sections,
           frequency: draft.frequency,
           dayOfWeek: draft.dayOfWeek,
           dayOfMonth: draft.dayOfMonth,
@@ -168,27 +210,27 @@ export default function PreferencesContent() {
         actions: [{ label: 'Yes, switch to Dive', run: () => save({ change: { length: 'deep' } }, 'Done. Your briefs are now Dive 📚') }],
       };
     }
-    if (offer === 'drop' && reader.topics.includes(offerTopic)) {
-      const label = TOPICS.find((t) => t.id === offerTopic)?.label ?? offerTopic;
+    if (offer === 'less' && isStoryTopicId(offerTopic) && reader.topics[offerTopic]?.setting !== 'less') {
+      const label = topicName(offerTopic);
       return {
-        title: `Drop ${label}?`,
-        body: 'You’ve marked a few of these stories as not your topic. Your brief will stop including them. You can add it back any time below.',
-        actions: [
-          {
-            label: `Yes, drop ${label}`,
-            run: () => save({ topics: reader.topics.filter((t) => t !== offerTopic) }, `Done. ${label} is out of your brief.`),
-          },
-        ],
+        title: `Show fewer ${label} stories?`,
+        body: 'You’ve marked a few of these as not your topic. They’ll rank lower in every section; a really big one can still reach you. You can change it any time below.',
+        actions: [{ label: 'Yes, show fewer', run: () => save({ topicSettings: { [offerTopic]: 'less' } }, `Done. You’ll see fewer ${label} stories.`) }],
       };
     }
-    if (offer === 'add' && TOPICS.some((t) => t.id === offerTopic) && !reader.topics.includes(offerTopic)) {
-      const label = TOPICS.find((t) => t.id === offerTopic)!.label;
+    if (offer === 'add' && isStoryTopicId(offerTopic) && reader.topics[offerTopic]?.setting !== 'more') {
+      const label = topicName(offerTopic);
       return {
-        title: `Add ${label}?`,
-        body: 'You’ve been reading these stories anyway. Your brief will include a section for them.',
-        actions: [
-          { label: `Yes, add ${label}`, run: () => save({ topics: [...reader.topics, offerTopic] }, `Done. ${label} is in your brief.`) },
-        ],
+        title: `Show more ${label} stories?`,
+        body: 'You’ve been reading these stories anyway. They’ll rank higher in every section.',
+        actions: [{ label: 'Yes, show more', run: () => save({ topicSettings: { [offerTopic]: 'more' } }, `Done. You’ll see more ${label} stories.`) }],
+      };
+    }
+    if (offer === 'builder' && reader.level !== 'builder') {
+      return {
+        title: 'Switch to the builder version?',
+        body: 'Same stories, with technical “why it matters” lines, 🔧 Under the Hood for engineering detail, and a trending model to try.',
+        actions: [{ label: 'Yes, switch me', run: () => save({ change: { level: 'builder' } }, 'Done. You’re on the builder version.') }],
       };
     }
     if (offer === 'stay') {
@@ -278,23 +320,85 @@ export default function PreferencesContent() {
         )}
 
         <section className={card}>
-          <h2 className={heading}>Topics</h2>
-          <p className={`${muted} mb-4`}>Your brief leads with these.</p>
+          <h2 className={`${heading} mb-4`}>Your level</h2>
           <div className="grid sm:grid-cols-2 gap-2">
-            {TOPICS.map((t) => (
-              <label key={t.id} className="flex items-center gap-2 text-gray-800 dark:text-neutral-200">
-                <input type="checkbox" checked={draft.topics.includes(t.id)} onChange={() => toggleTopic(t.id)} />
-                {t.label}
-              </label>
+            {LEVELS.map((l) => (
+              <button
+                key={l.id}
+                type="button"
+                onClick={() => set({ level: l.id })}
+                className={`text-left rounded-xl border-2 p-3 ${
+                  draft.level === l.id ? 'border-blue-600 bg-blue-50 dark:bg-neutral-700' : 'border-gray-200 dark:border-neutral-600'
+                }`}
+              >
+                <span className="block font-semibold text-gray-900 dark:text-neutral-100">{l.label}</span>
+                <span className={muted}>{l.detail}</span>
+              </button>
             ))}
           </div>
-          <label className="flex items-start gap-2 mt-5 text-gray-800 dark:text-neutral-200">
-            <input type="checkbox" className="mt-1" checked={draft.extraStories} onChange={() => set({ extraStories: !draft.extraStories })} />
-            <span>
-              ⚡ Lightning Round
-              <span className={`block ${muted}`}>Everything else worth knowing, one line each, near the end of your brief.</span>
-            </span>
-          </label>
+        </section>
+
+        <section className={card}>
+          <h2 className={heading}>Topics</h2>
+          <p className={`${muted} mb-4`}>Every topic can reach you. More puts its stories higher in each section; Less puts them lower.</p>
+          <div className="space-y-2">
+            {STORY_TOPICS.map((t) => {
+              const now = draft.topics[t.id];
+              return (
+                <div key={t.id} className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-gray-800 dark:text-neutral-200">
+                    {t.emoji} {t.label}
+                    {now?.tuned && <span className={`ml-2 text-xs ${muted}`}>Tuned from your votes {now.tuned === 'up' ? '↑' : '↓'}</span>}
+                  </span>
+                  <div className="inline-flex rounded-lg border border-gray-200 dark:border-neutral-600 overflow-hidden" role="radiogroup" aria-label={t.label}>
+                    {SETTINGS.map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={now?.setting === o.id}
+                        onClick={() => setTopic(t.id, o.id)}
+                        className={`px-3 py-1 text-sm ${
+                          now?.setting === o.id ? 'bg-blue-600 text-white' : 'text-gray-700 dark:text-neutral-300 hover:bg-gray-50 dark:hover:bg-neutral-700'
+                        }`}
+                      >
+                        {o.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className={card}>
+          <h2 className={heading}>Sections</h2>
+          <p className={`${muted} mb-4`}>
+            Switch off what you don’t want. A really big story from a switched-off section can still reach you as a one-liner. At least {MIN_SECTIONS_ON} stay on.
+          </p>
+          <div className="space-y-3">
+            <label className="flex items-start gap-2 text-gray-800 dark:text-neutral-200">
+              <input type="checkbox" className="mt-1" checked disabled />
+              <span>
+                ⭐ The Big One <span className={muted}>(always on)</span>
+                <span className={`block ${muted}`}>The story everyone will be talking about.</span>
+              </span>
+            </label>
+            {SWITCHABLE_SECTIONS.map((id) => {
+              const on = shown.has(id);
+              const last = on && shown.size <= MIN_SECTIONS_ON;
+              return (
+                <label key={id} className="flex items-start gap-2 text-gray-800 dark:text-neutral-200">
+                  <input type="checkbox" className="mt-1" checked={on} disabled={last} onChange={() => toggleSection(id)} />
+                  <span>
+                    {SECTION_NAMES[id].label}
+                    <span className={`block ${muted}`}>{SECTION_NAMES[id].description}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
         </section>
 
         <section className={card}>
