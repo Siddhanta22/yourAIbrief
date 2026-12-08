@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Mail, MessageSquare, Send } from 'lucide-react';
-import { NewsGrid } from '@/components/ui/NewsGrid';
-import toast from 'react-hot-toast';
+import { Mail, MessageSquare, Send, Copy, CheckCircle } from 'lucide-react';
+import { CONTACT_LIMITS } from '@/lib/contactLimits';
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -13,41 +12,49 @@ export default function ContactPage() {
     message: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [sent, setSent] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setIsSubmitting(true);
-    
+    setError('');
+    setCopied(false);
+
     try {
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
       });
-
-      const data = await response.json();
-
-      if (data.success) {
-        toast.success(data.message || 'Message sent successfully!');
-        // Reset form
-        setFormData({
-          name: '',
-          email: '',
-          subject: '',
-          message: ''
-        });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.success) {
+        setSent(true);
+        setFormData({ name: '', email: '', subject: '', message: '' });
       } else {
-        toast.error(data.message || 'Failed to send message. Please try again.');
+        // The form keeps what they wrote, so nothing is lost.
+        setError(data.message || 'Your message didn’t go through. Please copy it and try again.');
       }
-    } catch (error) {
-      console.error('Contact form error:', error);
-      toast.error('Network error. Please try again later.');
+    } catch {
+      setError('We couldn’t reach the server. Check your connection, then try again. Your message is still here.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const copyMessage = async () => {
+    try {
+      await navigator.clipboard.writeText(`${formData.subject}\n\n${formData.message}`);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setSent(false);
     setFormData({
       ...formData,
       [e.target.name]: e.target.value
@@ -87,6 +94,7 @@ export default function ContactPage() {
                     name="name"
                     value={formData.name}
                     onChange={handleChange}
+                    maxLength={CONTACT_LIMITS.name}
                     required
                     className="w-full px-4 py-3 border border-gray-300 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800 text-gray-900 dark:text-neutral-100 placeholder-gray-400 dark:placeholder-neutral-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Your name"
@@ -102,6 +110,7 @@ export default function ContactPage() {
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
+                    maxLength={254}
                     required
                     className="w-full px-4 py-3 border border-gray-300 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800 text-gray-900 dark:text-neutral-100 placeholder-gray-400 dark:placeholder-neutral-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="your@email.com"
@@ -117,6 +126,7 @@ export default function ContactPage() {
                     name="subject"
                     value={formData.subject}
                     onChange={handleChange}
+                    maxLength={CONTACT_LIMITS.subject}
                     required
                     className="w-full px-4 py-3 border border-gray-300 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800 text-gray-900 dark:text-neutral-100 placeholder-gray-400 dark:placeholder-neutral-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="What's this about?"
@@ -131,12 +141,31 @@ export default function ContactPage() {
                     name="message"
                     value={formData.message}
                     onChange={handleChange}
+                    maxLength={CONTACT_LIMITS.message}
+                    minLength={10}
                     required
                     rows={6}
                     className="w-full px-4 py-3 border border-gray-300 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800 text-gray-900 dark:text-neutral-100 placeholder-gray-400 dark:placeholder-neutral-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Tell us what's on your mind..."
                   />
                 </div>
+                {error && (
+                  <div role="alert" className="rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-700 dark:text-red-300">
+                    <p>{error}</p>
+                    {formData.message && (
+                      <button type="button" onClick={copyMessage} className="mt-2 inline-flex items-center gap-1.5 font-medium underline">
+                        <Copy className="w-4 h-4" aria-hidden="true" />
+                        {copied ? 'Copied' : 'Copy my message'}
+                      </button>
+                    )}
+                  </div>
+                )}
+                {sent && (
+                  <div role="status" className="rounded-lg border border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-950/40 p-4 text-sm text-green-800 dark:text-green-300 flex gap-2">
+                    <CheckCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+                    <p>Thanks! Your message is in. We read every message and reply to the address you gave.</p>
+                  </div>
+                )}
                 <button
                   type="submit"
                   disabled={isSubmitting}
@@ -166,7 +195,7 @@ export default function ContactPage() {
                   <div>
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-neutral-100 mb-2">Email</h3>
                     <p className="text-gray-600 dark:text-neutral-400">hello@youraibrief.com</p>
-                    <p className="text-sm text-gray-500 dark:text-neutral-500">We typically respond within 24 hours</p>
+                    <p className="text-sm text-gray-500 dark:text-neutral-500">We read every message</p>
                   </div>
                 </div>
                 <div className="flex items-start">
@@ -184,15 +213,15 @@ export default function ContactPage() {
                 <div className="space-y-4">
                   <div>
                     <h4 className="font-medium text-gray-900 dark:text-neutral-100">How often do you send newsletters?</h4>
-                    <p className="text-sm text-gray-600 dark:text-neutral-400">We send daily newsletters with the latest AI developments.</p>
+                    <p className="text-sm text-gray-600 dark:text-neutral-400">Daily, weekly or monthly: you pick the day and the hour when you sign up, and can change them any time.</p>
                   </div>
                   <div>
                     <h4 className="font-medium text-gray-900 dark:text-neutral-100">Is the newsletter free?</h4>
-                    <p className="text-sm text-gray-600 dark:text-neutral-400">Yes, our basic newsletter is completely free to subscribe.</p>
+                    <p className="text-sm text-gray-600 dark:text-neutral-400">Yes, it’s free.</p>
                   </div>
                   <div>
                     <h4 className="font-medium text-gray-900 dark:text-neutral-100">Can I unsubscribe anytime?</h4>
-                    <p className="text-sm text-gray-600 dark:text-neutral-400">Absolutely! You can unsubscribe with one click from any email.</p>
+                    <p className="text-sm text-gray-600 dark:text-neutral-400">Yes. Every brief has an unsubscribe link at the bottom, and it takes one click.</p>
                   </div>
                 </div>
               </div>
@@ -201,13 +230,6 @@ export default function ContactPage() {
         </div>
       </section>
 
-      {/* News Grid */}
-      <NewsGrid 
-        title="Recent AI News"
-        subtitle="Stay informed with the latest developments"
-        maxCards={6}
-        showTitle={true}
-      />
     </main>
   );
 }
