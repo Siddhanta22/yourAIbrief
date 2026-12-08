@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Mail, Check } from 'lucide-react';
 import { STORY_TOPICS } from '@/lib/taxonomy';
 import { LEVEL_OPTIONS, type Level } from '@/lib/readerPrefs';
-import { MAX_SIGNUP_TOPICS } from '@/lib/subscribeInput';
+import { MAX_SIGNUP_TOPICS, SEND_HOURS } from '@/lib/subscribeInput';
 
 const STEPS = 4;
 
@@ -312,14 +312,12 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
               </div>
             )}
             <div>
-              <label className="block text-sm font-medium text-neutral-900 dark:text-neutral-100 mb-2">Preferred Delivery Time</label>
-              <input
-                type="time"
-                className="input-field"
-                required
-                value={timeOfDay}
-                onChange={e => setTimeOfDay(e.target.value)}
-              />
+              <label className="block text-sm font-medium text-neutral-900 dark:text-neutral-100 mb-2">Delivery time (your time)</label>
+              <select className="input-field" value={timeOfDay} onChange={(e) => setTimeOfDay(e.target.value)}>
+                {SEND_HOURS.map((h) => (
+                  <option key={h.value} value={h.value}>{h.label}</option>
+                ))}
+              </select>
             </div>
             <button
               type="submit"

@@ -3,7 +3,7 @@ import { readerSummary } from './readerSummary';
 
 const reader = {
   preferences: { frequency: 'weekly', dayOfWeek: 'Friday', length: 'quick', level: 'builder' },
-  preferredSendTime: '07:30',
+  preferredSendTime: '07:00',
   timezone: 'Europe/London',
   userInterests: [
     { category: 'chips', weight: 1 },
@@ -21,7 +21,7 @@ describe('readerSummary', () => {
       more: ['Chips & Energy', 'Robots & Physical AI'],
       less: ['Culture & Society'],
       length: 'Skim ⚡',
-      schedule: 'Every Friday at 7:30 AM (London time)',
+      schedule: 'Every Friday at 7:00 AM (London time)',
     });
   });
 

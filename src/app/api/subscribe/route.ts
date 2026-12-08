@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { SimpleEmailService } from '@/lib/simple-email';
 import { createSignInToken, buildVerifyLink } from '@/lib/verificationToken';
-import { parseSubscribeInput } from '@/lib/subscribeInput';
-import { SETTING_WEIGHT } from '@/lib/feedback';
+import { parseSubscribeInput, signupSettings } from '@/lib/subscribeInput';
+import type { Prisma } from '@prisma/client';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -16,10 +16,11 @@ export async function POST(request: NextRequest) {
   if (!parsed.ok) {
     return NextResponse.json({ success: false, message: parsed.message }, { status: 400 });
   }
-  const { email, name, level, topics, preferredSendTime, frequency, dayOfWeek, dayOfMonth, timezone } = parsed.data;
+  const { email, name, level, preferredSendTime, frequency, dayOfWeek, dayOfMonth, timezone } = parsed.data;
 
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing?.isActive) {
+  const existing = await prisma.user.findUnique({ where: { email }, include: { userInterests: true } });
+  // Signed in once but never subscribed (no send time yet) counts as new.
+  if (existing?.isActive && existing.preferredSendTime) {
     return NextResponse.json({
       success: false,
       alreadySubscribed: true,
@@ -27,11 +28,12 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  const settings = signupSettings(existing && { preferences: existing.preferences, topics: existing.userInterests }, parsed.data);
   const profile = {
-    name: name || null,
+    name: name || existing?.name || null,
     preferredSendTime,
     timezone,
-    preferences: { frequency, dayOfWeek, dayOfMonth, level },
+    preferences: settings.preferences as Prisma.InputJsonObject,
     isActive: true,
   };
 
@@ -42,9 +44,8 @@ export async function POST(request: NextRequest) {
       ? await tx.user.update({ where: { id: existing.id }, data: { ...profile, emailVerified: null } })
       : await tx.user.create({ data: { ...profile, email } });
     await tx.userInterest.deleteMany({ where: { userId: u.id } });
-    // Topics picked at signup are set to More by the reader's own hand.
-    if (topics.length > 0) {
-      await tx.userInterest.createMany({ data: topics.map((category) => ({ userId: u.id, category, weight: SETTING_WEIGHT.more })) });
+    if (settings.topics.length > 0) {
+      await tx.userInterest.createMany({ data: settings.topics.map((t) => ({ userId: u.id, ...t })) });
     }
     return u;
   });
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
     const verifyLink = buildVerifyLink(user.email, token, process.env.NEXTAUTH_URL || request.nextUrl.origin);
     emailSent = await new SimpleEmailService().sendWelcomeEmail(user.email, user.name || undefined, verifyLink, {
       level,
-      topics,
+      topics: settings.topics.filter((t) => t.weight > 0).map((t) => t.category), // kept settings too, for a returning reader
       frequency,
       preferredSendTime,
       dayOfWeek,

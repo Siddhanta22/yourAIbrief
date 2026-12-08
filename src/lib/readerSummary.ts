@@ -1,6 +1,7 @@
 import { LENGTH_NAMES, LEVEL_NAMES, readerPrefs } from './readerPrefs';
 import { chosenSettings } from './feedback';
 import { STORY_TOPICS } from './taxonomy';
+import { hourLabel } from './subscribeInput';
 
 // A reader's settings in their own words, for the dashboard.
 
@@ -18,10 +19,12 @@ function ordinal(n: number): string {
   return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
 }
 
+// Briefs go out on the hour (the job runs hourly), so a time saved with
+// minutes is shown as the hour it really goes out.
 function clock(hhmm: string): string {
-  const [h, m] = hhmm.split(':').map(Number);
-  if (Number.isNaN(h) || Number.isNaN(m)) return hhmm;
-  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+  const h = Number(hhmm.split(':')[0]);
+  if (!/^\d{1,2}:\d{2}$/.test(hhmm) || h > 23) return hhmm;
+  return hourLabel(h);
 }
 
 // "Every Monday at 8:00 AM (New York time)"

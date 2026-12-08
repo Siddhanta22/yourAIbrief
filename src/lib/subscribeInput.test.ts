@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { parseSubscribeInput } from './subscribeInput';
+import { parseSubscribeInput, signupSettings } from './subscribeInput';
 
 const valid = {
   email: '  Alice@Example.com ',
   name: 'Alice',
   level: 'curious',
   topics: ['science', 'policy'],
-  preferredSendTime: '08:30',
+  preferredSendTime: '07:00',
   frequency: 'weekly',
   dayOfWeek: 'Friday',
   timezone: 'Asia/Kolkata',
@@ -53,8 +53,13 @@ describe('parseSubscribeInput', () => {
       timezone: 'Asia/Kolkata',
       frequency: 'weekly',
       dayOfWeek: 'Friday',
-      preferredSendTime: '08:30',
+      preferredSendTime: '07:00',
     });
+  });
+
+  it('takes a whole hour only, since briefs go out on the hour', () => {
+    expect(parseSubscribeInput({ ...valid, preferredSendTime: '23:00' }).ok).toBe(true);
+    expect(parseSubscribeInput({ ...valid, preferredSendTime: '07:30' }).ok).toBe(false);
   });
 
   it('falls back to UTC for a timezone the server does not recognise', () => {
@@ -65,5 +70,34 @@ describe('parseSubscribeInput', () => {
   it('rejects a weekday or day of month that does not exist', () => {
     expect(parseSubscribeInput({ ...valid, dayOfWeek: 'Funday' }).ok).toBe(false);
     expect(parseSubscribeInput({ ...valid, frequency: 'monthly', dayOfMonth: '32' }).ok).toBe(false);
+  });
+});
+
+describe('signupSettings', () => {
+  const answers = { level: 'builder' as const, topics: ['chips' as const], frequency: 'weekly' as const, dayOfWeek: 'Friday' as const, dayOfMonth: 1 };
+
+  it('starts a new reader from their answers, the topics they picked on More', () => {
+    expect(signupSettings(null, answers)).toEqual({
+      preferences: { frequency: 'weekly', dayOfWeek: 'Friday', dayOfMonth: 1, level: 'builder' },
+      topics: [{ category: 'chips', weight: 1 }],
+    });
+  });
+
+  it('keeps a returning reader’s length, sections and topic settings, with the new answers on top', () => {
+    const before = {
+      preferences: { frequency: 'daily', length: 'deep', level: 'curious', sections: { lightning: false }, pausedUntil: '2026-12-01T00:00:00Z' },
+      topics: [
+        { category: 'policy', weight: -1 },
+        { category: 'chips', weight: -1 },
+        { category: 'startups', weight: 1 }, // an old topic: dropped
+      ],
+    };
+    expect(signupSettings(before, answers)).toEqual({
+      preferences: { frequency: 'weekly', dayOfWeek: 'Friday', dayOfMonth: 1, level: 'builder', length: 'deep', sections: { lightning: false } },
+      topics: [
+        { category: 'policy', weight: -1 },
+        { category: 'chips', weight: 1 },
+      ],
+    });
   });
 });

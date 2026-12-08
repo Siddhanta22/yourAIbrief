@@ -78,15 +78,19 @@ describe('the confirm email', () => {
 });
 
 describe('describeSchedule', () => {
+  it('names the hour a brief really goes out, for a time saved with minutes before times were hourly', () => {
+    expect(describeSchedule({ frequency: 'daily', preferredSendTime: '07:30', timezone: 'UTC' })).toBe('Every day at 7:00 AM (UTC)');
+  });
+
   it('describes each frequency in plain words', () => {
     expect(describeSchedule({ frequency: 'daily', preferredSendTime: '08:00', timezone: 'America/New_York' })).toBe(
       'Every day at 8:00 AM (New York time)'
     );
-    expect(describeSchedule({ frequency: 'weekly', preferredSendTime: '18:30', dayOfWeek: 'Friday', timezone: 'UTC' })).toBe(
-      'Every Friday at 6:30 PM (UTC)'
+    expect(describeSchedule({ frequency: 'weekly', preferredSendTime: '18:00', dayOfWeek: 'Friday', timezone: 'UTC' })).toBe(
+      'Every Friday at 6:00 PM (UTC)'
     );
-    expect(describeSchedule({ frequency: 'monthly', preferredSendTime: '00:05', dayOfMonth: 22 })).toBe(
-      'On the 22nd of each month at 12:05 AM (UTC)'
+    expect(describeSchedule({ frequency: 'monthly', preferredSendTime: '00:00', dayOfMonth: 22 })).toBe(
+      'On the 22nd of each month at 12:00 AM (UTC)'
     );
   });
 });

@@ -7,12 +7,14 @@ import { AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
 import { STORY_SECTIONS, STORY_TOPICS, isStoryTopicId } from '@/lib/taxonomy';
 import { LEVEL_OPTIONS, MIN_SECTIONS_ON, SWITCHABLE_SECTIONS, shownSections, type Level, type SwitchableSection } from '@/lib/readerPrefs';
 import type { TopicSetting } from '@/lib/feedback';
+import { SEND_HOURS } from '@/lib/subscribeInput';
 
 type Length = 'quick' | 'standard' | 'deep';
 type Frequency = 'daily' | 'weekly' | 'monthly';
 
 interface Reader {
   email: string;
+  name: string | null;
   isActive: boolean;
   topics: Record<string, { setting: TopicSetting; byHand: boolean; tuned: 'up' | 'down' | null }>;
   preferredSendTime: string;
@@ -178,6 +180,7 @@ export default function PreferencesContent() {
       {
         topicSettings: changedTopics,
         preferredSendTime: draft.preferredSendTime,
+        name: draft.name ?? '',
         change: {
           length: draft.length,
           level: draft.level,
@@ -314,6 +317,19 @@ export default function PreferencesContent() {
             </button>
           </div>
         )}
+
+        <section className={card}>
+          <label className="block text-sm text-gray-700 dark:text-neutral-300">
+            Your name <span className="text-gray-500">(optional, so we can say hello)</span>
+            <input
+              type="text"
+              maxLength={100}
+              className="block mt-1 w-full border rounded-lg px-3 py-2 bg-white dark:bg-neutral-700"
+              value={draft.name ?? ''}
+              onChange={(e) => set({ name: e.target.value })}
+            />
+          </label>
+        </section>
 
         <section className={card}>
           <h2 className={`${heading} mb-4`}>Your level</h2>
@@ -460,12 +476,15 @@ export default function PreferencesContent() {
             )}
             <label className="text-sm text-gray-700 dark:text-neutral-300">
               At
-              <input
-                type="time"
+              <select
                 className="block mt-1 border rounded-lg px-3 py-2 bg-white dark:bg-neutral-700"
                 value={draft.preferredSendTime}
                 onChange={(e) => set({ preferredSendTime: e.target.value })}
-              />
+              >
+                {SEND_HOURS.map((h) => (
+                  <option key={h.value} value={h.value}>{h.label}</option>
+                ))}
+              </select>
             </label>
           </div>
           <p className={`${muted} mt-2`}>

@@ -12,8 +12,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, message: 'Email parameter is required' }, { status: 400 });
   }
 
-  const user = await prisma.user.findUnique({ where: { email }, select: { emailVerified: true, isActive: true } });
+  const user = await prisma.user.findUnique({ where: { email }, select: { emailVerified: true, isActive: true, preferredSendTime: true } });
   if (!user) return NextResponse.json({ exists: false });
 
-  return NextResponse.json({ exists: true, emailVerified: !!user.emailVerified, isActive: user.isActive });
+    // Signed in once but never subscribed (no send time): the form treats them as new.
+  return NextResponse.json({ exists: true, emailVerified: !!user.emailVerified, isActive: user.isActive && !!user.preferredSendTime });
 }
