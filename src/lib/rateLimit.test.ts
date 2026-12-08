@@ -32,7 +32,7 @@ describe('Limiter', () => {
   });
 
   it('allows everything when Redis fails', async () => {
-    const broken = { incr: async () => { throw new Error('down'); }, get: async () => { throw new Error('down'); }, del: async () => { throw new Error('down'); } };
+    const broken = { incr: async () => { throw new Error('down'); }, del: async () => { throw new Error('down'); } };
     const limiter = new Limiter(broken);
     for (let i = 0; i < 10; i++) expect((await limiter.hit(limit, 'a@x.com')).ok).toBe(true);
   });

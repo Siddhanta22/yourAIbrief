@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { SignInCodes, type CodeStore } from './signInCode';
-import { Limiter, memoryStore } from './rateLimit';
+import { Limiter, memoryStore, type CounterStore } from './rateLimit';
 
 // The VerificationToken table, in memory.
 function fakeTokens(): CodeStore {
@@ -21,10 +21,19 @@ function fakeTokens(): CodeStore {
   };
 }
 
+// Redis is a network hop away: every call takes a moment, so calls interleave.
+function overTheNetwork(store: CounterStore): CounterStore {
+  const hop = () => new Promise((r) => setTimeout(r, 1));
+  return {
+    incr: async (k, w) => (await hop(), store.incr(k, w)),
+    del: async (k) => (await hop(), store.del(k)),
+  };
+}
+
 function setup() {
   let now = Date.parse('2026-12-08T12:00:00Z');
   const clock = () => now;
-  const codes = new SignInCodes(fakeTokens(), new Limiter(memoryStore(clock)), clock);
+  const codes = new SignInCodes(fakeTokens(), new Limiter(overTheNetwork(memoryStore(clock))), clock);
   return { codes, advance: (ms: number) => (now += ms) };
 }
 
@@ -92,5 +101,13 @@ describe('sign-in codes', () => {
     advance(60 * 60 * 1000);
     const later = await codes.issue('ada@example.com');
     expect(await codes.redeem('ada@example.com', later)).toBe('ok');
+  });
+
+  it('counts guesses sent all at once, so a burst of 50 can’t hide the right one past the 5 tries', async () => {
+    const { codes } = setup();
+    const code = await codes.issue('ada@example.com');
+    const guesses = Array.from({ length: 49 }, (_, i) => String(i).padStart(6, '0')).filter((c) => c !== code);
+    const results = await Promise.all([...guesses, code].map((c) => codes.redeem('ada@example.com', c)));
+    expect(results.at(-1)).not.toBe('ok');
   });
 });

@@ -17,7 +17,6 @@ export interface Count {
 
 export interface CounterStore {
   incr(key: string, windowSec: number): Promise<Count>;
-  get(key: string): Promise<Count>;
   del(key: string): Promise<void>;
 }
 
@@ -32,24 +31,19 @@ export class Limiter {
 
   // Counts one more event and says whether it was within the limit.
   async hit(limit: Limit, id: string): Promise<Verdict> {
-    if (!this.store) return { ok: true };
-    try {
-      const { count, ttlSec } = await this.store.incr(this.key(limit, id), limit.windowSec);
-      return count <= limit.max ? { ok: true } : { ok: false, retryAfterSec: ttlSec };
-    } catch (error) {
-      console.error(`[rateLimit] ${limit.name} failed open:`, error);
-      return { ok: true };
-    }
+    const { count, ttlSec } = await this.tally(limit, id);
+    return count <= limit.max ? { ok: true } : { ok: false, retryAfterSec: ttlSec };
   }
 
-  // Whether the limit is already used up, without counting anything.
-  async used(limit: Limit, id: string): Promise<boolean> {
-    if (!this.store) return false;
+  // Counts one more event and returns the count so far (0 when limits are off).
+  // Counting first is what keeps parallel requests from slipping past a check.
+  async tally(limit: Limit, id: string): Promise<Count> {
+    if (!this.store) return { count: 0, ttlSec: 0 };
     try {
-      return (await this.store.get(this.key(limit, id))).count >= limit.max;
+      return await this.store.incr(this.key(limit, id), limit.windowSec);
     } catch (error) {
       console.error(`[rateLimit] ${limit.name} failed open:`, error);
-      return false;
+      return { count: 0, ttlSec: 0 };
     }
   }
 
@@ -82,9 +76,6 @@ export function memoryStore(now: () => number = Date.now): CounterStore {
       counts.set(key, c);
       return view(c);
     },
-    async get(key) {
-      return view(live(key));
-    },
     async del(key) {
       counts.delete(key);
     },
@@ -94,19 +85,17 @@ export function memoryStore(now: () => number = Date.now): CounterStore {
 export function redisStore(redis: Redis): CounterStore {
   return {
     async incr(key, windowSec) {
-      const p = redis.pipeline();
-      p.incr(key);
-      p.expire(key, windowSec, 'NX'); // the window starts at the first event
-      p.ttl(key);
-      const [count, , ttl] = await p.exec<[number, number, number]>();
-      return { count, ttlSec: ttl > 0 ? ttl : windowSec };
-    },
-    async get(key) {
-      const p = redis.pipeline();
-      p.get<number>(key);
-      p.ttl(key);
-      const [count, ttl] = await p.exec<[number | null, number]>();
-      return { count: Number(count ?? 0), ttlSec: Math.max(ttl, 0) };
+      // One transaction, so a counter never exists without its expiry.
+      const tx = redis.multi();
+      tx.incr(key);
+      tx.expire(key, windowSec, 'NX'); // the window starts at the first event
+      tx.ttl(key);
+      const [count, , ttl] = await tx.exec<[number, number, number]>();
+      if (ttl < 0) {
+        await redis.expire(key, windowSec); // never let a counter block forever
+        return { count, ttlSec: windowSec };
+      }
+      return { count, ttlSec: ttl };
     },
     async del(key) {
       await redis.del(key);

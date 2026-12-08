@@ -42,16 +42,20 @@ export class SignInCodes {
   async redeem(email: string, code: string): Promise<Redeemed> {
     const identifier = normalizeEmail(email);
     const { wrongCodesPerCode: perCode, wrongCodesPerAddress: perAddress } = LIMITS;
-    if ((await this.limiter.used(perCode, identifier)) || (await this.limiter.used(perAddress, identifier))) return 'locked';
+    // Every try counts before the code is checked, right or wrong.
+    const onCode = (await this.limiter.tally(perCode, identifier)).count;
+    const onAddress = (await this.limiter.tally(perAddress, identifier)).count;
+    if (onCode > perCode.max || onAddress > perAddress.max) {
+      await this.store.clear(identifier); // dead: ask for a new one
+      return 'locked';
+    }
 
     const digits = code.replace(/\D/g, '');
     const row = digits.length === 6 ? await this.store.take(hash(identifier, digits)) : null;
     if (row && row.identifier === identifier && row.expires.getTime() > this.now()) return 'ok';
 
-    await this.limiter.hit(perCode, identifier);
-    await this.limiter.hit(perAddress, identifier);
-    if ((await this.limiter.used(perCode, identifier)) || (await this.limiter.used(perAddress, identifier))) {
-      await this.store.clear(identifier); // dead: ask for a new one
+    if (onCode >= perCode.max || onAddress >= perAddress.max) {
+      await this.store.clear(identifier);
       return 'locked';
     }
     return 'wrong';
