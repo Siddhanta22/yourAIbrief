@@ -48,20 +48,22 @@ const schema = z.object({
 
 export type SubscribeInput = z.infer<typeof schema>;
 
-// What a reader can fix themselves; anything else came from the form, not them.
-const FRIENDLY: Record<string, string> = {
-  email: 'Please enter a valid email address.',
-  name: 'Please keep your name under 100 characters.',
-  topics: `Please pick up to ${MAX_SIGNUP_TOPICS} topics.`,
+// What a reader can fix themselves, by field and kind of problem; anything
+// else came from the form, not them.
+const FRIENDLY: Record<string, Partial<Record<string, string>>> = {
+  email: { invalid_format: 'Please enter a valid email address.', too_big: 'Please enter a valid email address.' },
+  name: { too_big: 'Please keep your name under 100 characters.' },
+  topics: { too_big: `Please pick up to ${MAX_SIGNUP_TOPICS} topics.`, custom: `Please pick up to ${MAX_SIGNUP_TOPICS} topics.` },
 };
+const FORM_PROBLEM = 'Something in the form didn’t look right. Please check it and try again.';
 
 export function parseSubscribeInput(
   body: unknown
 ): { ok: true; data: SubscribeInput } | { ok: false; message: string } {
   const result = schema.safeParse(body);
   if (!result.success) {
-    const field = result.error.issues[0].path[0];
-    return { ok: false, message: FRIENDLY[field as string] ?? 'Something in the form didn’t look right. Please check it and try again.' };
+    const issue = result.error.issues[0];
+    return { ok: false, message: FRIENDLY[String(issue.path[0])]?.[issue.code] ?? FORM_PROBLEM };
   }
   return { ok: true, data: result.data };
 }

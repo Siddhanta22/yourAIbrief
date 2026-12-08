@@ -35,6 +35,8 @@ describe('parseSubscribeInput', () => {
     expect(message({ ...valid, name: 'x'.repeat(101) })).toBe('Please keep your name under 100 characters.');
     expect(message({ ...valid, topics: ['chips', 'robots', 'science', 'work'] })).toBe('Please pick up to 3 topics.');
     expect(message({ ...valid, preferredSendTime: 'banana' })).toBe('Something in the form didn’t look right. Please check it and try again.');
+    expect(message({ ...valid, name: 42 })).toBe('Something in the form didn’t look right. Please check it and try again.');
+    expect(message({ ...valid, topics: 'chips' })).toBe('Something in the form didn’t look right. Please check it and try again.');
   });
 
   it('needs the reader to say how close they are to AI', () => {

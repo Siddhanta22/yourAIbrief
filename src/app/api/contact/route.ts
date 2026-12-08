@@ -23,7 +23,10 @@ const contactSchema = z.object({
 export async function POST(req: NextRequest) {
   const parsed = contactSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ success: false, message: parsed.error.issues[0].message }, { status: 400 });
+    const issue = parsed.error.issues[0];
+    // A field's own message, or a plain one when the request itself was broken.
+    const message = issue.path.length > 0 ? issue.message : 'Please fill in every field and try again.';
+    return NextResponse.json({ success: false, message }, { status: 400 });
   }
 
   const allowed = await limiter().hit(LIMITS.contactPerIp, clientIp(req.headers));
