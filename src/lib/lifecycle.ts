@@ -2,7 +2,7 @@
 // the first-week "Tune your brief" note, and checking in with quiet readers.
 // Pure functions over stored facts, so they're tested without a database.
 
-import { TOPIC_IDS } from './topics';
+import { isStoryTopicId } from './taxonomy';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -35,12 +35,12 @@ export function milestone(input: { issueNumber: number; joinedAt: Date; now: Dat
   return since <= ANNIVERSARY_WINDOW_DAYS * DAY_MS ? { kind: 'anniversary', years } : null;
 }
 
-// Topics the reader keeps clicking (two stories or more) without following them.
+// Topics the reader keeps clicking (two stories or more) but hasn't set by hand.
 // Ties go to the topic clicked first.
-export function suggestTopics(clicks: { topic: string; url: string }[], following: string[]): string[] {
+export function suggestTopics(clicks: { topic: string; url: string }[], chosen: string[]): string[] {
   const stories = new Map<string, Set<string>>();
   for (const c of clicks) {
-    if (following.includes(c.topic) || !(TOPIC_IDS as readonly string[]).includes(c.topic)) continue;
+    if (chosen.includes(c.topic) || !isStoryTopicId(c.topic)) continue;
     if (!stories.has(c.topic)) stories.set(c.topic, new Set());
     stories.get(c.topic)!.add(c.url);
   }

@@ -1,14 +1,32 @@
 import { describe, it, expect } from 'vitest';
-import { briefDay, dailyStories, mergeDay } from './dailyBrief';
+import { briefDay, dailyStories, dayTopics, mergeDay } from './dailyBrief';
 
-const story = (n: number, publishedAt: string, outlets = 0, category = 'ai-news') => ({
+const story = (n: number, publishedAt: string, outlets = 0, topic = 'models') => ({
   url: `https://n.test/${n}`,
   title: `Story ${n}`,
   summary: 'Source summary.',
   source: 'TechCrunch',
-  category,
+  topic,
   publishedAt: new Date(publishedAt),
   alsoCoveredBy: Array.from({ length: outlets }, (_, i) => ({ source: `Outlet ${i}`, url: `https://o.test/${n}/${i}` })),
+});
+
+describe('dayTopics', () => {
+  it('lists the topics a day’s stories are filed under, in the brief’s own topic order, for the filter buttons', () => {
+    const day = dailyStories(
+      [story(1, '2026-12-07T08:00:00Z', 0, 'robots'), story(2, '2026-12-07T09:00:00Z', 0, 'chips'), story(3, '2026-12-07T10:00:00Z', 0, 'robots')],
+      '2026-12-07',
+      new Map()
+    );
+    expect(dayTopics(day)).toEqual([
+      { id: 'chips', label: 'Chips & Energy' },
+      { id: 'robots', label: 'Robots & Physical AI' },
+    ]);
+  });
+
+  it('leaves out stories saved before they had a topic', () => {
+    expect(dayTopics([{ topic: undefined }, { topic: 'startups' }] as never)).toEqual([]);
+  });
 });
 
 describe('dailyStories', () => {
@@ -28,7 +46,7 @@ describe('dailyStories', () => {
     const notes = new Map([['https://n.test/0', { whyItMatters: 'It matters.', summary: 'Claude’s summary.', figure: null }]]);
     const day = dailyStories(pool, '2026-12-07', notes);
     expect(day).toHaveLength(30);
-    expect(day[0]).toMatchObject({ whyItMatters: 'It matters.', summary: 'Claude’s summary.', category: 'ai-news', alsoCoveredBy: [] });
+    expect(day[0]).toMatchObject({ whyItMatters: 'It matters.', summary: 'Claude’s summary.', topic: 'models', alsoCoveredBy: [] });
     expect(day[1].whyItMatters).toBeNull();
   });
 

@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
 import { STORY_SECTIONS, STORY_TOPICS, isStoryTopicId } from '@/lib/taxonomy';
-import { MIN_SECTIONS_ON, SWITCHABLE_SECTIONS, shownSections, type Level, type SwitchableSection } from '@/lib/readerPrefs';
+import { LEVEL_OPTIONS, MIN_SECTIONS_ON, SWITCHABLE_SECTIONS, shownSections, type Level, type SwitchableSection } from '@/lib/readerPrefs';
 import type { TopicSetting } from '@/lib/feedback';
 
 type Length = 'quick' | 'standard' | 'deep';
@@ -27,10 +27,6 @@ interface Reader {
   unsubscribeUrl: string;
 }
 
-const LEVELS: { id: Level; label: string; detail: string }[] = [
-  { id: 'builder', label: '🛠️ I build with it', detail: 'Technical “why it matters” lines, 🔧 Under the Hood, and a trending model to try' },
-  { id: 'curious', label: '☕ I’m just keeping up', detail: 'Plain-English “why it matters” lines and an app to try' },
-];
 
 const SETTINGS: { id: TopicSetting; label: string }[] = [
   { id: 'less', label: 'Less' },
@@ -322,7 +318,7 @@ export default function PreferencesContent() {
         <section className={card}>
           <h2 className={`${heading} mb-4`}>Your level</h2>
           <div className="grid sm:grid-cols-2 gap-2">
-            {LEVELS.map((l) => (
+            {LEVEL_OPTIONS.map((l) => (
               <button
                 key={l.id}
                 type="button"

@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { TOPIC_IDS } from './topics';
+import { isStoryTopicId } from './taxonomy';
+import { LEVELS } from './readerPrefs';
+
+// Signup turns up at most this many topics; the rest start on Normal.
+export const MAX_SIGNUP_TOPICS = 3;
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
 
@@ -15,11 +19,14 @@ export function isKnownTimezone(tz: string): boolean {
 const schema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
   name: z.string().trim().max(100).optional(),
-  interests: z
+  level: z.enum(LEVELS),
+  // The topics the reader is especially into: each starts on More.
+  topics: z
     .array(z.string())
     .max(20)
     .default([])
-    .transform((ids) => [...new Set(ids)].filter((id) => (TOPIC_IDS as readonly string[]).includes(id))),
+    .transform((ids) => [...new Set(ids)].filter(isStoryTopicId))
+    .refine((ids) => ids.length <= MAX_SIGNUP_TOPICS, `Pick up to ${MAX_SIGNUP_TOPICS} topics`),
   preferredSendTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM (24-hour)').default('08:00'),
   frequency: z.enum(['daily', 'weekly', 'monthly']).default('daily'),
   dayOfWeek: z.enum(WEEKDAYS).default('Monday'),

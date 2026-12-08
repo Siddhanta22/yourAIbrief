@@ -29,19 +29,20 @@ describe('milestone', () => {
 describe('suggestTopics', () => {
   const click = (topic: string, url: string) => ({ topic, url });
 
-  it('suggests up to two topics the reader clicked but doesn’t follow, most clicked first', () => {
+  it('suggests up to two topics the reader clicked but hasn’t set, most clicked first', () => {
     const clicks = [
-      click('startups', 'a'), click('startups', 'b'),
-      click('healthtech', 'c'), click('healthtech', 'd'), click('healthtech', 'e'),
-      click('crypto', 'f'),
-      click('research', 'g'), click('research', 'h'), click('research', 'i'), click('research', 'j'),
+      click('business', 'a'), click('business', 'b'),
+      click('science', 'c'), click('science', 'd'), click('science', 'e'),
+      click('chips', 'f'),
+      click('robots', 'g'), click('robots', 'h'), click('robots', 'i'), click('robots', 'j'),
     ];
-    expect(suggestTopics(clicks, ['research'])).toEqual(['healthtech', 'startups']);
+    expect(suggestTopics(clicks, ['robots'])).toEqual(['science', 'business']);
   });
 
-  it('needs two different stories, and ignores anything that isn’t a topic', () => {
-    expect(suggestTopics([click('crypto', 'a'), click('crypto', 'a'), click('misc', 'b'), click('misc', 'c')], [])).toEqual([]);
-    expect(suggestTopics([click('crypto', 'a'), click('crypto', 'a'), click('crypto', 'd')], [])).toEqual(['crypto']);
+  it('needs two different stories, and ignores anything that isn’t one of the brief’s topics', () => {
+    expect(suggestTopics([click('chips', 'a'), click('chips', 'a'), click('misc', 'b'), click('misc', 'c')], [])).toEqual([]);
+    expect(suggestTopics([click('crypto', 'a'), click('crypto', 'd')], [])).toEqual([]);
+    expect(suggestTopics([click('chips', 'a'), click('chips', 'a'), click('chips', 'd')], [])).toEqual(['chips']);
   });
 });
 

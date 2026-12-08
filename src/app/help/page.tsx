@@ -15,7 +15,7 @@ const FAQS = [
   },
   {
     q: 'How do I change my topics or delivery time?',
-    a: 'Sign in and open your dashboard to update your interests, frequency, and delivery time at any time.',
+    a: 'Use “Manage preferences” at the bottom of any brief, or sign in and choose “Manage your brief”. You can set each topic to More, Normal or Less, switch sections off, and change your level, length and delivery time.',
   },
   {
     q: 'How do I sign in?',

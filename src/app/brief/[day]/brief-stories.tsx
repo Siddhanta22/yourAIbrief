@@ -7,7 +7,7 @@ import type { DailyStory } from '@/lib/dailyBrief';
 // for search engines; the buttons only hide the others.
 export default function BriefStories({ stories, topics }: { stories: DailyStory[]; topics: { id: string; label: string }[] }) {
   const [topic, setTopic] = useState<string | null>(null);
-  const shown = topic ? stories.filter((s) => s.category === topic) : stories;
+  const shown = topic ? stories.filter((s) => s.topic === topic) : stories;
   const pill = (active: boolean) =>
     `px-3 py-1.5 rounded-full text-sm font-medium border ${
       active

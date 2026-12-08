@@ -2,20 +2,20 @@ import { describe, it, expect } from 'vitest';
 import { StoryTally, readerRecap } from './recap';
 
 const NOW = new Date('2026-12-15T12:00:00Z');
-const story = (url: string, category?: string) => ({ title: `Story ${url}`, url: `https://n.test/${url}`, source: 'n.test', ...(category ? { category } : {}) });
+const story = (url: string, topic?: string) => ({ title: `Story ${url}`, url: `https://n.test/${url}`, source: 'n.test', ...(topic ? { topic } : {}) });
 const issue = (day: string, clicks: number, sections: unknown) => ({ publishedAt: new Date(`${day}T09:00:00Z`), clicks, sections });
-const researchIssue = (day: string, clicks = 1) =>
+const scienceIssue = (day: string, clicks = 1) =>
   issue(day, clicks, [
-    { category: 'research', articles: [story('r1'), story('r2')] },
-    { category: 'misc', articles: [story('p1', 'policy')] },
+    { category: 'lab', articles: [story('r1', 'science'), story('r2', 'science')] },
+    { category: 'lightning', articles: [story('p1', 'policy')] },
   ]);
 
 describe('readerRecap', () => {
-  const fiveIssues = ['2026-03-01', '2026-05-01', '2026-07-01', '2026-09-01', '2026-11-01'].map((d) => researchIssue(d, 2));
+  const fiveIssues = ['2026-03-01', '2026-05-01', '2026-07-01', '2026-09-01', '2026-11-01'].map((d) => scienceIssue(d, 2));
 
   it('counts this year’s briefs and links opened, and the topic that filled them most', () => {
-    const recap = readerRecap({ year: 2026, now: NOW, joinedAt: new Date('2026-01-10'), issues: [...fiveIssues, researchIssue('2025-12-30', 9)] });
-    expect(recap).toEqual({ year: 2026, briefs: 5, linksOpened: 10, topTopic: 'research' });
+    const recap = readerRecap({ year: 2026, now: NOW, joinedAt: new Date('2026-01-10'), issues: [...fiveIssues, scienceIssue('2025-12-30', 9)] });
+    expect(recap).toEqual({ year: 2026, briefs: 5, linksOpened: 10, topTopic: 'science' });
   });
 
   it('counts the story’s own topic in the new email, not the section it sat in or the tool', () => {
@@ -23,7 +23,7 @@ describe('readerRecap', () => {
       issue(day, 1, [
         { category: 'big-one', articles: [{ ...story('b1'), topic: 'chips' }] },
         { category: 'money', articles: [{ ...story('m1'), topic: 'chips' }, { ...story('m2'), topic: 'policy' }] },
-        { category: 'try', articles: [{ ...story('t1', 'misc') }] },
+        { category: 'try', articles: [story('t1')] },
       ]);
     const days = ['2026-03-01', '2026-05-01', '2026-07-01', '2026-09-01', '2026-11-01'];
     expect(readerRecap({ year: 2026, now: NOW, joinedAt: new Date('2026-01-10'), issues: days.map(newIssue) })?.topTopic).toBe('chips');

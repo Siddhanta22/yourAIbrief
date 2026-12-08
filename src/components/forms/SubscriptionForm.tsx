@@ -3,11 +3,16 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Mail, Check } from 'lucide-react';
+import { STORY_TOPICS } from '@/lib/taxonomy';
+import { LEVEL_OPTIONS, type Level } from '@/lib/readerPrefs';
+import { MAX_SIGNUP_TOPICS } from '@/lib/subscribeInput';
 
-function StepIndicator({ step }: { step: 1 | 2 | 3 }) {
+const STEPS = 4;
+
+function StepIndicator({ step }: { step: 1 | 2 | 3 | 4 }) {
   return (
     <div className="flex items-center justify-center gap-2 mb-4">
-      {[1, 2, 3].map((s) => (
+      {Array.from({ length: STEPS }, (_, i) => i + 1).map((s) => (
         <div
           key={s}
           className={`h-1.5 rounded-full transition-all duration-300 ${
@@ -19,7 +24,7 @@ function StepIndicator({ step }: { step: 1 | 2 | 3 }) {
           }`}
         />
       ))}
-      <span className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">Step {step} of 3</span>
+      <span className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">Step {step} of {STEPS}</span>
     </div>
   );
 }
@@ -27,33 +32,20 @@ function StepIndicator({ step }: { step: 1 | 2 | 3 }) {
 interface SubscriptionFormProps {
   onSubmit: (
     name: string,
-    email: string, 
-    interests: string[], 
+    email: string,
+    choices: { level: Level; topics: string[] },
     deliveryPreferences?: { frequency: string; dayOfWeek?: string; dayOfMonth?: string; timeOfDay: string }
   ) => void;
   isSubmitting?: boolean;
 }
 
-const INTEREST_CATEGORIES = [
-  { id: 'ai-news', label: 'AI News (General)', icon: '📰' },
-  { id: 'startups', label: 'Startups & Funding', icon: '🚀' },
-  { id: 'crypto', label: 'Crypto & Blockchain', icon: '🪙' },
-  { id: 'fintech', label: 'Fintech & Business', icon: '💸' },
-  { id: 'edtech', label: 'EdTech & Learning', icon: '🎓' },
-  { id: 'autonomous', label: 'Autonomous & Robotics', icon: '🤖' },
-  { id: 'healthtech', label: 'HealthTech & BioAI', icon: '🧬' },
-  { id: 'policy', label: 'Policy & Ethics', icon: '⚖️' },
-  { id: 'research', label: 'Research Breakthroughs', icon: '🔬' },
-  { id: 'opinion', label: 'Opinion & Analysis', icon: '💡' },
-];
-
 export function SubscriptionForm({ onSubmit, isSubmitting = false }: SubscriptionFormProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
-  const [showInterests, setShowInterests] = useState(false);
-  const [showPreferences, setShowPreferences] = useState(false);
-  const [isNewUser, setIsNewUser] = useState(false);
+  const [level, setLevel] = useState<Level | null>(null);
+  const [topics, setTopics] = useState<string[]>([]);
+  // 1 email · 2 how close to AI · 3 topics (optional) · 4 when
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [frequency, setFrequency] = useState('daily');
   const [dayOfWeek, setDayOfWeek] = useState('Monday');
   const [dayOfMonth, setDayOfMonth] = useState('1');
@@ -71,8 +63,7 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
       if (!checkResponse.ok) {
         console.error('Check email failed:', checkResponse.status);
         // On error, assume new user and continue
-        setIsNewUser(true);
-        setShowInterests(true);
+        setStep(2);
         return;
       }
 
@@ -97,45 +88,22 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
         return;
       }
       
-      // New user - continue to interests selection
-      console.log('New user, showing interests');
-      setIsNewUser(true);
-      setShowInterests(true);
+      // New user - on to the level question
+      setStep(2);
     } catch (error) {
       console.error('Error checking email:', error);
       // On error, assume new user and continue
-      setIsNewUser(true);
-      setShowInterests(true);
+      setStep(2);
     }
   };
 
-  const handleInterestToggle = (interestId: string) => {
-    setSelectedInterests(prev => 
-      prev.includes(interestId)
-        ? prev.filter(id => id !== interestId)
-        : [...prev, interestId]
-    );
-  };
+  const toggleTopic = (id: string) =>
+    setTopics((prev) => (prev.includes(id) ? prev.filter((t) => t !== id) : prev.length < MAX_SIGNUP_TOPICS ? [...prev, id] : prev));
 
-  const handleInterestsNext = (e: React.FormEvent) => {
+  const handleFinalSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedInterests.length > 0) {
-      setShowPreferences(true);
-    }
-  };
-
-  const handleFinalSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (selectedInterests.length === 0) return;
-
-    const deliveryPreferences = {
-      frequency,
-      dayOfWeek,
-      dayOfMonth,
-      timeOfDay,
-    };
-
-    onSubmit(name, email, selectedInterests, deliveryPreferences);
+    if (!level) return;
+    onSubmit(name, email, { level, topics }, { frequency, dayOfWeek, dayOfMonth, timeOfDay });
   };
 
   return (
@@ -165,7 +133,7 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
             Back to email
           </button>
         </motion.div>
-      ) : !showInterests ? (
+      ) : step === 1 ? (
         <motion.form
           key="step-email"
           initial={{ opacity: 0, y: 20 }}
@@ -195,9 +163,9 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
             Get Started
           </button>
         </motion.form>
-      ) : !showPreferences ? (
+      ) : step === 2 ? (
         <motion.div
-          key="step-interests"
+          key="step-level"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -12 }}
@@ -206,80 +174,87 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
         >
           <StepIndicator step={2} />
           <div className="text-center">
-            <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-2">
-              What interests you most?
-            </h3>
-            <p className="text-sm text-neutral-600 dark:text-neutral-400">
-              Pick at least one topic. We build a section for each.
-            </p>
+            <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-2">How close are you to AI?</h3>
+            <p className="text-sm text-neutral-600 dark:text-neutral-400">Your brief is written for you. You can switch any time.</p>
           </div>
-
-          {/* Name field for new users only */}
-          {isNewUser && (
-            <div>
-              <label className="block mb-1 font-medium text-neutral-900 dark:text-neutral-100">
-                Your name <span className="font-normal text-neutral-500">(optional)</span>
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Enter your name"
-                className="input-field"
-              />
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto">
-            {INTEREST_CATEGORIES.map((interest) => (
+          <div className="space-y-2" role="radiogroup" aria-label="How close are you to AI?">
+            {LEVEL_OPTIONS.map((l) => (
               <button
-                key={interest.id}
+                key={l.id}
                 type="button"
-                onClick={() => handleInterestToggle(interest.id)}
-                className={`p-3 rounded-lg border text-left transition-all duration-200 ${
-                  selectedInterests.includes(interest.id)
+                role="radio"
+                aria-checked={level === l.id}
+                onClick={() => setLevel(l.id)}
+                className={`w-full p-3 rounded-lg border text-left transition-all duration-200 ${
+                  level === l.id
                     ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300'
                     : 'border-neutral-200 dark:border-neutral-700 hover:border-primary-300 dark:hover:border-primary-600'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-lg">{interest.icon}</span>
-                    <span className="text-sm font-medium">{interest.label}</span>
-                  </div>
-                  <AnimatePresence>
-                    {selectedInterests.includes(interest.id) && (
-                      <motion.span
-                        initial={{ scale: 0, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        exit={{ scale: 0, opacity: 0 }}
-                        transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-                      >
-                        <Check className="w-4 h-4 text-primary-600" />
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </div>
+                <span className="block text-sm font-semibold">{l.label}</span>
+                <span className="block text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">{l.detail}</span>
               </button>
             ))}
           </div>
-
-          <form onSubmit={handleInterestsNext} className="space-y-4">
-            <button
-              type="submit"
-              disabled={selectedInterests.length === 0 || isSubmitting}
-              className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Next
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowInterests(false)}
-              className="btn-ghost w-full text-sm"
-            >
-              Back to email
-            </button>
-          </form>
+          <div>
+            <label className="block mb-1 font-medium text-neutral-900 dark:text-neutral-100">
+              Your name <span className="font-normal text-neutral-500">(optional)</span>
+            </label>
+            <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter your name" className="input-field" />
+          </div>
+          <button type="button" disabled={!level} onClick={() => setStep(3)} className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed">
+            Next
+          </button>
+          <button type="button" onClick={() => setStep(1)} className="btn-ghost w-full text-sm">
+            Back to email
+          </button>
+        </motion.div>
+      ) : step === 3 ? (
+        <motion.div
+          key="step-topics"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -12 }}
+          transition={{ duration: 0.25 }}
+          className="space-y-4"
+        >
+          <StepIndicator step={3} />
+          <div className="text-center">
+            <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-2">Anything you’re especially into?</h3>
+            <p className="text-sm text-neutral-600 dark:text-neutral-400">
+              Pick up to {MAX_SIGNUP_TOPICS} and you’ll get more of them. Every brief still covers all of AI.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 justify-center">
+            {STORY_TOPICS.map((t) => {
+              const on = topics.includes(t.id);
+              const full = !on && topics.length >= MAX_SIGNUP_TOPICS;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={full}
+                  title={t.description}
+                  onClick={() => toggleTopic(t.id)}
+                  className={`px-3 py-1.5 rounded-full border text-sm transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed ${
+                    on
+                      ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300'
+                      : 'border-neutral-200 dark:border-neutral-700 hover:border-primary-300 dark:hover:border-primary-600'
+                  }`}
+                >
+                  {t.emoji} {t.label}
+                  {on && <Check className="inline w-3.5 h-3.5 ml-1 text-primary-600" />}
+                </button>
+              );
+            })}
+          </div>
+          <button type="button" onClick={() => setStep(4)} className="btn-primary w-full">
+            {topics.length > 0 ? 'Next' : 'Skip, surprise me'}
+          </button>
+          <button type="button" onClick={() => setStep(2)} className="btn-ghost w-full text-sm">
+            Back
+          </button>
         </motion.div>
       ) : (
         <motion.div
@@ -290,11 +265,10 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
           transition={{ duration: 0.25 }}
           className="space-y-4"
         >
-          <StepIndicator step={3} />
+          <StepIndicator step={4} />
           <div className="text-center">
-            <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-2">
-              When do you want to receive your AI Brief?
-            </h3>
+            <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-2">When should it arrive?</h3>
+            <p className="text-sm text-neutral-600 dark:text-neutral-400">Every day at 8:00 your time suits most people. Change it any time.</p>
           </div>
           <form onSubmit={handleFinalSubmit} className="space-y-4">
             <div>
@@ -358,15 +332,15 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
                   Subscribing...
                 </span>
               ) : (
-                'Finish Subscription'
+                'Start my brief'
               )}
             </button>
             <button
               type="button"
-              onClick={() => setShowPreferences(false)}
+              onClick={() => setStep(3)}
               className="btn-ghost w-full text-sm"
             >
-              Back to interests
+              Back
             </button>
           </form>
         </motion.div>

@@ -6,7 +6,7 @@ beforeAll(() => {
   process.env.NEXTAUTH_SECRET = 'test-secret';
 });
 
-const recap = { year: 2026, briefs: 212, linksOpened: 34, topTopic: 'research' };
+const recap = { year: 2026, briefs: 212, linksOpened: 34, topTopic: 'robots' };
 const stories = [
   { title: 'Protein model <wins>', url: 'https://n.test/a', source: 'nature.com', briefs: 140 },
   { title: 'EU AI Act guidance', url: 'https://n.test/b', source: 'reuters.com', briefs: 97 },
@@ -21,7 +21,7 @@ describe('renderRecapEmail', () => {
     for (const body of [html, text]) {
       expect(body).toContain('212');
       expect(body).toContain('34');
-      expect(body).toContain('Research Breakthroughs');
+      expect(body).toContain('Physical AI');
     }
   });
 

@@ -30,13 +30,8 @@ interface StoredArticle {
 // Each story in an issue with the topic it counts toward (see storyTopic).
 function storiesOf(sections: unknown): { article: StoredArticle; topic: string | null }[] {
   if (!Array.isArray(sections)) return [];
-  return sections.flatMap((section: { category?: unknown; articles?: unknown }) =>
-    Array.isArray(section?.articles)
-      ? (section.articles as StoredArticle[]).map((article) => {
-          const topic = storyTopic(section, article);
-          return { article, topic: typeof topic === 'string' && topic !== 'misc' ? topic : null };
-        })
-      : []
+  return sections.flatMap((section: { articles?: unknown }) =>
+    Array.isArray(section?.articles) ? (section.articles as StoredArticle[]).map((article) => ({ article, topic: storyTopic(article) })) : []
   );
 }
 

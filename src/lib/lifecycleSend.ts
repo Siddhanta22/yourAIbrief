@@ -5,7 +5,7 @@ import { isPaused, rawPreferences, readerPrefs } from '@/lib/readerPrefs';
 import { lifecycleStep, suggestTopics } from '@/lib/lifecycle';
 import { renderTuneEmail, renderWinBackEmail, renderYoureInEmail } from '@/lib/lifecycleEmails';
 import { STORY_CLICK } from '@/lib/storyClicks';
-import { STORY_VOTE } from '@/lib/feedback';
+import { STORY_VOTE, chosenSettings } from '@/lib/feedback';
 
 // Sends the lifecycle emails. The decisions live in lifecycle.ts; this file
 // only gathers the facts from the database and records what was sent.
@@ -26,7 +26,8 @@ export async function sendYoureIn(userId: string, now = new Date()): Promise<voi
     const user = await prisma.user.findUnique({ where: { id: userId }, include: { userInterests: true } });
     if (!user || !user.isActive || !user.preferredSendTime) return; // signed in without subscribing
     const prefs = readerPrefs(user.preferences);
-    const interests = user.userInterests.map((i) => i.category);
+    // Topics turned up at signup.
+    const more = Object.entries(chosenSettings(user.userInterests)).flatMap(([topic, setting]) => (setting === 'more' ? [topic] : []));
     const email = new SimpleEmailService();
     await email.sendNewsletter(
       user.email,
@@ -36,14 +37,13 @@ export async function sendYoureIn(userId: string, now = new Date()): Promise<voi
         firstBriefAt: nextBriefAt(user, now),
         timeZone: user.timezone ?? 'UTC',
         schedule: describeSchedule({
-          interests,
           frequency: prefs.frequency,
           preferredSendTime: user.preferredSendTime,
           dayOfWeek: prefs.dayOfWeek,
           dayOfMonth: prefs.dayOfMonth,
           timezone: user.timezone ?? 'UTC',
         }),
-        topics: interests,
+        topics: more,
         fromAddress: email.newsletterAddress,
       })
     );
@@ -118,15 +118,15 @@ export async function runLifecycle(now = new Date()): Promise<LifecycleCounts> {
 
       if (step === 'tune') {
         const clicks = await prisma.userAnalytics.findMany({ where: { userId: r.id, eventType: STORY_CLICK }, select: { eventData: true } });
-        const interests = r.userInterests.map((i) => i.category);
+        const chosen = r.userInterests.map((i) => i.category); // a row is a topic set by hand
         const suggestions = suggestTopics(
           clicks.flatMap((c) => {
             const d = (c.eventData ?? {}) as { topic?: unknown; url?: unknown };
             return typeof d.topic === 'string' && typeof d.url === 'string' ? [{ topic: d.topic, url: d.url }] : [];
           }),
-          interests
+          chosen
         );
-        await email.sendNewsletter(r.email, renderTuneEmail({ baseUrl: baseUrl(), recipient: r, suggestions, interests }));
+        await email.sendNewsletter(r.email, renderTuneEmail({ baseUrl: baseUrl(), recipient: r, suggestions }));
         await prisma.userAnalytics.create({ data: { userId: r.id, eventType: TUNE_SENT, eventData: { suggestions } } });
       } else if (step === 'winback') {
         await email.sendNewsletter(r.email, renderWinBackEmail({ baseUrl: baseUrl(), recipient: r, frequency: readerPrefs(r.preferences).frequency }));

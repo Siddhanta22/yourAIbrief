@@ -41,15 +41,51 @@ describe('who emails come from', () => {
   });
 });
 
+describe('the confirm email', () => {
+  const details: { level: 'curious' | 'builder'; topics: string[]; frequency: string; preferredSendTime: string; timezone: string } = { level: 'curious', topics: ['chips', 'robots'], frequency: 'daily', preferredSendTime: '08:00', timezone: 'UTC' };
+  const confirm = async (d: Partial<typeof details> = {}) => {
+    await new SimpleEmailService().sendWelcomeEmail('sam@example.com', 'Sam Lee', 'https://youraibrief.com/auth/verify?t=1', { ...details, ...d });
+    return sent[0] as { subject: string; html: string; text: string };
+  };
+
+  it('repeats the level, the topics turned up and the schedule the reader picked', async () => {
+    const { text } = await confirm();
+    expect(text).toContain('Your level: I’m just keeping up');
+    expect(text).toContain('More of: Chips & Energy, Robots & Physical AI');
+    expect(text).toContain('Delivery: Every day at 8:00 AM (UTC)');
+  });
+
+  it('says every topic stays on Normal when the reader skipped the topics', async () => {
+    const { text, html } = await confirm({ topics: [] });
+    expect(text).toContain('Topics: all 11 on Normal');
+    expect(html).not.toContain('More of');
+  });
+
+  it('explains what’s in each brief and that 👍 More / 👎 Less teach it', async () => {
+    const { text } = await confirm();
+    expect(text).toContain('⭐ The Big One');
+    expect(text).toContain('🚀 Fresh Drops');
+    expect(text).not.toContain('Under the Hood');
+    expect(text).toContain('👍 More / 👎 Less teaches your brief');
+    expect(text).not.toMatch(/Only what you picked/);
+  });
+
+  it('shows builders the builder level and Under the Hood', async () => {
+    const { text } = await confirm({ level: 'builder' });
+    expect(text).toContain('Your level: I build with it');
+    expect(text).toContain('🔧 Under the Hood');
+  });
+});
+
 describe('describeSchedule', () => {
   it('describes each frequency in plain words', () => {
-    expect(describeSchedule({ interests: [], frequency: 'daily', preferredSendTime: '08:00', timezone: 'America/New_York' })).toBe(
+    expect(describeSchedule({ frequency: 'daily', preferredSendTime: '08:00', timezone: 'America/New_York' })).toBe(
       'Every day at 8:00 AM (New York time)'
     );
-    expect(describeSchedule({ interests: [], frequency: 'weekly', preferredSendTime: '18:30', dayOfWeek: 'Friday', timezone: 'UTC' })).toBe(
+    expect(describeSchedule({ frequency: 'weekly', preferredSendTime: '18:30', dayOfWeek: 'Friday', timezone: 'UTC' })).toBe(
       'Every Friday at 6:30 PM (UTC)'
     );
-    expect(describeSchedule({ interests: [], frequency: 'monthly', preferredSendTime: '00:05', dayOfMonth: 22 })).toBe(
+    expect(describeSchedule({ frequency: 'monthly', preferredSendTime: '00:05', dayOfMonth: 22 })).toBe(
       'On the 22nd of each month at 12:05 AM (UTC)'
     );
   });

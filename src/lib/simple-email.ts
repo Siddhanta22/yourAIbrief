@@ -1,42 +1,21 @@
 import { Resend } from 'resend';
 import type { RenderedEmail } from './newsletterEmail';
 import { BRAND_NAME, C, FONT, button, card, chip, emailShell, escapeHtml, h1, link, p, small } from './emailLayout';
-import { TOPICS } from './topics';
+import { STORY_TOPICS, sectionGuide, topicLabel } from './taxonomy';
+import { LEVEL_NAMES, type Level } from './readerPrefs';
+import { describeSchedule, type Schedule } from './readerSummary';
+
+export { describeSchedule };
 
 export interface SignupDetails {
-  interests: string[];
+  level: Level;
+  topics: string[]; // turned up to More at signup
+
   frequency: string;
   preferredSendTime: string;
   dayOfWeek?: string;
   dayOfMonth?: number;
   timezone?: string;
-}
-
-const TOPIC_LABELS: Record<string, string> = Object.fromEntries(TOPICS.map((t) => [t.id, t.label]));
-
-function ordinal(n: number): string {
-  const s = ['th', 'st', 'nd', 'rd'];
-  const v = n % 100;
-  return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
-}
-
-function clock(hhmm: string): string {
-  const [h, m] = hhmm.split(':').map(Number);
-  if (Number.isNaN(h) || Number.isNaN(m)) return hhmm;
-  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
-}
-
-// "Every Monday at 8:00 AM (New York time)"
-export function describeSchedule(d: SignupDetails): string {
-  const at = `at ${clock(d.preferredSendTime)}`;
-  const when =
-    d.frequency === 'weekly'
-      ? `Every ${d.dayOfWeek ?? 'Monday'} ${at}`
-      : d.frequency === 'monthly'
-        ? `On the ${ordinal(d.dayOfMonth ?? 1)} of each month ${at}`
-        : `Every day ${at}`;
-  const zone = d.timezone && d.timezone !== 'UTC' ? `${d.timezone.split('/').pop()!.replace(/_/g, ' ')} time` : 'UTC';
-  return `${when} (${zone})`;
 }
 
 export class SimpleEmailService {
@@ -124,24 +103,27 @@ export class SimpleEmailService {
 
       const first = name?.trim().split(/\s+/)[0];
       const schedule = describeSchedule(details);
-      const topics = details.interests.map((id) => TOPIC_LABELS[id] ?? id);
+      const topics = details.topics.map(topicLabel);
+      const topicsLine = topics.length > 0 ? `More of: ${topics.join(', ')}` : `Topics: all ${STORY_TOPICS.length} on Normal`;
+      const level = LEVEL_NAMES[details.level];
+      const sections = sectionGuide(details.level);
       const signInUrl = this.url('/auth/signin');
 
       const subject = first ? `${first}, one tap to confirm your AI brief` : 'One tap to confirm your AI brief';
       const preheader = `Confirm your email and your first brief arrives on schedule: ${schedule.toLowerCase()}.`;
+      const teaches = '👍 More / 👎 Less teaches your brief';
+      const teachesWhy = 'Tap them on any story and the topics you like rise to the top. Change anything later from your preferences.';
 
-      const promises = [
-        ['🎯', 'Only what you picked', 'Your topics first, plus a few must-reads from across AI.'],
-        ['⏱️', 'Quick to read', 'Most briefs take just a few minutes.'],
-        ['🔗', 'Straight to the source', 'Every story links to the original reporting.'],
-      ]
+      const sectionRows = sections
         .map(
-          ([emoji, title, body]) => `<tr>
-            <td valign="top" width="34" style="padding:0 0 14px;font-size:20px;">${emoji}</td>
-            <td valign="top" style="padding:0 0 14px;font-family:${FONT};font-size:15px;line-height:1.5;color:${C.body};"><strong style="color:${C.ink};">${title}.</strong> ${body}</td>
+          (sec) => `<tr>
+            <td valign="top" width="34" style="padding:0 0 10px;font-size:18px;">${sec.emoji}</td>
+            <td valign="top" style="padding:0 0 10px;font-family:${FONT};font-size:15px;line-height:1.5;color:${C.body};"><strong style="color:${C.ink};">${escapeHtml(sec.label)}.</strong> ${escapeHtml(sec.description)}</td>
           </tr>`
         )
         .join('');
+      const settingRow = (name: string, value: string) =>
+        `<p style="margin:0 0 4px;font-family:${FONT};font-size:14px;color:${C.muted};">${name}</p><p style="margin:0 0 12px;font-family:${FONT};font-size:15px;font-weight:700;color:${C.ink};">${value}</p>`;
 
       const html = emailShell({
         title: subject,
@@ -153,13 +135,13 @@ export class SimpleEmailService {
           ${small(`This button works for 15 minutes. If it has expired, ${link(signInUrl, 'sign in')} with this address and that confirms you too.`, 'text-align:center;margin-bottom:28px;')}
           ${card(`
             <p style="margin:0 0 12px;font-family:${FONT};font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${C.muted};">Here’s what you signed up for</p>
-            <p style="margin:0 0 6px;font-family:${FONT};font-size:14px;color:${C.muted};">Topics</p>
-            <div style="margin:0 0 12px;">${topics.length > 0 ? topics.map(chip).join('') : chip('Top AI stories')}</div>
-            <p style="margin:0 0 4px;font-family:${FONT};font-size:14px;color:${C.muted};">Delivery</p>
-            <p style="margin:0 0 12px;font-family:${FONT};font-size:15px;font-weight:700;color:${C.ink};">📬 ${escapeHtml(schedule)}</p>
-            <p style="margin:0;font-family:${FONT};font-size:13px;color:${C.muted};">You can change any of this later from your dashboard.</p>
+            ${settingRow('Your level', escapeHtml(level))}
+            ${topics.length > 0 ? `<p style="margin:0 0 6px;font-family:${FONT};font-size:14px;color:${C.muted};">More of</p><div style="margin:0 0 12px;">${topics.map(chip).join('')}</div>` : settingRow('Topics', `All ${STORY_TOPICS.length} on Normal`)}
+            ${settingRow('Delivery', `📬 ${escapeHtml(schedule)}`)}
           `)}
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${promises}</table>
+          <p style="margin:0 0 12px;font-family:${FONT};font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:${C.muted};">In every brief</p>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;">${sectionRows}</table>
+          ${p(`<strong style="color:${C.ink};">${teaches}.</strong> ${teachesWhy}`)}
         `,
         footer: `<p style="margin:0;">Didn’t sign up? Just ignore this email. We won’t send you anything unless you confirm.</p>`,
       });
@@ -172,9 +154,14 @@ export class SimpleEmailService {
         `(Works for 15 minutes. Expired? Sign in at ${signInUrl} with this address and that confirms you too.)`,
         '',
         "HERE'S WHAT YOU SIGNED UP FOR",
-        `Topics: ${topics.length > 0 ? topics.join(', ') : 'Top AI stories'}`,
+        `Your level: ${level}`,
+        topicsLine,
         `Delivery: ${schedule}`,
-        'You can change any of this later from your dashboard.',
+        '',
+        'IN EVERY BRIEF',
+        ...sections.map((sec) => `${sec.emoji} ${sec.label}: ${sec.description}`),
+        '',
+        `${teaches}. ${teachesWhy}`,
         '',
         "Didn't sign up? Just ignore this email. We won't send you anything unless you confirm.",
       ].join('\n');

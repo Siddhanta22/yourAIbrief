@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { SimpleEmailService } from '@/lib/simple-email';
 import { createSignInToken, buildVerifyLink } from '@/lib/verificationToken';
 import { parseSubscribeInput } from '@/lib/subscribeInput';
+import { SETTING_WEIGHT } from '@/lib/feedback';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -15,7 +16,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.ok) {
     return NextResponse.json({ success: false, message: parsed.message }, { status: 400 });
   }
-  const { email, name, interests, preferredSendTime, frequency, dayOfWeek, dayOfMonth, timezone } = parsed.data;
+  const { email, name, level, topics, preferredSendTime, frequency, dayOfWeek, dayOfMonth, timezone } = parsed.data;
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing?.isActive) {
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
     name: name || null,
     preferredSendTime,
     timezone,
-    preferences: { frequency, dayOfWeek, dayOfMonth },
+    preferences: { frequency, dayOfWeek, dayOfMonth, level },
     isActive: true,
   };
 
@@ -41,8 +42,9 @@ export async function POST(request: NextRequest) {
       ? await tx.user.update({ where: { id: existing.id }, data: { ...profile, emailVerified: null } })
       : await tx.user.create({ data: { ...profile, email } });
     await tx.userInterest.deleteMany({ where: { userId: u.id } });
-    if (interests.length > 0) {
-      await tx.userInterest.createMany({ data: interests.map((category) => ({ userId: u.id, category })) });
+    // Topics picked at signup are set to More by the reader's own hand.
+    if (topics.length > 0) {
+      await tx.userInterest.createMany({ data: topics.map((category) => ({ userId: u.id, category, weight: SETTING_WEIGHT.more })) });
     }
     return u;
   });
@@ -52,7 +54,8 @@ export async function POST(request: NextRequest) {
     const token = await createSignInToken(user.email);
     const verifyLink = buildVerifyLink(user.email, token, process.env.NEXTAUTH_URL || request.nextUrl.origin);
     emailSent = await new SimpleEmailService().sendWelcomeEmail(user.email, user.name || undefined, verifyLink, {
-      interests,
+      level,
+      topics,
       frequency,
       preferredSendTime,
       dayOfWeek,

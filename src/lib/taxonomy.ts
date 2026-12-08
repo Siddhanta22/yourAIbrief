@@ -2,7 +2,7 @@
 // them, and the keyword rules in storySort stand in when Claude has no answer.
 // Sections are the same for everyone; topics only change the ranking inside them.
 
-import { TOPICS } from './topics';
+import type { Level } from './readerPrefs';
 
 // The sections a story can be filed in. The Big One, Lightning Round and Try
 // This are chosen when an issue is put together, so no story is filed there.
@@ -44,11 +44,36 @@ export const ISSUE_SECTION_IDS: readonly string[] = [BIG_ONE, ...SECTION_IDS, LI
 // Try This is a tool, not news: it isn't counted, previewed or written up as a story.
 export const isNews = (section: { id: string }) => section.id !== TRY_THIS;
 
+export const SECTION_EMOJI: Record<string, string> = {
+  [BIG_ONE]: '⭐',
+  ...Object.fromEntries(STORY_SECTIONS.map((s) => [s.id, s.emoji])),
+  [LIGHTNING]: '⚡',
+  [BUBBLE]: '🔭',
+  [TRY_THIS]: '🎁',
+};
+
+// What a reader at this level finds in every brief, in order (see planIssue),
+// for the emails and pages that explain the brief.
+export function sectionGuide(level: Level): { emoji: string; label: string; description: string }[] {
+  return [
+    { emoji: SECTION_EMOJI[BIG_ONE], label: 'The Big One', description: 'The story everyone will be talking about.' },
+    ...STORY_SECTIONS.filter((s) => s.id !== 'hood' || level === 'builder'),
+    { emoji: SECTION_EMOJI[LIGHTNING], label: 'Lightning Round', description: 'Everything else worth knowing, one line each.' },
+    { emoji: SECTION_EMOJI[TRY_THIS], label: 'Try This', description: level === 'builder' ? 'A trending model to try.' : 'One app or feature to try today.' },
+  ];
+}
+
 export const isSectionId = (v: unknown): v is SectionId => SECTION_IDS.includes(v as SectionId);
 export const isStoryTopicId = (v: unknown): v is StoryTopicId => STORY_TOPIC_IDS.includes(v as StoryTopicId);
 
-// A topic's name for readers. Issues sent before these topics filed stories
-// under the old ones (see topics.ts), so those names still resolve.
+// A story's label on the homepage cards: its section's emoji and its topic.
+export function storyLabel(story: { topic?: string | null; section?: string | null }): string {
+  const topic = STORY_TOPICS.find((t) => t.id === story.topic)?.label ?? 'AI';
+  const emoji = story.section ? SECTION_EMOJI[story.section] : undefined;
+  return emoji ? `${emoji} ${topic}` : topic;
+}
+
+// A topic's name for readers.
 export function topicLabel(id: string): string {
-  return STORY_TOPICS.find((t) => t.id === id)?.label ?? TOPICS.find((t) => t.id === id)?.label ?? id;
+  return STORY_TOPICS.find((t) => t.id === id)?.label ?? id;
 }

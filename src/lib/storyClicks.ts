@@ -1,5 +1,3 @@
-import { ISSUE_SECTION_IDS } from './taxonomy';
-
 // Clicks are recorded per story (UserAnalytics, eventType STORY_CLICK) so a
 // reader's taste can be learned and yearly recaps can count what was read.
 
@@ -13,22 +11,13 @@ export interface ClickedStory {
   section: string | null; // where the story was filed (see taxonomy), whatever part of the issue showed it
 }
 
-// The sections of the new email (see planIssue): none of them is a topic.
-const ISSUE_SECTIONS = new Set(ISSUE_SECTION_IDS);
-
 interface StoredSection {
-  category?: unknown;
   articles?: unknown;
 }
 
-// The topic a story in a stored issue counts toward. In the new email a story
-// carries its own topic, whatever section holds it. In older issues a section
-// was a topic, apart from the "misc" one of extra stories, where the story's
-// category was its topic.
-export function storyTopic(section: { category?: unknown }, article: { topic?: unknown; category?: unknown }): unknown {
-  if (typeof article.topic === 'string') return article.topic;
-  const sectionIsTopic = typeof section.category === 'string' && section.category !== 'misc' && !ISSUE_SECTIONS.has(section.category);
-  return sectionIsTopic ? section.category : article.category;
+// The topic a story in a stored issue counts toward: its own, whatever section holds it.
+export function storyTopic(article: { topic?: unknown }): string | null {
+  return typeof article.topic === 'string' ? article.topic : null;
 }
 
 // Finds a link in an issue's stored sections (Newsletter.sections JSON).
@@ -41,11 +30,10 @@ export function clickedStory(sections: unknown, url: string): ClickedStory | nul
         ? (a.alsoCoveredBy as { source?: unknown; url?: unknown }[]).find((o) => o?.url === url)
         : undefined;
       if (a?.url !== url && !other) continue;
-      const topic = storyTopic(section, a);
       return {
         title: String(a.title ?? ''),
         url,
-        topic: typeof topic === 'string' ? topic : 'misc',
+        topic: storyTopic(a) ?? 'misc',
         source: String((other ?? a).source ?? ''),
         section: typeof a.section === 'string' ? a.section : null,
       };

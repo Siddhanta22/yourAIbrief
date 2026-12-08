@@ -1,6 +1,7 @@
 'use client';
 
 import { NewsletterArticle } from '@/types';
+import { storyLabel } from '@/lib/taxonomy';
 
 interface NewsCardProps {
   article: NewsletterArticle;
@@ -28,7 +29,7 @@ export function NewsCard({ article, className = '' }: NewsCardProps) {
       <div className="p-4">
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs px-2 py-1 rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300">
-            {(article as any).categoryLabel || (article as any).category || 'AI'}
+            {storyLabel(article)}
           </span>
           <span className="text-xs text-neutral-500">
             {new Date(article.publishedAt).toLocaleDateString()}

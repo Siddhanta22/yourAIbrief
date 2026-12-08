@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { briefDay } from '@/lib/dailyBrief';
+import { briefDay, dayTopics } from '@/lib/dailyBrief';
 import { readDailyBrief } from '@/lib/dailyBriefStore';
-import { TOPICS } from '@/lib/topics';
 import { siteUrl } from '@/lib/siteUrl';
 import BriefStories from './brief-stories';
 
@@ -39,7 +38,7 @@ export default async function BriefDayPage({ params }: Props) {
   const brief = day ? await readDailyBrief(day) : null;
   if (!day || !brief) notFound();
 
-  const topics = TOPICS.filter((t) => brief.stories.some((s) => s.category === t.id)).map((t) => ({ id: t.id, label: t.label }));
+  const topics = dayTopics(brief.stories);
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-neutral-900">
@@ -69,7 +68,7 @@ export default async function BriefDayPage({ params }: Props) {
 
         <section className="mt-10 rounded-2xl bg-blue-600 text-white p-6 text-center">
           <h2 className="text-xl font-extrabold">Get this in your inbox, tuned to you</h2>
-          <p className="mt-1 text-blue-100">Pick your topics and the time. Free, and you can pause or leave any time.</p>
+          <p className="mt-1 text-blue-100">It learns what you like from 👍 and 👎. Free, and you can pause or leave any time.</p>
           <Link href="/#subscribe" className="inline-block mt-4 rounded-lg bg-white text-blue-700 font-bold px-5 py-2.5 hover:bg-blue-50">
             Subscribe free
           </Link>

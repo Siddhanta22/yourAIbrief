@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles, BookOpen, Settings } from 'lucide-react';
 import { SubscriptionForm } from '@/components/forms/SubscriptionForm';
+import type { Level } from '@/lib/readerPrefs';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 
@@ -29,14 +30,14 @@ export function HeroSection() {
   const handleSubscribe = async (
     name: string,
     email: string,
-    interests: string[],
+    choices: { level: Level; topics: string[] },
     deliveryPreferences?: { frequency: string; dayOfWeek?: string; dayOfMonth?: string; timeOfDay: string }
   ) => {
     setIsSubmitting(true);
     setFormMessage(null);
     
     try {
-      console.log('Submitting subscription:', { name, email, interests, deliveryPreferences });
+      console.log('Submitting subscription:', { name, email, choices, deliveryPreferences });
       
       // First, check if email exists
       console.log('Checking if email exists:', email);
@@ -78,7 +79,8 @@ export function HeroSection() {
         body: JSON.stringify({
           name,
           email,
-          interests,
+          level: choices.level,
+          topics: choices.topics,
           preferredSendTime: deliveryPreferences?.timeOfDay || '08:00',
           frequency: deliveryPreferences?.frequency || 'daily',
           dayOfWeek: deliveryPreferences?.dayOfWeek,

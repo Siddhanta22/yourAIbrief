@@ -18,7 +18,7 @@ const features = [
   {
     icon: Target,
     title: 'Personalized Content',
-    description: 'Tailored newsletters based on your interests, role, and reading preferences.',
+    description: 'Written for your level, and it learns the topics you like from your 👍 and 👎.',
   },
   {
     icon: Shield,

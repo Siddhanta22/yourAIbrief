@@ -4,7 +4,8 @@ import { parseSubscribeInput } from './subscribeInput';
 const valid = {
   email: '  Alice@Example.com ',
   name: 'Alice',
-  interests: ['research', 'policy'],
+  level: 'curious',
+  topics: ['science', 'policy'],
   preferredSendTime: '08:30',
   frequency: 'weekly',
   dayOfWeek: 'Friday',
@@ -19,15 +20,31 @@ describe('parseSubscribeInput', () => {
 
   it('rejects input that would break the delivery job', () => {
     expect(parseSubscribeInput({ ...valid, email: '@' }).ok).toBe(false);
-    expect(parseSubscribeInput({ ...valid, interests: 'notarray' }).ok).toBe(false);
+    expect(parseSubscribeInput({ ...valid, topics: 'notarray' }).ok).toBe(false);
     expect(parseSubscribeInput({ ...valid, preferredSendTime: 'banana' }).ok).toBe(false);
     expect(parseSubscribeInput({ ...valid, frequency: 'hourly' }).ok).toBe(false);
     expect(parseSubscribeInput(null).ok).toBe(false);
   });
 
-  it('keeps only topics a subscriber can actually pick', () => {
-    const result = parseSubscribeInput({ ...valid, interests: ['research', 'big-tech', 'research', 'nope'] });
-    expect(result.ok && result.data.interests).toEqual(['research']);
+  it('needs the reader to say how close they are to AI', () => {
+    const { level: _, ...noLevel } = valid;
+    expect(parseSubscribeInput(noLevel).ok).toBe(false);
+    expect(parseSubscribeInput({ ...valid, level: 'expert' }).ok).toBe(false);
+    const builder = parseSubscribeInput({ ...valid, level: 'builder' });
+    expect(builder.ok && builder.data.level).toBe('builder');
+  });
+
+  it('keeps only the brief’s own topics, and the topics are optional', () => {
+    const result = parseSubscribeInput({ ...valid, topics: ['science', 'research', 'science', 'startups', 'nope'] });
+    expect(result.ok && result.data.topics).toEqual(['science']);
+    const { topics: _, ...noTopics } = valid;
+    const skipped = parseSubscribeInput(noTopics);
+    expect(skipped.ok && skipped.data.topics).toEqual([]);
+  });
+
+  it('takes at most 3 topics to turn up', () => {
+    expect(parseSubscribeInput({ ...valid, topics: ['chips', 'robots', 'science'] }).ok).toBe(true);
+    expect(parseSubscribeInput({ ...valid, topics: ['chips', 'robots', 'science', 'work'] }).ok).toBe(false);
   });
 
   it('keeps the schedule details delivery depends on', () => {
