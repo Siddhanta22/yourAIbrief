@@ -17,23 +17,31 @@ const EXTRAS: Extras = {
 };
 
 describe('boxesFor', () => {
-  it('gives daily readers the tool on Monday, the term on Wednesday and the quiz on Friday', () => {
-    expect(boxesFor({ frequency: 'daily', weekday: 'Monday', extras: EXTRAS })).toEqual(['tool']);
-    expect(boxesFor({ frequency: 'daily', weekday: 'Wednesday', extras: EXTRAS })).toEqual(['term']);
-    expect(boxesFor({ frequency: 'daily', weekday: 'Friday', extras: EXTRAS })).toEqual(['quiz']);
-    expect(boxesFor({ frequency: 'daily', weekday: 'Tuesday', extras: EXTRAS })).toEqual([]);
+  const on = (frequency: string, weekday: string, extras: Extras | null = EXTRAS, number = false) => boxesFor({ frequency, weekday, extras, number });
+
+  it('gives daily readers the term on Monday and the quiz on Friday, and no tool box (Try This has it)', () => {
+    expect(on('daily', 'Monday')).toEqual(['term']);
+    expect(on('daily', 'Wednesday')).toEqual([]);
+    expect(on('daily', 'Friday')).toEqual(['quiz']);
+    expect(on('daily', 'Tuesday')).toEqual([]);
   });
 
   it('gives weekly readers the quiz and monthly readers the term, whatever the day', () => {
-    expect(boxesFor({ frequency: 'weekly', weekday: 'Monday', extras: EXTRAS })).toEqual(['quiz']);
-    expect(boxesFor({ frequency: 'monthly', weekday: 'Friday', extras: EXTRAS })).toEqual(['term']);
+    expect(on('weekly', 'Monday')).toEqual(['quiz']);
+    expect(on('monthly', 'Friday')).toEqual(['term']);
   });
 
-  it('leaves a box out when there is nothing for it, such as a week with no real launch', () => {
-    const quiet = { ...EXTRAS, tool: null, quiz: null };
-    expect(boxesFor({ frequency: 'daily', weekday: 'Monday', extras: quiet })).toEqual([]);
-    expect(boxesFor({ frequency: 'weekly', weekday: 'Monday', extras: quiet })).toEqual([]);
-    expect(boxesFor({ frequency: 'daily', weekday: 'Wednesday', extras: null })).toEqual([]);
+  it('adds the number when the issue has one, except for monthly readers', () => {
+    expect(on('daily', 'Friday', EXTRAS, true)).toEqual(['number', 'quiz']);
+    expect(on('weekly', 'Monday', EXTRAS, true)).toEqual(['number', 'quiz']);
+    expect(on('monthly', 'Monday', EXTRAS, true)).toEqual(['term']);
+  });
+
+  it('leaves a box out when there is nothing for it', () => {
+    const quiet = { ...EXTRAS, term: null, quiz: null };
+    expect(on('daily', 'Monday', quiet)).toEqual([]);
+    expect(on('weekly', 'Monday', quiet)).toEqual([]);
+    expect(on('daily', 'Monday', null, true)).toEqual(['number']);
   });
 });
 

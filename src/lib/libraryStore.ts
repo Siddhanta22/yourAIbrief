@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import type { NewsletterArticle } from '@/types';
-import { collectStories, pickSections, DEFAULT_PER_SECTION, MIN_SCORE, type CuratedContent, type SectionOptions, type SourceOutcome } from './content-curation';
+import { collectStories, planIssue, MIN_SCORE, type CuratedContent, type IssueOptions, type SourceOutcome } from './content-curation';
 import { nextSourceHealth } from './sourceHealth';
 import { clusterStories } from './storyClusters';
 import { SimpleEmailService } from './simple-email';
@@ -125,30 +125,26 @@ let recent: { at: number; articles: LibraryArticle[] } | null = null;
 
 async function recentStories(now: Date): Promise<LibraryArticle[]> {
   if (recent && now.getTime() - recent.at < CACHE_TTL_MS && now.getTime() >= recent.at) return recent.articles;
-  // Images stay required until the new email (which shows them only on lead stories).
-  const articles = await readLibrary({ seenAfter: new Date(now.getTime() - ISSUE_SPAN_MS), withImage: true });
+  // Pictures are needed only by The Big One and Fresh Drops (see planIssue).
+  const articles = await readLibrary({ seenAfter: new Date(now.getTime() - ISSUE_SPAN_MS) });
   recent = { at: now.getTime(), articles };
   return articles;
 }
 
 export class ContentCurationService {
-  // Homepage preview: one page of the last week's stories.
+  // Homepage preview: one page of the last week's stories that have a picture.
   async fetchContent(page = 1, pageSize = 6): Promise<{ articles: NewsletterArticle[]; totalResults: number }> {
     const now = new Date();
     const weekAgo = now.getTime() - 7 * DAY_MS;
-    const articles = (await recentStories(now)).filter((a) => new Date(a.firstSeenAt ?? a.publishedAt).getTime() > weekAgo);
+    const articles = (await recentStories(now)).filter((a) => a.image && new Date(a.firstSeenAt ?? a.publishedAt).getTime() > weekAgo);
     const start = (page - 1) * pageSize;
     return { articles: articles.slice(start, start + pageSize), totalResults: articles.length };
   }
 
-  // One issue for one reader: the stories from their window (opts.since, applied
-  // by pickSections), shaped by their length and extra-stories settings.
-  async curateContent(
-    userInterests: string[] = [],
-    now = new Date(),
-    opts: SectionOptions = { since: new Date(now.getTime() - DAY_MS), perSection: DEFAULT_PER_SECTION, extraStories: true }
-  ): Promise<CuratedContent> {
-    const sections = pickSections(await recentStories(now), userInterests, opts);
+  // One issue for one reader: the stories from their window (opts.since),
+  // in the fixed sections, shaped by their length and Lightning Round setting.
+  async curateContent(now: Date, opts: IssueOptions): Promise<CuratedContent> {
+    const sections = planIssue(await recentStories(now), opts);
     const articles = sections.flatMap((s) => s.articles);
     return {
       articles,

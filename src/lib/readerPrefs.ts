@@ -3,21 +3,16 @@ import { z } from 'zod';
 // A reader's delivery settings live in User.preferences (JSON). Readers who
 // signed up before a setting existed simply get its default.
 
+// Readers see these as Skim, Read and Dive; planIssue sets what each holds.
 export const LENGTHS = ['quick', 'standard', 'deep'] as const;
 export type Length = (typeof LENGTHS)[number];
-
-const PER_SECTION: Record<Length, number> = { quick: 3, standard: 5, deep: 8 };
-
-export function storiesPerSection(length: Length): number {
-  return PER_SECTION[length];
-}
 
 export interface ReaderPrefs {
   frequency: 'daily' | 'weekly' | 'monthly';
   dayOfWeek: string;
   dayOfMonth: number;
   length: Length;
-  extraStories: boolean; // the "What's Popping" section after the reader's own topics
+  extraStories: boolean; // the Lightning Round of one-liners
   pausedUntil: string | null; // ISO time; nothing is sent before it
 }
 

@@ -3,7 +3,7 @@ import { ContentCurationService } from '@/lib/libraryStore';
 import { issueWindowStart } from '@/lib/issueWindow';
 import { SimpleEmailService } from '@/lib/simple-email';
 import { renderNewsletterEmail } from '@/lib/newsletterEmail';
-import { applyPreferenceChange, readerPrefs, storiesPerSection } from '@/lib/readerPrefs';
+import { applyPreferenceChange, readerPrefs } from '@/lib/readerPrefs';
 import { STORY_CLICK } from '@/lib/storyClicks';
 import { milestone, type Milestone } from '@/lib/lifecycle';
 import { readyExtras, readyNotes, type ReadyNote } from '@/lib/storyNoteStore';
@@ -11,7 +11,7 @@ import { boxesFor, numberOfTheDay } from '@/lib/extras';
 import type { IssueBoxes } from '@/lib/newsletterEmail';
 import { isKnownTimezone } from '@/lib/subscribeInput';
 import { bestSummary } from '@/lib/storyNotes';
-import { REPORT_WINDOW_DAYS, STORY_VOTE, lowQualityOutlets, sectionOrder, topicToDrop, type Signal } from '@/lib/feedback';
+import { REPORT_WINDOW_DAYS, STORY_VOTE, lowQualityOutlets } from '@/lib/feedback';
 
 export interface DeliverableUser {
   id: string;
@@ -29,7 +29,6 @@ export type DeliveryResult = 'sent' | 'empty' | 'failed';
 
 const curation = new ContentCurationService();
 
-const DROP_TOPIC_ASKED = 'drop_topic_asked';
 const ANNIVERSARY_SHOWN = 'anniversary_shown';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -37,43 +36,6 @@ interface StoredEvent {
   url?: unknown;
   topic?: unknown;
   source?: unknown;
-  vote?: unknown;
-  reason?: unknown;
-}
-
-// What this reader's taps and clicks say: the order of their topics, and a
-// topic to offer dropping. Taste is a nicety, so a failure here just means a
-// plain issue.
-async function readerTaste(userId: string, interests: string[], now: Date) {
-  try {
-    const events = await prisma.userAnalytics.findMany({
-      where: {
-        userId,
-        eventType: { in: [STORY_CLICK, STORY_VOTE, DROP_TOPIC_ASKED] },
-        timestamp: { gte: new Date(now.getTime() - 90 * DAY_MS) },
-      },
-      select: { eventType: true, eventData: true, timestamp: true },
-    });
-    const signals: Signal[] = [];
-    const notMyTopic: { url: string; topic: string; at: Date }[] = [];
-    const asked: { topic: string; at: Date }[] = [];
-    for (const e of events) {
-      const d = (e.eventData ?? {}) as StoredEvent;
-      if (typeof d.topic !== 'string') continue;
-      if (e.eventType === DROP_TOPIC_ASKED) {
-        asked.push({ topic: d.topic, at: e.timestamp });
-        continue;
-      }
-      if (typeof d.url !== 'string') continue;
-      const kind = e.eventType === STORY_CLICK ? 'click' : d.vote === 'up' ? 'up' : 'down';
-      signals.push({ url: d.url, topic: d.topic, kind, at: e.timestamp });
-      if (kind === 'down' && d.reason === 'not_my_topic') notMyTopic.push({ url: d.url, topic: d.topic, at: e.timestamp });
-    }
-    return { order: sectionOrder(interests, signals, now), askToDrop: topicToDrop(interests, notMyTopic, asked) };
-  } catch (error) {
-    console.error('[Delivery] could not read reader taste:', error);
-    return { order: interests, askToDrop: null };
-  }
 }
 
 // A banner for milestone issues, plus what the reader has read so far for the
@@ -111,6 +73,26 @@ async function milestoneFor(user: DeliverableUser, issueNumber: number, now: Dat
   }
 }
 
+// The tools this reader was offered in Try This over the last week: the same
+// tool stays the newest for a few days, and nobody needs it twice.
+async function recentTools(userId: string, now: Date): Promise<Set<string>> {
+  try {
+    const sent = await prisma.newsletterSubscription.findMany({
+      where: { userId, createdAt: { gte: new Date(now.getTime() - 7 * DAY_MS) } },
+      select: { newsletter: { select: { sections: true } } },
+    });
+    const urls = sent.flatMap(({ newsletter }) =>
+      Array.isArray(newsletter.sections)
+        ? (newsletter.sections as { id?: unknown; articles?: { url?: unknown }[] }[]).filter((s) => s?.id === 'try').flatMap((s) => s.articles ?? []).map((a) => a?.url)
+        : []
+    );
+    return new Set(urls.filter((u): u is string => typeof u === 'string'));
+  } catch (error) {
+    console.error('[Delivery] could not read recent tools:', error);
+    return new Set();
+  }
+}
+
 async function flaggedOutlets(now: Date): Promise<Set<string>> {
   try {
     const reports = await prisma.userAnalytics.findMany({
@@ -140,33 +122,37 @@ async function flaggedOutlets(now: Date): Promise<Set<string>> {
 export async function deliverIssue(user: DeliverableUser, opts: { title?: string; now?: Date; since?: Date } = {}): Promise<DeliveryResult> {
   const now = opts.now ?? new Date();
   const title = opts.title ?? 'Your AI Brief';
-  const interests = user.userInterests.map((i) => i.category);
 
   const prefs = readerPrefs(user.preferences);
   // A pause that has run out: this is the first issue back.
   const welcomeBack = prefs.pausedUntil !== null && new Date(prefs.pausedUntil).getTime() <= now.getTime();
 
-  const [taste, demoted] = await Promise.all([readerTaste(user.id, interests, now), flaggedOutlets(now)]);
-  const curated = await curation.curateContent(taste.order, now, {
-    since: opts.since ?? issueWindowStart({ lastSentAt: user.lastSentAt, pausedUntil: prefs.pausedUntil, now }),
-    perSection: storiesPerSection(prefs.length),
-    extraStories: prefs.extraStories,
-    demoted,
-  });
-  if (curated.articles.length === 0) return 'empty';
-
-  // Claude's notes, where they're ready; newer stories keep the source's summary.
-  const [notes, extras] = await Promise.all([
-    readyNotes(curated.articles.map((a) => a.url)).catch((error) => {
-      console.error('[Delivery] could not read story notes:', error);
-      return new Map<string, ReadyNote>();
-    }),
+  const [demoted, offered, extras] = await Promise.all([
+    flaggedOutlets(now),
+    recentTools(user.id, now),
     readyExtras(now).catch((error) => {
       console.error('[Delivery] could not read extras:', error);
       return null;
     }),
   ]);
+  const curated = await curation.curateContent(now, {
+    since: opts.since ?? issueWindowStart({ lastSentAt: user.lastSentAt, pausedUntil: prefs.pausedUntil, now }),
+    frequency: prefs.frequency,
+    length: prefs.length,
+    lightning: prefs.extraStories,
+    demoted,
+    tryThis: extras?.tool && !offered.has(extras.tool.url) ? extras.tool : null,
+  });
+  // Try This alone is not an issue: there has to be news.
+  if (!curated.sections.some((s) => s.id !== 'try')) return 'empty';
+
+  // Claude's notes, where they're ready; newer stories keep the source's summary.
+  const notes = await readyNotes(curated.articles.map((a) => a.url)).catch((error) => {
+    console.error('[Delivery] could not read story notes:', error);
+    return new Map<string, ReadyNote>();
+  });
   for (const section of curated.sections) {
+    if (section.id === 'try') continue; // the tool's own words, not its story's
     section.articles = section.articles.map((a) => {
       const note = notes.get(a.url);
       if (!note) return a;
@@ -196,11 +182,10 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
     const timeZone = user.timezone && isKnownTimezone(user.timezone) ? user.timezone : 'UTC';
     const weekday = now.toLocaleDateString('en-US', { weekday: 'long', timeZone });
     const boxes: IssueBoxes = {};
-    const number = numberOfTheDay(curated.articles);
-    if (number) boxes.number = number;
-    for (const kind of boxesFor({ frequency: prefs.frequency, weekday, extras })) {
+    const number = numberOfTheDay(curated.sections.filter((s) => s.id !== 'try').flatMap((s) => s.articles));
+    for (const kind of boxesFor({ frequency: prefs.frequency, weekday, extras, number: !!number })) {
+      if (kind === 'number') boxes.number = number!;
       if (kind === 'term') boxes.term = extras!.term!;
-      if (kind === 'tool') boxes.tool = extras!.tool!;
       if (kind === 'quiz') boxes.quiz = { id: extras!.id, title: prefs.frequency === 'daily' ? 'Friday quiz' : 'Weekly quiz', questions: extras!.quiz! };
     }
     const email = renderNewsletterEmail(
@@ -211,11 +196,9 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
         frequency: prefs.frequency,
         length: prefs.length,
         welcomeBack,
-        askToDrop: taste.askToDrop,
         milestone: marked.milestone,
         readSoFar: marked.readSoFar,
         boxes,
-        interests,
         date: now,
         timeZone: user.timezone ?? undefined,
         issueNumber,
@@ -252,13 +235,6 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
     await prisma.userAnalytics
       .create({ data: { userId: user.id, eventType: ANNIVERSARY_SHOWN, eventData: { years: marked.milestone.years } } })
       .catch((error) => console.error('[Delivery] could not record anniversary:', error));
-  }
-
-  if (taste.askToDrop) {
-    // Asked once; three more "Not my topic" taps before we ask again.
-    await prisma.userAnalytics
-      .create({ data: { userId: user.id, eventType: DROP_TOPIC_ASKED, eventData: { topic: taste.askToDrop } } })
-      .catch((error) => console.error('[Delivery] could not record topic ask:', error));
   }
 
   if (welcomeBack) {

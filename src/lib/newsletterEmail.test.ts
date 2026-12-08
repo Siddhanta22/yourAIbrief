@@ -133,8 +133,10 @@ describe('newsletter copy', () => {
       hrefs(renderNewsletterEmail(twoStories, {
         baseUrl: 'https://brief.example', recipient: { email: 'sam.lee@example.com' }, length,
       }).html).filter((u) => u.pathname === '/preferences');
-    expect(links('standard').map((u) => u.searchParams.get('offer'))).toEqual([null, 'quick']);
-    expect(links('quick').map((u) => u.searchParams.get('offer'))).toEqual([null, 'deep']);
+    const offers = (length: 'quick' | 'standard') => links(length).map((u) => u.searchParams.get('offer')).filter(Boolean);
+    expect(links('standard').some((u) => !u.searchParams.get('offer'))).toBe(true);
+    expect(offers('standard')).toEqual(['quick']);
+    expect(offers('quick')).toEqual(['deep']);
   });
 
   it('welcomes readers back after a pause, with a way to pause again', () => {
@@ -161,22 +163,12 @@ describe('newsletter copy', () => {
     expect(votes).toContainEqual({ newsletterId: twoStories.id, url: twoStories.sections[0].articles[0].url, vote: 'up' });
   });
 
-  it('asks whether to drop a topic the reader keeps marking as not theirs', () => {
-    const { html, text } = renderNewsletterEmail(twoStories, {
-      baseUrl: 'https://brief.example', recipient: { email: 'sam.lee@example.com' }, askToDrop: 'crypto',
-    });
-    expect(html).toContain('Drop Crypto &amp; Blockchain from your topics?');
-    const yes = hrefs(html).find((u) => u.searchParams.get('offer') === 'drop')!;
-    expect(yes.pathname).toBe('/preferences');
-    expect(yes.searchParams.get('topic')).toBe('crypto');
-    expect(text).toContain('Drop Crypto & Blockchain from your topics?');
-    expect(renderTwo('Sam').html).not.toContain('from your topics?');
-  });
-
   it('marks milestones with a banner, in both versions', () => {
     const at = (milestone: any, readSoFar?: { stories: number; topTopic: string | null }) =>
       renderNewsletterEmail(twoStories, { baseUrl: 'https://brief.example', recipient: { email: 'sam@example.com' }, milestone, readSoFar });
     expect(at({ kind: 'first' }).html).toContain('Your very first brief');
+    expect(plain(at({ kind: 'first' }).html)).toContain('Tap 👍 More or 👎 Less on any story and your brief learns what you like.');
+    expect(plain(at({ kind: 'issue', number: 10 }, { stories: 4, topTopic: 'chips' }).html)).toContain('mostly Chips & Energy.');
     const tenth = at({ kind: 'issue', number: 10 }, { stories: 23, topTopic: 'research' });
     for (const body of [tenth.html, tenth.text]) expect(body.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ')).toContain('Issue #10! You’ve read 23 stories so far, mostly Research Breakthroughs.');
     expect(at({ kind: 'issue', number: 50 }, { stories: 0, topTopic: null }).html).not.toContain('read 0');
@@ -196,25 +188,104 @@ describe('newsletter copy', () => {
     expect(text).toContain('Why it matters: Cheaper chips & faster models.');
   });
 
-  it('leads with the most-covered story from the reader’s topics, and links the other outlets', () => {
-    const covered = { ...story('b', 'Big news'), alsoCoveredBy: [{ source: 'Wired', url: 'https://wired.example/x' }, { source: 'The Verge', url: 'https://verge.example/y' }] };
-    const extra = { ...story('c', 'Even bigger elsewhere'), alsoCoveredBy: [1, 2, 3].map((n) => ({ source: `S${n}`, url: `https://s${n}.example/` })) };
-    const issue = {
-      ...twoStories,
-      sections: [
-        { ...twoStories.sections[0], articles: [story('a', 'First in section'), covered] },
-        { id: 'whats-popping', title: 'What’s Popping', description: '', category: 'misc', order: 1, articles: [extra] },
-      ],
-    };
-    const { subject, html, text } = renderNewsletterEmail(issue, { baseUrl: 'https://brief.example', recipient: { email: 'sam@example.com' } });
-    expect(subject).toBe('Big news (+2 more)');
-    const others = hrefs(html).filter((u) => u.pathname === '/api/track/click').map((u) => u.searchParams.get('url'));
-    expect(others).toEqual(expect.arrayContaining(['https://wired.example/x', 'https://verge.example/y']));
-    expect(html).toContain('Also covered by');
-    expect(text).toContain('Also covered by Wired, The Verge');
-  });
 });
 
+// An issue as planIssue builds it: the fixed sections, in order.
+const art = (id: string, over: Record<string, unknown> = {}) => ({
+  id, title: `Headline ${id}`, summary: `Summary ${id}.`, url: `https://news.example/${id}`, source: 'The Verge',
+  publishedAt: new Date('2026-12-06T08:00:00Z'), tags: [], relevance: 1, category: 'ai-news', topic: 'chips', ...over,
+});
+const sec = (id: string, title: string, description: string, articles: ReturnType<typeof art>[]) => ({ id, title, description, category: id, order: 0, articles });
+const skeleton = {
+  id: 'issue-2',
+  title: 'Your AI Brief',
+  sections: [
+    sec('big-one', 'Story of the Week', 'The story everyone will be talking about.', [art('lead', { image: 'https://img.example/lead.jpg' })]),
+    sec('money', 'Follow the Money', 'Funding, deals, earnings and the business of AI.', [art('deal', { topic: 'business' })]),
+  ],
+};
+const renderSkeleton = (over: Partial<Parameters<typeof renderNewsletterEmail>[1]> = {}, sections = skeleton.sections) =>
+  renderNewsletterEmail({ ...skeleton, sections }, { baseUrl: 'https://brief.example', recipient: { email: 'sam@example.com' }, frequency: 'weekly', ...over });
+const plain = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+
+describe('the new email', () => {
+  it('opens with The Big One under its period’s label, with its picture, and leads the subject with it', () => {
+    const { subject, html, text } = renderSkeleton();
+    expect(subject).toBe('Headline lead (+1 more)');
+    expect(plain(html)).toContain('⭐ Story of the Week Headline lead');
+    expect(html).toContain('src="https://img.example/lead.jpg"');
+    expect(html.indexOf('Headline lead')).toBeLessThan(html.indexOf('Headline deal'));
+    expect(text).toContain('⭐ STORY OF THE WEEK\n01. Headline lead');
+  });
+
+  it('with no Big One, never leads with a one-liner or the tool', () => {
+    const covered = art('quick', { alsoCoveredBy: [{ source: 'Wired', url: 'https://w.example/1' }] });
+    const { subject } = renderSkeleton({}, [
+      sec('money', 'Follow the Money', '', [art('deal')]),
+      sec('lightning', 'Lightning Round', '', [covered]),
+      sec('try', 'Try This', '', [art('tool', { alsoCoveredBy: [{ source: 'FT', url: 'https://f.example/2' }] })]),
+    ]);
+    expect(subject).toBe('Headline deal (+1 more)');
+  });
+
+  it('heads each section with its emoji and plain description, and gives each story its card', () => {
+    const deal = art('deal', { topic: 'business', alsoCoveredBy: [{ source: 'Wired', url: 'https://w.example/1' }, { source: 'FT', url: 'https://f.example/2' }] });
+    const { html, text } = renderSkeleton({}, [skeleton.sections[0], sec('money', 'Follow the Money', 'Funding, deals, earnings and the business of AI.', [deal])]);
+    expect(plain(html)).toContain('💰 Follow the Money Funding, deals, earnings and the business of AI.');
+    expect(plain(html)).toContain('The Verge · 📰 +2 outlets · 💰 Business & Markets');
+    expect(plain(html)).toContain('Read → · 👍 More like this · 👎 Less like this');
+    expect(text).toContain('💰 FOLLOW THE MONEY');
+    expect(text).toContain('The Verge · 📰 +2 outlets · 💰 Business & Markets');
+  });
+
+  it('tags opinion pieces and gives the other side where there is one, in both versions', () => {
+    const take = art('take', { opinion: true, whyItMatters: 'Hype may be peaking.', otherSide: 'Revenue is still doubling.' });
+    const { html, text } = renderSkeleton({}, [skeleton.sections[0], sec('money', 'Follow the Money', '', [take, art('news')])]);
+    expect(plain(html)).toContain('💬 Opinion Headline take');
+    expect(plain(html)).toContain('The other side: Revenue is still doubling.');
+    expect(html.match(/💬 Opinion/g)).toHaveLength(1);
+    expect(text).toContain('01. Headline lead');
+    expect(text).toContain('02. 💬 Opinion: Headline take');
+    expect(text).toContain('The other side: Revenue is still doubling.');
+  });
+
+  it('keeps the Lightning Round to one line a story, with the short vote labels', () => {
+    const quick = art('quick', { whyItMatters: 'Cheaper inference for everyone.' });
+    const { html, text } = renderSkeleton({}, [skeleton.sections[0], sec('lightning', 'Lightning Round', 'Everything else worth knowing, one line each.', [quick])]);
+    expect(plain(html)).toContain('⚡ Lightning Round');
+    expect(plain(html)).toContain('Headline quick — Cheaper inference for everyone. The Verge · 👍 More · 👎 Less');
+    expect(html).not.toContain('Summary quick');
+    expect(text).toContain('• Headline quick — Cheaper inference for everyone. (The Verge)');
+    expect(text).not.toContain('Summary quick');
+    expect(text.match(/\/api\/track\/click/g)).toHaveLength(2);
+  });
+
+  it('closes with Try This: the tool, what it does, and a link to try it', () => {
+    const tool = art('tool', { title: 'Gemini Live', summary: 'Talk to Gemini about what your camera sees.', topic: 'everyday' });
+    const { subject, html, text } = renderSkeleton({}, [skeleton.sections[0], sec('try', 'Try This', 'One thing to try today.', [tool])]);
+    expect(subject).toBe('Headline lead'); // the tool is not a story
+    expect(plain(html)).toContain('🎁 Try This One thing to try today.');
+    expect(plain(html)).toContain('Gemini Live: Talk to Gemini about what your camera sees. Try it → · 👍 More · 👎 Less');
+    expect(text).toContain('🎁 TRY THIS\nGemini Live: Talk to Gemini about what your camera sees.\n');
+    const tried = hrefs(html).filter((u) => u.pathname === '/api/track/click').map((u) => u.searchParams.get('url'));
+    expect(tried).toContain('https://news.example/tool');
+  });
+
+  it('shows the reading time with the length’s emoji, offers the other length by its new name, and explains the votes', () => {
+    const at = (length: 'quick' | 'standard' | 'deep') => renderSkeleton({ length });
+    expect(plain(at('standard').html)).toMatch(/☕ 1 min read/);
+    expect(plain(at('quick').html)).toMatch(/⚡ 1 min read/);
+    expect(plain(at('deep').html)).toMatch(/📚 1 min read/);
+    expect(plain(at('standard').html)).toContain('Too long? Switch to Skim ⚡');
+    expect(plain(at('quick').html)).toContain('Want more? Switch to Dive 📚');
+
+    const { html, text } = at('standard');
+    expect(plain(html)).toContain('Your brief learns from 👍 More and 👎 Less, and from what you read. Tune it anytime →');
+    const tune = hrefs(html).filter((u) => u.pathname === '/preferences' && !u.searchParams.get('offer'));
+    expect(tune.length).toBeGreaterThanOrEqual(1);
+    expect(text).toContain('Your brief learns from 👍 More and 👎 Less, and from what you read. Tune it anytime: https://brief.example/preferences');
+  });
+});
 
 describe('extra boxes', () => {
   const quiz = {
@@ -225,22 +296,19 @@ describe('extra boxes', () => {
   const withBoxes = (boxes: Parameters<typeof renderNewsletterEmail>[1]['boxes']) =>
     renderNewsletterEmail(issue, { baseUrl: 'https://brief.example', recipient: { email: 'alice@example.com' }, frequency: 'daily', boxes });
 
-  it('shows the number, term and tool boxes with a link to their story, in both versions', () => {
+  it('shows the number and term boxes with a link to their story, in both versions', () => {
     const { html, text } = withBoxes({
       number: { value: '$19 million', label: 'raised by an encryption startup', url: 'https://n.test/num' },
       term: { term: 'Open weights', explanation: 'The model files are public.', url: 'https://n.test/term' },
-      tool: { name: 'Cursor 3', what: 'An AI code editor.', url: 'https://n.test/tool' },
     });
     for (const out of [html, text]) {
       expect(out).toMatch(/number of the day/i);
       expect(out).toContain('$19 million');
       expect(out).toMatch(/AI term of the week/i);
       expect(out).toContain('Open weights');
-      expect(out).toMatch(/tool of the week/i);
-      expect(out).toContain('Cursor 3');
     }
     const clicked = hrefs(html).filter((u) => u.pathname === '/api/track/click').map((u) => u.searchParams.get('url'));
-    expect(clicked).toEqual(expect.arrayContaining(['https://n.test/num', 'https://n.test/term', 'https://n.test/tool']));
+    expect(clicked).toEqual(expect.arrayContaining(['https://n.test/num', 'https://n.test/term']));
   });
 
   it('lists the quiz questions with a signed link for every answer, in both versions', () => {

@@ -1,6 +1,6 @@
-// The small boxes around the stories: a number in every issue, plus one weekly
-// box (tool, term or quiz). Claude writes them only from stories we already
-// have, and each is checked against those stories before it is used.
+// The small boxes around the stories (a number, a term, a quiz) and the tool
+// for Try This. Claude writes them only from stories we already have, and
+// each is checked against those stories before it is used.
 
 export interface Term {
   term: string;
@@ -30,7 +30,7 @@ export interface Extras {
   quiz: QuizQuestion[] | null;
 }
 
-export type WeeklyBox = 'tool' | 'term' | 'quiz';
+export type Box = 'number' | 'term' | 'quiz';
 
 // Each box from the newest set that has one (sets newest first). The id is
 // the quiz's set, since quiz answers are filed under it.
@@ -45,16 +45,19 @@ export function newestOfEach(sets: Extras[]): Extras | null {
   };
 }
 
-// Daily readers get one weekly box on its day; weekly readers get the quiz in
-// every issue; monthly readers get the term (a month-old quiz would be stale).
-// With the number, no issue has more than two extras.
-const DAILY: Record<string, WeeklyBox> = { Monday: 'tool', Wednesday: 'term', Friday: 'quiz' };
-const OTHER: Record<string, WeeklyBox> = { weekly: 'quiz', monthly: 'term' };
+// The boxes around the stories, at most two per issue. Daily readers get the
+// term on Monday and the quiz on Friday; weekly readers get the quiz and
+// monthly readers the term (a month-old quiz would be stale). The number comes
+// with any daily or weekly issue that has one; a month's number is old news.
+// The tool is no longer a box: it is the issue's Try This.
+const DAILY: Record<string, 'term' | 'quiz'> = { Monday: 'term', Friday: 'quiz' };
+const OTHER: Record<string, 'term' | 'quiz'> = { weekly: 'quiz', monthly: 'term' };
 
-export function boxesFor(opts: { frequency: string; weekday: string; extras: Extras | null }): WeeklyBox[] {
+export function boxesFor(opts: { frequency: string; weekday: string; extras: Extras | null; number: boolean }): Box[] {
+  const boxes: Box[] = opts.number && opts.frequency !== 'monthly' ? ['number'] : [];
   const box = opts.frequency === 'daily' ? DAILY[opts.weekday] : OTHER[opts.frequency];
-  if (!box || !opts.extras || !opts.extras[box]) return [];
-  return [box];
+  if (box && opts.extras?.[box]) boxes.push(box);
+  return boxes;
 }
 
 export interface Figure {
