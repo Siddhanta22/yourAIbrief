@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { NewsletterArticle } from '@/types';
 import { NewsCard } from './NewsCard';
 import { ChevronLeft, ChevronRight } from 'lucide-react';

@@ -25,7 +25,7 @@ export function isKnownTimezone(tz: string): boolean {
 }
 
 const schema = z.object({
-  email: z.string().trim().toLowerCase().email().max(254),
+  email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
   name: z.string().trim().max(100).optional(),
   level: z.enum(LEVELS),
   // The topics the reader is especially into: each starts on More.

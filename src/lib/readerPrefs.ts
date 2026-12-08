@@ -87,7 +87,7 @@ export const preferenceChangeSchema = z
     resume: z.literal(true),
     length: z.enum(LENGTHS),
     level: z.enum(LEVELS),
-    sections: z.record(z.enum(SWITCHABLE_SECTIONS as unknown as [SwitchableSection, ...SwitchableSection[]]), z.boolean()),
+    sections: z.partialRecord(z.enum(SWITCHABLE_SECTIONS as unknown as [SwitchableSection, ...SwitchableSection[]]), z.boolean()),
     frequency: z.enum(['daily', 'weekly', 'monthly']),
     dayOfWeek: z.enum(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']),
     dayOfMonth: z.number().int().min(1).max(31),
