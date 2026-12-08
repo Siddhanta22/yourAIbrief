@@ -48,7 +48,9 @@ async function sendSignInCode(email: string, name: string | null): Promise<boole
   return new SimpleEmailService().sendSignInCode(email, code, name ?? undefined);
 }
 
-// A new address, or one that never confirmed: save the answers and send the code.
+// A new address, or one with no confirmed brief: save the answers and send the
+// code. Nothing goes out until the code is entered, even for an address that
+// signed in before (with Google, say): starting a brief needs its own yes.
 async function startBrief(input: SubscribeInput): Promise<boolean> {
   const { email, name, level, preferredSendTime, frequency, dayOfWeek, dayOfMonth, timezone } = input;
   const existing = await prisma.user.findUnique({ where: { email }, include: { userInterests: true } });
@@ -65,7 +67,7 @@ async function startBrief(input: SubscribeInput): Promise<boolean> {
   try {
     user = await prisma.$transaction(async (tx) => {
       const u = existing
-        ? await tx.user.update({ where: { id: existing.id }, data: profile })
+        ? await tx.user.update({ where: { id: existing.id }, data: { ...profile, emailVerified: null } })
         : await tx.user.create({ data: { ...profile, email } });
       await tx.userInterest.deleteMany({ where: { userId: u.id } });
       if (settings.topics.length > 0) {
@@ -74,11 +76,9 @@ async function startBrief(input: SubscribeInput): Promise<boolean> {
       return u;
     });
   } catch (error) {
-    // The same address submitted twice at once: the other request created it.
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      const winner = await prisma.user.findUnique({ where: { email }, select: { name: true } });
-      return sendSignInCode(email, winner?.name ?? null);
-    }
+    // The same address submitted twice at once: the other request created it
+    // and is emailing the code. A second code would replace that one.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return true;
     throw error;
   }
 
