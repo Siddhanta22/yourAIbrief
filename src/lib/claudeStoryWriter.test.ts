@@ -18,38 +18,75 @@ describe('storyId', () => {
 
 describe('readResult', () => {
   const urls = new Map([[storyId(URL_A), URL_A]]);
+  // A note with nothing in it: what a story gets when Claude can't help.
+  const empty = { url: URL_A, whyItMatters: null, builderWhy: null, summary: null, figure: null, section: null, topic: null, score: null, opinion: false, otherSide: null };
+  const full = {
+    section: 'drops',
+    topic: 'models',
+    score: 4,
+    opinion: false,
+    whyItMatters: 'Cheaper chips mean cheaper AI for everyone.',
+    builderWhy: 'Per-token prices drop, so long-context agents get cheaper to run.',
+    otherSide: '',
+    summary: '',
+    figure: '',
+    figureLabel: '',
+  };
+  const answer = (over: Record<string, unknown> = {}) => succeeded(JSON.stringify({ ...full, ...over }));
 
-  it('turns Claude’s answer into a note for that story', () => {
-    expect(readResult(succeeded('{"whyItMatters":"Cheaper chips mean cheaper AI for everyone.","summary":""}'), urls)).toEqual({
-      note: { url: URL_A, whyItMatters: 'Cheaper chips mean cheaper AI for everyone.', summary: null, figure: null },
+  it('turns Claude’s answer into a note for that story: where it goes, how good it is, and both lines', () => {
+    expect(readResult(answer(), urls)).toEqual({
+      note: {
+        ...empty,
+        section: 'drops',
+        topic: 'models',
+        score: 4,
+        whyItMatters: 'Cheaper chips mean cheaper AI for everyone.',
+        builderWhy: 'Per-token prices drop, so long-context agents get cheaper to run.',
+      },
     });
   });
 
-  it('drops a repeated "Why it matters:" label and overlong lines', () => {
-    expect(readResult(succeeded('{"whyItMatters":"Why it matters: Faster drug trials.","summary":"A short summary."}'), urls)).toEqual({
-      note: { url: URL_A, whyItMatters: 'Faster drug trials.', summary: 'A short summary.', figure: null },
+  it('keeps a low score, since that is what keeps junk out of issues', () => {
+    expect(readResult(answer({ score: 1 }), urls)).toMatchObject({ note: { score: 1 } });
+  });
+
+  it('leaves out a section, topic or score that isn’t one of ours, so the keyword sorting stays', () => {
+    expect(readResult(answer({ section: 'gossip', topic: 'crypto', score: 7 }), urls)).toMatchObject({
+      note: { section: null, topic: null, score: null, whyItMatters: full.whyItMatters },
     });
-    expect(readResult(succeeded(`{"whyItMatters":"${'word '.repeat(80)}","summary":""}`), urls)).toEqual({
-      note: { url: URL_A, whyItMatters: null, summary: null, figure: null },
+    expect(readResult(answer({ score: 0 }), urls)).toMatchObject({ note: { score: null } });
+    expect(readResult(answer({ score: 3.5 }), urls)).toMatchObject({ note: { score: null } });
+  });
+
+  it('keeps "the other side" only on opinion pieces', () => {
+    const counter = 'Others argue open models make misuse easier to study, not harder.';
+    expect(readResult(answer({ opinion: true, otherSide: counter }), urls)).toMatchObject({ note: { opinion: true, otherSide: counter } });
+    expect(readResult(answer({ opinion: false, otherSide: counter }), urls)).toMatchObject({ note: { opinion: false, otherSide: null } });
+  });
+
+  it('drops a repeated "Why it matters:" label and overlong lines, at both levels', () => {
+    expect(readResult(answer({ whyItMatters: 'Why it matters: Faster drug trials.', builderWhy: 'why it matters:  Smaller eval sets.', summary: 'A short summary.' }), urls)).toMatchObject({
+      note: { whyItMatters: 'Faster drug trials.', builderWhy: 'Smaller eval sets.', summary: 'A short summary.' },
+    });
+    expect(readResult(answer({ whyItMatters: 'word '.repeat(80), builderWhy: 'word '.repeat(80) }), urls)).toMatchObject({
+      note: { whyItMatters: null, builderWhy: null },
     });
   });
 
   it('gives up on refusals and bad requests, and retries server errors, expiry and unreadable output', () => {
-    const none = { note: { url: URL_A, whyItMatters: null, summary: null, figure: null } };
-    expect(readResult(succeeded('', 'refusal'), urls)).toEqual(none);
-    expect(readResult(errored('invalid_request_error'), urls)).toEqual(none);
+    expect(readResult(succeeded('', 'refusal'), urls)).toEqual({ note: empty });
+    expect(readResult(errored('invalid_request_error'), urls)).toEqual({ note: empty });
     expect(readResult(errored('overloaded_error'), urls)).toEqual({ retry: URL_A });
     expect(readResult({ custom_id: storyId(URL_A), result: { type: 'expired' } } as any, urls)).toEqual({ retry: URL_A });
     expect(readResult(succeeded('{"whyItMatters": "cut off', 'max_tokens'), urls)).toEqual({ retry: URL_A });
   });
 
   it('keeps a figure Claude copied from the story, with its label', () => {
-    const text = JSON.stringify({ whyItMatters: 'Fewer junk tracks.', summary: '', figure: '29 million', figureLabel: 'AI songs Tidal is removing' });
-    expect(readResult(succeeded(text), urls)).toEqual({
-      note: { url: URL_A, whyItMatters: 'Fewer junk tracks.', summary: null, figure: { value: '29 million', label: 'AI songs Tidal is removing' } },
+    expect(readResult(answer({ figure: '29 million', figureLabel: 'AI songs Tidal is removing' }), urls)).toMatchObject({
+      note: { figure: { value: '29 million', label: 'AI songs Tidal is removing' } },
     });
-    const none = JSON.stringify({ whyItMatters: 'x', summary: '', figure: '', figureLabel: '' });
-    expect(readResult(succeeded(none), urls)).toMatchObject({ note: { figure: null } });
+    expect(readResult(answer(), urls)).toMatchObject({ note: { figure: null } });
   });
 
   it('ignores results for stories it didn’t send', () => {

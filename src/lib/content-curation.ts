@@ -2,6 +2,8 @@ import { NewsletterArticle, NewsletterSection } from '@/types';
 import { categorizeArticle, isAboutAI } from './categorize';
 import { parseFeed, toPlainText, truncate, SUMMARY_MAX, type FeedItem } from './feeds';
 import { TOPICS } from './topics';
+import { sortByKeywords } from './storySort';
+import type { SectionId, StoryTopicId } from './taxonomy';
 
 export interface FeedSource {
   name: string;
@@ -257,6 +259,8 @@ export interface NewStory {
   publishedAt: Date;
   image?: string;
   category: string;
+  topic: StoryTopicId; // keyword sorting, until Claude's note replaces it
+  section: SectionId;
 }
 
 export interface SourceOutcome {
@@ -315,6 +319,7 @@ export async function collectStories({
       publishedAt: c.publishedAt,
       image: c.image,
       category: categorizeArticle({ title: c.title, description: c.summary }),
+      ...sortByKeywords({ title: c.title, description: c.summary }),
     }));
   return { stories, outcomes };
 }
@@ -345,6 +350,10 @@ export interface SectionOptions {
 // a backdated one (still news); anything older is an old post just found.
 const BACKDATE_GRACE_MS = 2 * DAY_MS;
 
+// Claude's score below which a story is junk: a rewritten press release, an ad,
+// an SEO explainer. A story not scored yet still goes out.
+export const MIN_SCORE = 3;
+
 export function inWindow(a: NewsletterArticle, since: Date): boolean {
   const seen = new Date(a.firstSeenAt ?? a.publishedAt).getTime();
   return seen > since.getTime() && new Date(a.publishedAt).getTime() >= since.getTime() - BACKDATE_GRACE_MS;
@@ -355,7 +364,7 @@ export function inWindow(a: NewsletterArticle, since: Date): boolean {
 export function pickSections(pool: NewsletterArticle[], userInterests: string[], opts: SectionOptions): NewsletterSection[] {
   const used = new Set<string>();
   const sections: NewsletterSection[] = [];
-  pool = pool.filter((a) => inWindow(a, opts.since));
+  pool = pool.filter((a) => inWindow(a, opts.since) && (a.score ?? MIN_SCORE) >= MIN_SCORE);
   if (opts.demoted?.size) {
     const demoted = opts.demoted;
     pool = [...pool.filter((a) => !demoted.has(a.source)), ...pool.filter((a) => demoted.has(a.source))];
