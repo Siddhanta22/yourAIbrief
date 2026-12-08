@@ -13,8 +13,10 @@ export async function GET(request: NextRequest) {
   const session = await getServerSession(authOptions);
   const origin = process.env.NEXTAUTH_URL || request.nextUrl.origin;
   if (!session?.user?.email) return NextResponse.redirect(new URL('/auth/signin?callbackUrl=/api/user/manage', origin));
-  // Signed in without a brief (never subscribed, or unsubscribed): start one instead.
   const user = await prisma.user.findUnique({ where: { email: session.user.email }, select: { isActive: true, preferredSendTime: true } });
-  if (!user?.isActive || !user.preferredSendTime) return NextResponse.redirect(new URL('/#subscribe', origin));
+  // Never had a brief: start one.
+  if (!user?.preferredSendTime) return NextResponse.redirect(new URL('/#subscribe', origin));
+  // Unsubscribed: the dashboard offers "Restart my brief".
+  if (!user.isActive) return NextResponse.redirect(new URL('/dashboard', origin));
   return NextResponse.redirect(buildPreferencesUrl(origin, session.user.email));
 }

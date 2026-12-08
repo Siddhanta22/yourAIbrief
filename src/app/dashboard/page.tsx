@@ -45,11 +45,30 @@ function formatIssueDate(value: string): string {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { data: session, status } = useSession();
+  const { data: session, status, update } = useSession();
   const [user, setUser] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
   const [pastIssues, setPastIssues] = useState<PastIssue[]>([]);
   const [loadError, setLoadError] = useState('');
+  const [restarting, setRestarting] = useState(false);
+  const [restartError, setRestartError] = useState('');
+
+  // One click, same settings: signing in already proved the address.
+  const restart = async () => {
+    setRestarting(true);
+    setRestartError('');
+    try {
+      const res = await fetch('/api/user/restart', { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.message || 'That didn’t work. Please try again.');
+      setUser((u) => (u ? { ...u, isActive: true } : u));
+      await update(); // the homepage now knows they're a reader again
+    } catch (error) {
+      setRestartError(error instanceof Error ? error.message : 'That didn’t work. Please try again.');
+    } finally {
+      setRestarting(false);
+    }
+  };
 
   useEffect(() => {
     // Wait for session to load
@@ -165,6 +184,23 @@ export default function DashboardPage() {
           </p>
         </div>
 
+        {!user.isActive && (
+          <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-lg p-6 mb-8">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-neutral-100 mb-1">Your brief is stopped</h3>
+            <p className="text-gray-700 dark:text-neutral-300 mb-4">
+              You unsubscribed, so we’re not sending anything. Restart it and it picks up with the same settings: {user.brief.schedule}.
+            </p>
+            <button onClick={restart} disabled={restarting} className="btn-primary disabled:opacity-50">
+              {restarting ? 'Restarting…' : 'Restart my brief'}
+            </button>
+            {restartError && (
+              <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">
+                {restartError}
+              </p>
+            )}
+          </div>
+        )}
+
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-sm p-6">
@@ -244,9 +280,11 @@ export default function DashboardPage() {
                 </div>
               ))}
             </dl>
-            <a href="/api/user/manage" className="btn-primary inline-block mt-5">
-              Manage your brief →
-            </a>
+            {user.isActive && (
+              <a href="/api/user/manage" className="btn-primary inline-block mt-5">
+                Manage your brief →
+              </a>
+            )}
           </div>
         </div>
 
