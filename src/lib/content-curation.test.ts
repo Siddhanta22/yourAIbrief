@@ -296,7 +296,7 @@ describe('planIssue', () => {
     id, title: `Story ${id}`, summary: '', url: `https://x.test/${id}`, source: 'x.test', publishedAt: hoursAgo(3),
     tags: [], relevance: 1, category: 'ai-news', section: 'money', topic: 'business', score: 3, image: 'https://img.test/1.jpg', ...over,
   });
-  const base = { since: hoursAgo(24), length: 'standard' as const, lightning: true, frequency: 'daily' as const };
+  const base = { since: hoursAgo(24), now: NOW, length: 'standard' as const, lightning: true, frequency: 'daily' as const };
   const ids = (sections: NewsletterSection[], id?: string) =>
     sections.filter((s) => !id || s.id === id).flatMap((s) => s.articles.map((a) => a.id));
   const covered = (n: number) => Array.from({ length: n }, (_, i) => ({ source: `Outlet ${i}`, url: `https://o.test/${i}` }));
@@ -312,6 +312,24 @@ describe('planIssue', () => {
     expect(ids(daily, 'big-one')).toEqual(['widely-covered']);
     expect(planIssue(pool, { ...base, frequency: 'weekly' })[0].title).toBe('Story of the Week');
     expect(planIssue(pool, { ...base, frequency: 'monthly' })[0].title).toBe('Story of the Month');
+  });
+
+  it('picks The Big One from the shared day, week or month, so readers with different windows get the same one', () => {
+    const pool = [
+      story('last-week-giant', { score: 5, alsoCoveredBy: covered(6), firstSeenAt: hoursAgo(24 * 4), publishedAt: hoursAgo(24 * 4) }),
+      story('todays-biggest', { score: 4, alsoCoveredBy: covered(1), firstSeenAt: hoursAgo(5) }),
+    ];
+    const backFromPause = planIssue(pool, { ...base, since: hoursAgo(24 * 7) });
+    const usual = planIssue(pool, base);
+    expect(ids(backFromPause, 'big-one')).toEqual(['todays-biggest']);
+    expect(ids(usual, 'big-one')).toEqual(['todays-biggest']);
+    expect(ids(backFromPause, 'money')).toContain('last-week-giant'); // still in their issue, just not the lead
+    expect(ids(planIssue(pool, { ...base, frequency: 'weekly', since: hoursAgo(24 * 7) }), 'big-one')).toEqual(['last-week-giant']);
+  });
+
+  it('never leads with a story the reader already had: the runner-up leads instead', () => {
+    const pool = [story('sent-this-morning', { score: 5, alsoCoveredBy: covered(3), firstSeenAt: hoursAgo(10) }), story('runner-up', { score: 4, firstSeenAt: hoursAgo(2) })];
+    expect(ids(planIssue(pool, { ...base, since: hoursAgo(6) }), 'big-one')).toEqual(['runner-up']);
   });
 
   it('shares the length’s full-story slots across the sections by score, at most 4 per section, in the fixed order', () => {

@@ -272,10 +272,14 @@ describe('the new email', () => {
   });
 
   it('shows the reading time with the length’s emoji, offers the other length by its new name, and explains the votes', () => {
-    const at = (length: 'quick' | 'standard' | 'deep') => renderSkeleton({ length });
-    expect(plain(at('standard').html)).toMatch(/☕ 1 min read/);
-    expect(plain(at('quick').html)).toMatch(/⚡ 1 min read/);
-    expect(plain(at('deep').html)).toMatch(/📚 1 min read/);
+    const at = (length: 'quick' | 'standard' | 'deep') => renderSkeleton({ length, frequency: 'daily' });
+    expect(plain(at('standard').html)).toContain('☕ 1 min read today');
+    expect(plain(at('quick').html)).toContain('⚡ 1 min read today');
+    expect(plain(at('deep').html)).toContain('📚 1 min read today');
+    expect(plain(renderSkeleton().html)).toContain('☕ 1 min read this week');
+    // "Why it matters" and "the other side" are read too: 460 words of them alone make 2 minutes.
+    const wordy = art('wordy', { whyItMatters: 'word '.repeat(230), otherSide: 'word '.repeat(230) });
+    expect(plain(renderSkeleton({ frequency: 'daily' }, [skeleton.sections[0], sec('money', 'Follow the Money', '', [wordy])]).html)).toContain('☕ 2 min read today');
     expect(plain(at('standard').html)).toContain('Too long? Switch to Skim ⚡');
     expect(plain(at('quick').html)).toContain('Want more? Switch to Dive 📚');
 

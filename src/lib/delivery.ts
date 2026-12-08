@@ -11,6 +11,7 @@ import { boxesFor, numberOfTheDay } from '@/lib/extras';
 import type { IssueBoxes } from '@/lib/newsletterEmail';
 import { isKnownTimezone } from '@/lib/subscribeInput';
 import { bestSummary } from '@/lib/storyNotes';
+import { isNews } from '@/lib/taxonomy';
 import { REPORT_WINDOW_DAYS, STORY_VOTE, lowQualityOutlets } from '@/lib/feedback';
 
 export interface DeliverableUser {
@@ -73,26 +74,6 @@ async function milestoneFor(user: DeliverableUser, issueNumber: number, now: Dat
   }
 }
 
-// The tools this reader was offered in Try This over the last week: the same
-// tool stays the newest for a few days, and nobody needs it twice.
-async function recentTools(userId: string, now: Date): Promise<Set<string>> {
-  try {
-    const sent = await prisma.newsletterSubscription.findMany({
-      where: { userId, createdAt: { gte: new Date(now.getTime() - 7 * DAY_MS) } },
-      select: { newsletter: { select: { sections: true } } },
-    });
-    const urls = sent.flatMap(({ newsletter }) =>
-      Array.isArray(newsletter.sections)
-        ? (newsletter.sections as { id?: unknown; articles?: { url?: unknown }[] }[]).filter((s) => s?.id === 'try').flatMap((s) => s.articles ?? []).map((a) => a?.url)
-        : []
-    );
-    return new Set(urls.filter((u): u is string => typeof u === 'string'));
-  } catch (error) {
-    console.error('[Delivery] could not read recent tools:', error);
-    return new Set();
-  }
-}
-
 async function flaggedOutlets(now: Date): Promise<Set<string>> {
   try {
     const reports = await prisma.userAnalytics.findMany({
@@ -127,9 +108,8 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
   // A pause that has run out: this is the first issue back.
   const welcomeBack = prefs.pausedUntil !== null && new Date(prefs.pausedUntil).getTime() <= now.getTime();
 
-  const [demoted, offered, extras] = await Promise.all([
+  const [demoted, extras] = await Promise.all([
     flaggedOutlets(now),
-    recentTools(user.id, now),
     readyExtras(now).catch((error) => {
       console.error('[Delivery] could not read extras:', error);
       return null;
@@ -137,14 +117,15 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
   ]);
   const curated = await curation.curateContent(now, {
     since: opts.since ?? issueWindowStart({ lastSentAt: user.lastSentAt, pausedUntil: prefs.pausedUntil, now }),
+    now,
     frequency: prefs.frequency,
     length: prefs.length,
     lightning: prefs.extraStories,
     demoted,
-    tryThis: extras?.tool && !offered.has(extras.tool.url) ? extras.tool : null,
+    tryThis: extras?.tool,
   });
   // Try This alone is not an issue: there has to be news.
-  if (!curated.sections.some((s) => s.id !== 'try')) return 'empty';
+  if (!curated.sections.some(isNews)) return 'empty';
 
   // Claude's notes, where they're ready; newer stories keep the source's summary.
   const notes = await readyNotes(curated.articles.map((a) => a.url)).catch((error) => {
@@ -152,7 +133,7 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
     return new Map<string, ReadyNote>();
   });
   for (const section of curated.sections) {
-    if (section.id === 'try') continue; // the tool's own words, not its story's
+    if (!isNews(section)) continue; // the tool's own words, not its story's
     section.articles = section.articles.map((a) => {
       const note = notes.get(a.url);
       if (!note) return a;
@@ -182,7 +163,7 @@ export async function deliverIssue(user: DeliverableUser, opts: { title?: string
     const timeZone = user.timezone && isKnownTimezone(user.timezone) ? user.timezone : 'UTC';
     const weekday = now.toLocaleDateString('en-US', { weekday: 'long', timeZone });
     const boxes: IssueBoxes = {};
-    const number = numberOfTheDay(curated.sections.filter((s) => s.id !== 'try').flatMap((s) => s.articles));
+    const number = numberOfTheDay(curated.sections.filter(isNews).flatMap((s) => s.articles));
     for (const kind of boxesFor({ frequency: prefs.frequency, weekday, extras, number: !!number })) {
       if (kind === 'number') boxes.number = number!;
       if (kind === 'term') boxes.term = extras!.term!;

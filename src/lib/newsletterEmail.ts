@@ -4,7 +4,7 @@ import type { NewsletterArticle, NewsletterSection } from '@/types';
 import { isKnownTimezone } from './subscribeInput';
 import { buildClickUrl, buildOneClickUnsubscribeUrl, buildPreferencesUrl, buildQuizUrl, buildUnsubscribeUrl, buildViewUrl, buildVoteUrl } from './signedLinks';
 import type { Length } from './readerPrefs';
-import { STORY_SECTIONS, STORY_TOPICS, topicLabel } from './taxonomy';
+import { BIG_ONE, LIGHTNING, STORY_SECTIONS, STORY_TOPICS, TRY_THIS, isNews, topicLabel } from './taxonomy';
 import { BRAND_NAME, C, FONT, emailShell, escapeHtml } from './emailLayout';
 
 export { escapeHtml };
@@ -39,10 +39,10 @@ export interface RenderedEmail {
 const STORY_TOPIC_BY_ID = new Map<string, { emoji: string; label: string }>(STORY_TOPICS.map((t) => [t.id, t]));
 
 const SECTION_EMOJI: Record<string, string> = {
-  'big-one': '⭐',
+  [BIG_ONE]: '⭐',
   ...Object.fromEntries(STORY_SECTIONS.map((s) => [s.id, s.emoji])),
-  lightning: '⚡',
-  try: '🎁',
+  [LIGHTNING]: '⚡',
+  [TRY_THIS]: '🎁',
   // Sections of issues sent before the fixed sections.
   'ai-news': '📰',
   startups: '🚀',
@@ -134,20 +134,19 @@ export function renderNewsletterEmail(
   openPixel.searchParams.set('nId', issue.id);
 
   const sections = issue.sections.filter((s) => s.articles.length > 0);
-  // The news; Try This is a tool, not a story, so it isn't counted or previewed.
-  const all = sections.filter((s) => s.id !== 'try').flatMap((s) => s.articles);
+  const all = sections.filter(isNews).flatMap((s) => s.articles);
   // The Big One, as planIssue chose it. Issues from before it existed lead
   // with the story most outlets covered among the reader's topics.
-  const bigOne = sections.find((s) => s.id === 'big-one');
+  const bigOne = sections.find((s) => s.id === BIG_ONE);
   const coverage = (a: NewsletterArticle) => a.alsoCoveredBy?.length ?? 0;
   // Never a one-liner or the tool, which aren't written up as full stories.
-  const ownTopics = sections.filter((s) => !['misc', 'lightning', 'try'].includes(s.category)).flatMap((s) => s.articles);
+  const ownTopics = sections.filter((s) => isNews(s) && s.id !== LIGHTNING && s.category !== 'misc').flatMap((s) => s.articles);
   const lead =
     bigOne?.articles[0] ??
     (ownTopics.length ? ownTopics : all).reduce<NewsletterArticle | undefined>((best, a) => (!best || coverage(a) > coverage(best) ? a : best), undefined);
   const leadLabel = bigOne ? `⭐ ${bigOne.title}` : '🏆 Top story';
   const count = all.length;
-  const words = all.reduce((n, a) => n + `${a.title} ${a.summary ?? ''}`.split(/\s+/).length, 0);
+  const words = all.reduce((n, a) => n + [a.title, a.summary, a.whyItMatters, a.otherSide].filter(Boolean).join(' ').split(/\s+/).length, 0);
   const minutes = Math.max(1, Math.round(words / WORDS_PER_MINUTE));
   const longDate = date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone });
   const signOff = SIGN_OFFS[dayOfYear(date) % SIGN_OFFS.length];
@@ -186,7 +185,7 @@ export function renderNewsletterEmail(
     `<a href="${escapeHtml(buildVoteUrl(baseUrl, issue.id, a.url, 'up'))}" style="color:${C.muted};text-decoration:none;">👍&nbsp;${short ? 'More' : 'More&nbsp;like&nbsp;this'}</a> &nbsp;·&nbsp; <a href="${escapeHtml(buildVoteUrl(baseUrl, issue.id, a.url, 'down'))}" style="color:${C.muted};text-decoration:none;">👎&nbsp;${short ? 'Less' : 'Less&nbsp;like&nbsp;this'}</a>`;
 
   // ---------- HTML ----------
-  const kicker = [longDate, opts.issueNumber ? `Issue #${opts.issueNumber}` : null, `${LENGTH_EMOJI[length]} ${minutes} min read`]
+  const kicker = [longDate, opts.issueNumber ? `Issue #${opts.issueNumber}` : null, `${LENGTH_EMOJI[length]} ${minutes} min read ${period.noun}`]
     .filter(Boolean)
     .join(' · ');
   const viewUrl = buildViewUrl(baseUrl, issue.id);
@@ -274,14 +273,10 @@ export function renderNewsletterEmail(
           <br><span style="font-size:13px;color:${C.muted};"><a href="${escapeHtml(clickUrl(a))}" style="color:${C.brand};font-weight:700;text-decoration:none;">Try it →</a> &nbsp;·&nbsp; ${votes(a, true)}</span>
         </td></tr>`;
 
-  const sectionsHtml = sections
-    .map((section) => {
-      const rest = section.articles.filter((a) => a !== lead);
-      if (rest.length === 0) return '';
-      const items = section.id === 'lightning' ? rest.map(oneLiner).join('') : section.id === 'try' ? rest.map(toTry).join('') : rest
-        .map((a) => {
-          n += 1;
-          return `
+  // A full story: numbered, with its summary, lines, source and votes.
+  const card = (a: NewsletterArticle) => {
+    n += 1;
+    return `
         <tr>
           <td valign="top" width="34" style="padding:0 0 20px;font-family:${FONT};font-size:15px;font-weight:800;color:${C.faint};">${String(n).padStart(2, '0')}</td>
           <td valign="top" style="padding:0 0 20px;">
@@ -293,8 +288,37 @@ export function renderNewsletterEmail(
             <p style="margin:4px 0 0;font-family:${FONT};font-size:13px;color:${C.muted};"><a href="${escapeHtml(clickUrl(a))}" style="color:${C.brand};font-weight:600;text-decoration:none;">Read →</a> &nbsp;·&nbsp; ${votes(a)}</p>
           </td>
         </tr>`;
-        })
-        .join('');
+  };
+
+  let t = 1;
+  const textStory = (a: NewsletterArticle) =>
+    [
+      `${String(t++).padStart(2, '0')}. ${a.opinion ? '💬 Opinion: ' : ''}${a.title}`,
+      a.summary ? `    ${a.summary}` : null,
+      a.whyItMatters ? `    Why it matters: ${a.whyItMatters}` : null,
+      a.otherSide ? `    The other side: ${a.otherSide}` : null,
+      `    ${metaText(a)}`,
+      `    ${clickUrl(a)}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+  const textOneLiner = (a: NewsletterArticle) =>
+    `• ${a.title}${a.whyItMatters ? ` — ${a.whyItMatters}` : ''} (${a.source})\n  ${clickUrl(a)}`;
+
+  // How each kind of section draws a story, in HTML and in plain text.
+  const LAYOUT: Record<'card' | 'line' | 'tool', { html: (a: NewsletterArticle) => string; text: (a: NewsletterArticle) => string; gap: string }> = {
+    card: { html: card, text: textStory, gap: '\n\n' },
+    line: { html: oneLiner, text: textOneLiner, gap: '\n' },
+    tool: { html: toTry, text: (a) => `${a.title}: ${a.summary}\n${clickUrl(a)}`, gap: '\n' },
+  };
+  const layoutOf = (id: string) => (id === LIGHTNING ? 'line' : id === TRY_THIS ? 'tool' : 'card');
+
+  const sectionsHtml = sections
+    .map((section) => {
+      const rest = section.articles.filter((a) => a !== lead);
+      if (rest.length === 0) return '';
+      const layout = LAYOUT[layoutOf(section.id)];
+      const items = rest.map(layout.html).join('');
       return `
     <p style="margin:0 0 2px;font-family:${FONT};font-size:19px;font-weight:800;color:${C.ink};">${SECTION_EMOJI[section.id] ?? ''} ${escapeHtml(section.title)}</p>
     ${section.description ? `<p style="margin:0 0 16px;font-family:${FONT};font-size:14px;color:${C.muted};">${escapeHtml(section.description)}</p>` : '<div style="height:12px;"></div>'}
@@ -378,20 +402,6 @@ export function renderNewsletterEmail(
   });
 
   // ---------- Plain text ----------
-  let t = 1;
-  const textStory = (a: NewsletterArticle) =>
-    [
-      `${String(t++).padStart(2, '0')}. ${a.opinion ? '💬 Opinion: ' : ''}${a.title}`,
-      a.summary ? `    ${a.summary}` : null,
-      a.whyItMatters ? `    Why it matters: ${a.whyItMatters}` : null,
-      a.otherSide ? `    The other side: ${a.otherSide}` : null,
-      `    ${metaText(a)}`,
-      `    ${clickUrl(a)}`,
-    ]
-      .filter(Boolean)
-      .join('\n');
-  const textOneLiner = (a: NewsletterArticle) =>
-    `• ${a.title}${a.whyItMatters ? ` — ${a.whyItMatters}` : ''} (${a.source})\n  ${clickUrl(a)}`;
   const text = [
     `${BRAND_NAME} · ${kicker}`,
     `View in browser: ${viewUrl}`,
@@ -405,8 +415,8 @@ export function renderNewsletterEmail(
     ...(boxes.number ? [`\n${numberTitle.toUpperCase()}\n${boxes.number.value}: ${boxes.number.label}.\n${buildClickUrl(baseUrl, issue.id, boxes.number.url)}`] : []),
     ...sections.map((s) => {
       const rest = s.articles.filter((a) => a !== lead);
-      const items =
-        s.id === 'lightning' ? rest.map(textOneLiner).join('\n') : s.id === 'try' ? rest.map((a) => `${a.title}: ${a.summary}\n${clickUrl(a)}`).join('\n') : rest.map(textStory).join('\n\n');
+      const layout = LAYOUT[layoutOf(s.id)];
+      const items = rest.map(layout.text).join(layout.gap);
       return rest.length ? `\n${SECTION_EMOJI[s.id] ? `${SECTION_EMOJI[s.id]} ` : ''}${s.title.toUpperCase()}\n${items}` : '';
     }),
     ...(boxes.term ? [`\nAI TERM OF THE WEEK\n${boxes.term.term}: ${boxes.term.explanation}\n${buildClickUrl(baseUrl, issue.id, boxes.term.url)}`] : []),

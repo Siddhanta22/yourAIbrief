@@ -2,7 +2,7 @@ import { NewsletterArticle, NewsletterSection } from '@/types';
 import { categorizeArticle, isAboutAI } from './categorize';
 import { parseFeed, toPlainText, truncate, SUMMARY_MAX, type FeedItem } from './feeds';
 import { sortByKeywords } from './storySort';
-import { STORY_SECTIONS, type SectionId, type StoryTopicId } from './taxonomy';
+import { BIG_ONE, LIGHTNING, STORY_SECTIONS, TRY_THIS, type SectionId, type StoryTopicId } from './taxonomy';
 import type { Length } from './readerPrefs';
 import type { Tool } from './extras';
 
@@ -340,6 +340,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface IssueOptions {
   since: Date; // the reader's last brief (see issueWindow): only stories first seen after it
+  now: Date;
   frequency: 'daily' | 'weekly' | 'monthly';
   length: Length;
   lightning: boolean; // the reader's Lightning Round of one-liners
@@ -360,6 +361,10 @@ export function inWindow(a: NewsletterArticle, since: Date): boolean {
   return seen > since.getTime() && new Date(a.publishedAt).getTime() >= since.getTime() - BACKDATE_GRACE_MS;
 }
 
+// The Big One comes from the same stretch for every reader of a frequency,
+// not from each reader's own window, so it is the story everyone shares.
+const BIG_ONE_PERIOD_MS: Record<IssueOptions['frequency'], number> = { daily: DAY_MS, weekly: 7 * DAY_MS, monthly: 30 * DAY_MS };
+
 const BIG_ONE_TITLE: Record<IssueOptions['frequency'], string> = {
   daily: 'The Big One',
   weekly: 'Story of the Week',
@@ -376,7 +381,7 @@ const ONE_LINERS: Record<Length, number> = { quick: 3, standard: 5, deep: 8 };
 // issue has it, and its stories can still make the Lightning Round.
 const FULL_SECTIONS = STORY_SECTIONS.filter((s) => s.id !== 'hood');
 // The visual sections: a story there needs a picture.
-const NEEDS_IMAGE = new Set<string>(['big-one', 'drops']);
+const NEEDS_IMAGE = new Set<string>([BIG_ONE, 'drops']);
 
 const coverage = (a: NewsletterArticle) => 1 + (a.alsoCoveredBy?.length ?? 0);
 const scoreOf = (a: NewsletterArticle) => a.score ?? MIN_SCORE;
@@ -392,13 +397,15 @@ export function planIssue(library: NewsletterArticle[], opts: IssueOptions): New
     if (articles.length) sections.push({ id, title, description, articles, category: id, order: sections.length });
   };
 
-  // The Big One is the same for every reader with the same window: the most
-  // significant, most covered story with a picture. Topic settings don't touch it.
+  // The Big One: the most significant, most covered story with a picture from
+  // the shared period. Topic settings don't touch it. A reader who already had
+  // the top story (it is outside their window) gets the runner-up instead.
   const flagged = (a: NewsletterArticle) => (opts.demoted?.has(a.source) ? 1 : 0);
+  const periodStart = opts.now.getTime() - BIG_ONE_PERIOD_MS[opts.frequency];
   const bigOne = pool
-    .filter((a) => a.image)
+    .filter((a) => a.image && new Date(a.firstSeenAt ?? a.publishedAt).getTime() > periodStart)
     .sort((a, b) => flagged(a) - flagged(b) || scoreOf(b) * coverage(b) - scoreOf(a) * coverage(a) || newer(a, b))[0];
-  if (bigOne) add('big-one', BIG_ONE_TITLE[opts.frequency], 'The story everyone will be talking about.', [bigOne]);
+  if (bigOne) add(BIG_ONE, BIG_ONE_TITLE[opts.frequency], 'The story everyone will be talking about.', [bigOne]);
 
   const ranked = pool.filter((a) => a !== bigOne).sort((a, b) => flagged(a) - flagged(b) || byRank(a, b));
   const full = new Map<string, NewsletterArticle[]>(FULL_SECTIONS.map((s) => [s.id, []]));
@@ -414,7 +421,7 @@ export function planIssue(library: NewsletterArticle[], opts: IssueOptions): New
 
   if (opts.lightning) {
     const used = new Set(sections.flatMap((s) => s.articles));
-    add('lightning', 'Lightning Round', 'Everything else worth knowing, one line each.', ranked.filter((a) => !used.has(a)).slice(0, ONE_LINERS[opts.length]));
+    add(LIGHTNING, 'Lightning Round', 'Everything else worth knowing, one line each.', ranked.filter((a) => !used.has(a)).slice(0, ONE_LINERS[opts.length]));
   }
 
   // The tool's story may be from earlier in the week, so it is looked up in
@@ -425,7 +432,7 @@ export function planIssue(library: NewsletterArticle[], opts: IssueOptions): New
     const { name, what, url } = opts.tryThis;
     const from = library.find((a) => a.url === url);
     const source = from?.source ?? new URL(url).hostname.replace(/^www\./, '');
-    add('try', 'Try This', 'One thing to try today.', [
+    add(TRY_THIS, 'Try This', 'One thing to try today.', [
       { id: url, title: name, summary: what, url, source, publishedAt: from?.publishedAt ?? new Date(), tags: [], relevance: 1, category: from?.category ?? 'misc', topic: from?.topic },
     ]);
   }
@@ -436,7 +443,7 @@ export function planIssue(library: NewsletterArticle[], opts: IssueOptions): New
   for (const s of sections) {
     s.articles = s.articles.map((a) => {
       if (!a.otherSide) return a;
-      if (s.id !== 'lightning' && sides < MAX_OTHER_SIDES) {
+      if (s.id !== LIGHTNING && sides < MAX_OTHER_SIDES) {
         sides++;
         return a;
       }

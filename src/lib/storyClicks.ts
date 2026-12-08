@@ -1,4 +1,4 @@
-import { SECTION_IDS } from './taxonomy';
+import { ISSUE_SECTION_IDS } from './taxonomy';
 
 // Clicks are recorded per story (UserAnalytics, eventType STORY_CLICK) so a
 // reader's taste can be learned and yearly recaps can count what was read.
@@ -13,7 +13,7 @@ export interface ClickedStory {
 }
 
 // The sections of the new email (see planIssue): none of them is a topic.
-const ISSUE_SECTIONS = new Set(['big-one', ...SECTION_IDS, 'lightning', 'try']);
+const ISSUE_SECTIONS = new Set(ISSUE_SECTION_IDS);
 
 interface StoredSection {
   category?: unknown;
