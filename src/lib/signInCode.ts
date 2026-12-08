@@ -39,13 +39,17 @@ export class SignInCodes {
     return code;
   }
 
-  async redeem(email: string, code: string): Promise<Redeemed> {
+  // `ip` is where the try comes from: the hourly lock is per address and IP,
+  // so wrong guesses from elsewhere can't lock the reader out.
+  async redeem(email: string, code: string, ip: string): Promise<Redeemed> {
     const identifier = normalizeEmail(email);
-    const { wrongCodesPerCode: perCode, wrongCodesPerAddress: perAddress } = LIMITS;
-    // Every try counts before the code is checked, right or wrong.
+    const { wrongCodesPerCode: perCode, wrongCodesPerAddressAndIp: perAddress } = LIMITS;
+    // Every try counts before the code is checked, right or wrong. A locked
+    // IP is turned away first, so it neither uses up nor kills the code.
+    const fromHere = (await this.limiter.tally(perAddress, `${identifier}|${ip}`)).count;
+    if (fromHere > perAddress.max) return 'locked';
     const onCode = (await this.limiter.tally(perCode, identifier)).count;
-    const onAddress = (await this.limiter.tally(perAddress, identifier)).count;
-    if (onCode > perCode.max || onAddress > perAddress.max) {
+    if (onCode > perCode.max) {
       await this.store.clear(identifier); // dead: ask for a new one
       return 'locked';
     }
@@ -54,10 +58,10 @@ export class SignInCodes {
     const row = digits.length === 6 ? await this.store.take(hash(identifier, digits)) : null;
     if (row && row.identifier === identifier && row.expires.getTime() > this.now()) return 'ok';
 
-    if (onCode >= perCode.max || onAddress >= perAddress.max) {
+    if (onCode >= perCode.max) {
       await this.store.clear(identifier);
       return 'locked';
     }
-    return 'wrong';
+    return fromHere >= perAddress.max ? 'locked' : 'wrong';
   }
 }

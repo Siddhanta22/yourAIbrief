@@ -5,6 +5,7 @@ import { SessionStrategy } from 'next-auth';
 import { prisma } from './prisma';
 import { sendYoureIn } from './lifecycleSend';
 import { signInCodes } from './verificationToken';
+import { clientIp } from './rateLimit';
 
 // Shown on the sign-in page when an address has used up its tries.
 export const TOO_MANY_TRIES = 'TooManyTries';
@@ -26,13 +27,14 @@ export const authOptions = {
         email: { label: 'Email', type: 'email' },
         code: { label: 'Code', type: 'text' },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.code) {
           return null;
         }
 
         const email = (credentials.email as string).trim().toLowerCase();
-        const result = await signInCodes().redeem(email, credentials.code as string);
+        const ip = clientIp(new Headers((req?.headers ?? {}) as Record<string, string>));
+        const result = await signInCodes().redeem(email, credentials.code as string, ip);
         if (result === 'locked') throw new Error(TOO_MANY_TRIES);
         if (result === 'wrong') return null;
 

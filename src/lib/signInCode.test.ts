@@ -30,6 +30,10 @@ function overTheNetwork(store: CounterStore): CounterStore {
   };
 }
 
+// Where the reader signs in from, and somewhere else.
+const HOME = '198.51.100.4';
+const ELSEWHERE = '203.0.113.9';
+
 function setup() {
   let now = Date.parse('2026-12-08T12:00:00Z');
   const clock = () => now;
@@ -42,72 +46,83 @@ describe('sign-in codes', () => {
     const { codes } = setup();
     const code = await codes.issue('ada@example.com');
     expect(code).toMatch(/^\d{6}$/);
-    expect(await codes.redeem('ada@example.com', code)).toBe('ok');
-    expect(await codes.redeem('ada@example.com', code)).toBe('wrong');
+    expect(await codes.redeem('ada@example.com', code, HOME)).toBe('ok');
+    expect(await codes.redeem('ada@example.com', code, HOME)).toBe('wrong');
   });
 
   it('refuses a code after its 10 minutes are up', async () => {
     const { codes, advance } = setup();
     const code = await codes.issue('ada@example.com');
     advance(10 * 60 * 1000);
-    expect(await codes.redeem('ada@example.com', code)).toBe('wrong');
+    expect(await codes.redeem('ada@example.com', code, HOME)).toBe('wrong');
   });
 
   it('refuses another address’s code', async () => {
     const { codes } = setup();
     const code = await codes.issue('ada@example.com');
-    expect(await codes.redeem('eve@example.com', code)).toBe('wrong');
+    expect(await codes.redeem('eve@example.com', code, HOME)).toBe('wrong');
   });
 
   it('keeps only the newest code for an address', async () => {
     const { codes } = setup();
     const first = await codes.issue('ada@example.com');
     const second = await codes.issue('ada@example.com');
-    if (first !== second) expect(await codes.redeem('ada@example.com', first)).toBe('wrong');
-    expect(await codes.redeem('ada@example.com', second)).toBe('ok');
+    if (first !== second) expect(await codes.redeem('ada@example.com', first, HOME)).toBe('wrong');
+    expect(await codes.redeem('ada@example.com', second, HOME)).toBe('ok');
   });
 
   it('accepts the code typed with spaces or a different-case address', async () => {
     const { codes } = setup();
     const code = await codes.issue('Ada@Example.com');
-    expect(await codes.redeem(' ada@example.COM ', `${code.slice(0, 3)} ${code.slice(3)}`)).toBe('ok');
+    expect(await codes.redeem(' ada@example.COM ', `${code.slice(0, 3)} ${code.slice(3)}`, HOME)).toBe('ok');
   });
 
   it('kills the code after 5 wrong tries', async () => {
     const { codes } = setup();
     const code = await codes.issue('ada@example.com');
     const wrong = code === '000000' ? '111111' : '000000';
-    for (let i = 0; i < 4; i++) expect(await codes.redeem('ada@example.com', wrong)).toBe('wrong');
-    expect(await codes.redeem('ada@example.com', wrong)).toBe('locked');
-    expect(await codes.redeem('ada@example.com', code)).toBe('locked');
+    for (let i = 0; i < 4; i++) expect(await codes.redeem('ada@example.com', wrong, HOME)).toBe('wrong');
+    expect(await codes.redeem('ada@example.com', wrong, HOME)).toBe('locked');
+    expect(await codes.redeem('ada@example.com', code, HOME)).toBe('locked');
   });
 
   it('gives a new code a fresh 5 tries', async () => {
     const { codes } = setup();
     await codes.issue('ada@example.com');
-    for (let i = 0; i < 5; i++) await codes.redeem('ada@example.com', 'nope00');
+    for (let i = 0; i < 5; i++) await codes.redeem('ada@example.com', 'nope00', HOME);
     const code = await codes.issue('ada@example.com');
-    expect(await codes.redeem('ada@example.com', code)).toBe('ok');
+    expect(await codes.redeem('ada@example.com', code, HOME)).toBe('ok');
   });
 
-  it('locks the address for the hour after 10 wrong tries, whatever new codes it gets', async () => {
+  it('locks the address from that IP for the hour after 10 wrong tries, whatever new codes it gets', async () => {
     const { codes, advance } = setup();
     for (let round = 0; round < 2; round++) {
       await codes.issue('ada@example.com');
-      for (let i = 0; i < 5; i++) await codes.redeem('ada@example.com', '999999x');
+      for (let i = 0; i < 5; i++) await codes.redeem('ada@example.com', '999999x', HOME);
     }
     const code = await codes.issue('ada@example.com');
-    expect(await codes.redeem('ada@example.com', code)).toBe('locked');
+    expect(await codes.redeem('ada@example.com', code, HOME)).toBe('locked');
     advance(60 * 60 * 1000);
     const later = await codes.issue('ada@example.com');
-    expect(await codes.redeem('ada@example.com', later)).toBe('ok');
+    expect(await codes.redeem('ada@example.com', later, HOME)).toBe('ok');
+  });
+
+  it('doesn’t lock the reader out because someone elsewhere guessed wrong', async () => {
+    const { codes } = setup();
+    for (let round = 0; round < 2; round++) {
+      await codes.issue('ada@example.com');
+      for (let i = 0; i < 5; i++) await codes.redeem('ada@example.com', '999999', ELSEWHERE);
+    }
+    const code = await codes.issue('ada@example.com');
+    expect(await codes.redeem('ada@example.com', '999999', ELSEWHERE)).toBe('locked');
+    expect(await codes.redeem('ada@example.com', code, HOME)).toBe('ok');
   });
 
   it('counts guesses sent all at once, so a burst of 50 can’t hide the right one past the 5 tries', async () => {
     const { codes } = setup();
     const code = await codes.issue('ada@example.com');
     const guesses = Array.from({ length: 49 }, (_, i) => String(i).padStart(6, '0')).filter((c) => c !== code);
-    const results = await Promise.all([...guesses, code].map((c) => codes.redeem('ada@example.com', c)));
+    const results = await Promise.all([...guesses, code].map((c) => codes.redeem('ada@example.com', c, HOME)));
     expect(results.at(-1)).not.toBe('ok');
   });
 });

@@ -108,7 +108,8 @@ export const LIMITS = {
   codeEmailsPerAddress: { name: 'code-email-addr', max: 3, windowSec: 15 * 60 },
   codeEmailsPerIp: { name: 'code-email-ip', max: 30, windowSec: 60 * 60 },
   wrongCodesPerCode: { name: 'wrong-code', max: 5, windowSec: 10 * 60 },
-  wrongCodesPerAddress: { name: 'wrong-code-addr', max: 10, windowSec: 60 * 60 },
+  // Per address and IP, as Auth0 does: guessers elsewhere can't lock the reader out.
+  wrongCodesPerAddressAndIp: { name: 'wrong-code-addr-ip', max: 10, windowSec: 60 * 60 },
   contactPerIp: { name: 'contact-ip', max: 5, windowSec: 60 * 60 },
 } satisfies Record<string, Limit>;
 
