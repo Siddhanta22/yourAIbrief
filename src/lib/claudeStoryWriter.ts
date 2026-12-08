@@ -10,7 +10,9 @@ import type { BatchOutcome, ExtrasDraft, Headline, StoryInput, StoryNote, StoryW
 // Batch requests can't carry server-side refusal fallbacks, so a refused story
 // simply goes out with its source summary.
 
-// Chosen by the benchmark (scripts/benchmark): Haiku if it passes, else Sonnet.
+// Chosen by the benchmark (scripts/benchmark), December 2026: Sonnet's lines
+// cleared the bar (91% on stories it would send) and Haiku's didn't (80%).
+// About $6-10 a month at 40-80 stories a day through the Batch API.
 export const STORY_MODEL = 'claude-sonnet-5-5';
 export type StoryModel = 'claude-haiku-5-5' | 'claude-sonnet-5-5';
 // The day's extras and the same-news grouping: two requests a run, where judgement matters more than price.
