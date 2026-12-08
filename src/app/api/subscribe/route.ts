@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { SimpleEmailService } from '@/lib/simple-email';
 import { createSignInToken, buildVerifyLink } from '@/lib/verificationToken';
 import { parseSubscribeInput, signupSettings } from '@/lib/subscribeInput';
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '@/generated/prisma/client';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';

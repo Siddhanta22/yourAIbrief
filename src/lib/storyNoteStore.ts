@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '@/generated/prisma/client';
 import { newestOfEach, type Extras, type Figure, type Tool } from './extras';
 import { pickTrendingModel, REPEAT_AFTER_DAYS, TRENDING_MODELS_URL } from './trendingModels';
 import type { ExtrasDraft, NoteStore, StoryInput, StoryNote } from './storyNotes';
