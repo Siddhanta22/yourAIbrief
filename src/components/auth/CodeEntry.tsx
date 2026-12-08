@@ -58,20 +58,25 @@ export function CodeEntry({ email, onChangeEmail, onResend, next, heading = 'Che
     setBusy(true);
     setError('');
     setNotice('');
-    const res = await signIn('email', { email, code, redirect: false });
-    if (res?.ok && !res.error) {
-      router.replace(next);
-      router.refresh();
-      return;
+    let problem: string;
+    try {
+      const res = await signIn('email', { email, code, redirect: false });
+      if (res?.ok && !res.error) {
+        router.replace(next);
+        router.refresh();
+        return;
+      }
+      problem =
+        res?.error === 'TooManyTries'
+          ? 'Too many wrong tries. Send yourself a new code and try that.'
+          : 'That code didn’t work. Check the newest email from us, or send a new code.';
+    } catch {
+      problem = 'We couldn’t reach the server. Check your connection, then try the code again.';
     }
     submitted.current = false;
     setBusy(false);
     setDigits(Array(LENGTH).fill(''));
-    setError(
-      res?.error === 'TooManyTries'
-        ? 'Too many wrong tries. Send yourself a new code and try that.'
-        : 'That code didn’t work. Check the newest email from us, or send a new code.'
-    );
+    setError(problem);
   };
 
   // Fills boxes from `from` onward with whatever digits were typed or pasted.
@@ -101,13 +106,19 @@ export function CodeEntry({ email, onChangeEmail, onResend, next, heading = 'Che
     }
   };
 
+  const [sending, setSending] = useState(false);
   const resend = async () => {
     setError('');
     setNotice('');
-    setWait(RESEND_AFTER_SEC);
+    setSending(true);
     const problem = await onResend();
-    if (problem) setError(problem);
-    else setNotice('New code sent. Only the newest one works.');
+    setSending(false);
+    if (problem) {
+      setError(problem); // the button stays, to try again
+      return;
+    }
+    setWait(RESEND_AFTER_SEC);
+    setNotice('New code sent. Only the newest one works.');
     setDigits(Array(LENGTH).fill(''));
     boxes.current[0]?.focus();
   };
@@ -187,8 +198,8 @@ export function CodeEntry({ email, onChangeEmail, onResend, next, heading = 'Che
         {wait > 0 ? (
           <span>You can send a new code in {wait}s.</span>
         ) : (
-          <button type="button" onClick={resend} className="text-primary-600 dark:text-primary-400 underline">
-            Send a new code
+          <button type="button" onClick={resend} disabled={sending} className="text-primary-600 dark:text-primary-400 underline disabled:opacity-50">
+            {sending ? 'Sending…' : 'Send a new code'}
           </button>
         )}
       </p>

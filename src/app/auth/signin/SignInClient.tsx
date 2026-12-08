@@ -8,9 +8,17 @@ import { Mail, Loader2 } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
 import { CodeEntry } from '@/components/auth/CodeEntry';
 
-// Only same-site paths, so a crafted link can't send people elsewhere after sign-in.
+// Only pages on this site, so a crafted link can't send people elsewhere after
+// signing in. Browsers read "/\\evil.com" as "//evil.com", so parse, don't pattern-match.
 function safeNext(raw: string | null): string {
-  return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/dashboard';
+  if (!raw) return '/dashboard';
+  try {
+    const here = window.location.origin;
+    const url = new URL(raw, here);
+    return url.origin === here ? `${url.pathname}${url.search}${url.hash}` : '/dashboard';
+  } catch {
+    return '/dashboard';
+  }
 }
 
 async function requestCode(email: string): Promise<string | null> {
