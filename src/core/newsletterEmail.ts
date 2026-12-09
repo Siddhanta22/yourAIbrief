@@ -197,7 +197,7 @@ export function renderNewsletterEmail(
     if (opts.offer?.kind === 'builder') {
       return {
         url: buildPreferencesUrl(baseUrl, recipient.email, 'builder'),
-        html: `🔧 You’ve been reading a lot of the technical stories. <strong style="color:${C.ink};">Want the builder version?</strong> You’d get Under the Hood and more technical “why it matters” lines.`,
+        html: `🔧 You’ve been reading a lot of the technical stories. <strong style="color:${C.ink};">Want the builder version?</strong> More on new models, tools and startups, explained for people who build.`,
         action: 'Yes, switch me →',
         text: 'Want the builder version?',
       };

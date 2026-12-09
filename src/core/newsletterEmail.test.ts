@@ -313,7 +313,7 @@ describe('personal touches', () => {
 
   it('offers the builder version to a reader who keeps reading the technical stories', () => {
     const { html, text } = renderSkeleton({ offer: { kind: 'builder' } });
-    expect(plain(html)).toContain('You’ve been reading a lot of the technical stories. Want the builder version? You’d get Under the Hood and more technical “why it matters” lines. Yes, switch me →');
+    expect(plain(html)).toContain('You’ve been reading a lot of the technical stories. Want the builder version? More on new models, tools and startups, explained for people who build. Yes, switch me →');
     expect(hrefs(html).some((u) => u.pathname === '/preferences' && u.searchParams.get('offer') === 'builder')).toBe(true);
     expect(text).toContain('Want the builder version? https://brief.example/preferences?');
   });

@@ -10,15 +10,16 @@ export type Length = (typeof LENGTHS)[number];
 export const LENGTH_NAMES: Record<Length, string> = { quick: 'Skim ⚡', standard: 'Read ☕', deep: 'Dive 📚' };
 
 // Curious readers follow AI; builders make things with it. Builders get the
-// builder "why it matters" lines, Under the Hood, the builder term and tool.
+// stories ranked for builders (see builderLean), the builder "why it matters"
+// lines, Under the Hood, and the builder term and tool.
 export const LEVELS = ['curious', 'builder'] as const;
 export type Level = (typeof LEVELS)[number];
 // How each level is put to readers: "How close are you to AI?"
 export const LEVEL_NAMES: Record<Level, string> = { builder: 'I build with it', curious: 'I’m just keeping up' };
 // The level choice as signup and the preferences page offer it.
 export const LEVEL_OPTIONS: { id: Level; label: string; detail: string }[] = [
-  { id: 'builder', label: `🛠️ ${LEVEL_NAMES.builder}`, detail: 'Technical “why it matters” lines, 🔧 Under the Hood, and a trending model to try' },
-  { id: 'curious', label: `☕ ${LEVEL_NAMES.curious}`, detail: 'Plain-English “why it matters” lines and an app to try' },
+  { id: 'builder', label: `🛠️ ${LEVEL_NAMES.builder}`, detail: 'New models, tools and research, the startups behind them, and what each means for what you’re building.' },
+  { id: 'curious', label: `☕ ${LEVEL_NAMES.curious}`, detail: 'The AI news everyone’s talking about, in plain words, and what it means for you.' },
 ];
 
 // The sections a reader can switch on and off, in issue order. The Big One is
