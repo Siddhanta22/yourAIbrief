@@ -16,9 +16,9 @@ import { post, ui, type Reader } from './ui';
 // briefs, a break, and leaving.
 
 const LENGTHS = [
-  { id: 'quick', name: 'Skim', detail: 'About 2 minutes: The Big One, 4 stories and 3 one-liners.' },
-  { id: 'standard', name: 'Read', detail: 'About 5 minutes: The Big One, 9 stories and 5 one-liners.' },
-  { id: 'deep', name: 'Dive', detail: 'About 10 minutes: The Big One, 16 stories and 8 one-liners.' },
+  { id: 'quick', name: 'Skim', detail: 'About 2 minutes: The Big One, 4 stories, plus 3 in the Lightning Round.' },
+  { id: 'standard', name: 'Read', detail: 'About 5 minutes: The Big One, 9 stories, plus 5 in the Lightning Round.' },
+  { id: 'deep', name: 'Dive', detail: 'About 10 minutes: The Big One, 16 stories, plus 8 in the Lightning Round.' },
 ] as const;
 
 const SECTION_NAMES = {

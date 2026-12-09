@@ -89,7 +89,9 @@ The homepage and `/brief/<day>` (components in `src/components/edition/`, layout
 - **Top:** "Today's edition" (or "Edition"), the date as the headline, links to the previous day
   and Past editions. Then the switch bar between an ink rule and a thick rule: *Written for*
   Keeping up / Builders (a two-part ink toggle) and *Length* Skim / Read / Dive, each with its
-  reading time (the red underline marks the chosen one). First-time visitors start on Keeping
+  reading time (the red underline marks the chosen one). Under the bar a small muted line says
+  what the chosen length holds ("Read: The Big One, 9 stories, plus 5 in the Lightning Round"), since most of
+  what a length changes is below the fold; both switches settle the stories back in. First-time visitors start on Keeping
   up and Read; the choice is kept in the browser and sent with sign-up. Keeping up shows the
   day's ranking without Under the Hood; Builders re-rank the whole day with the builder lean
   (see GLOSSARY.md), so they get their own Big One.
