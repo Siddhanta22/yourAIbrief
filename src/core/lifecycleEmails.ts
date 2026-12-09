@@ -68,7 +68,7 @@ export function renderYoureInEmail(
       ${h1(`You’re in${first ? `, ${escapeHtml(first)}` : ''}! 🎉`)}
       ${p(landing ? `Your first brief lands <strong style="color:${C.ink};">${escapeHtml(landing)}</strong>.` : 'Your first brief is on its way.')}
       ${card(`
-        ${topics.length ? `<p style="margin:0 0 8px;font-family:${FONT};font-size:14px;font-weight:700;color:${C.ink};">More of</p><p style="margin:0 0 12px;">${topics.map(chip).join('')}</p>` : ''}
+        ${topics.length ? `<p style="margin:0 0 8px;font-family:${FONT};font-size:14px;font-weight:700;color:${C.ink};">You’ll get more</p><p style="margin:0 0 12px;">${topics.map(chip).join('')}</p>` : ''}
         <p style="margin:0;font-family:${FONT};font-size:14px;color:${C.body};">⏰ ${escapeHtml(opts.schedule)}</p>`)}
       ${p(`<strong style="color:${C.ink};">One small favour:</strong> add <strong style="color:${C.ink};">${escapeHtml(opts.fromAddress)}</strong> to your contacts so your brief never ends up in spam or Promotions.`)}
       ${p(`Questions, ideas, a story we missed? ${REPLY_LINE}`)}`,
@@ -76,7 +76,7 @@ export function renderYoureInEmail(
       `You're in${first ? `, ${first}` : ''}!`,
       '',
       landing ? `Your first brief lands ${landing}.` : 'Your first brief is on its way.',
-      ...(topics.length ? [`More of: ${topics.join(', ')}`] : []),
+      ...(topics.length ? [`You’ll get more: ${topics.join(', ')}`] : []),
       opts.schedule,
       '',
       `One small favour: add ${opts.fromAddress} to your contacts so your brief never ends up in spam or Promotions.`,

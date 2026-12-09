@@ -25,10 +25,10 @@ export function SignupSlip({ level, length, big = false, id }: { level: Level; l
           }}
         >
           <h2 className={`font-display font-bold leading-tight ${big ? 'text-3xl sm:text-4xl' : 'text-2xl'}`}>
-            {big ? 'Get tomorrow’s in your inbox.' : 'Get this every day, at the hour you choose.'}
+            {big ? 'Want tomorrow’s? We’ll bring it to you.' : 'Like this? Get it in your inbox, at the hour you pick.'}
           </h2>
           <p className="font-serif text-lg text-ink-2 mt-2">
-            Free. Written for you, on your topics. Leave with one click.
+            Free, and done before your coffee is. Daily, weekly or monthly, on your topics. One click to leave, no hard feelings.
           </p>
           <div className="mt-4 flex flex-col sm:flex-row gap-2 max-w-xl">
             <label htmlFor={field} className="sr-only">
@@ -71,7 +71,7 @@ export function StartBar({ after }: { after: string }) {
   if (closed || !show) return null;
   return (
     <div className="md:hidden fixed inset-x-0 bottom-0 z-40 bg-paper border-t-[3px] border-ink px-4 py-2 flex items-center gap-3">
-      <p className="flex-1 text-sm text-ink-2">The AI news, every day, free.</p>
+      <p className="flex-1 text-sm text-ink-2">Like this? Get it by email, free.</p>
       <a href="#subscribe" className="btn-red min-h-10 px-4 text-sm">
         Start my brief
       </a>

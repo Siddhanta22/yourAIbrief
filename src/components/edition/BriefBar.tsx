@@ -59,7 +59,7 @@ export function BriefBar({ brief }: { brief: MyBrief }) {
         )}
         {brief.latestIssueId && (
           <Link href={`/newsletter/${brief.latestIssueId}`} className={link}>
-            Open your latest issue
+            Open your latest brief
           </Link>
         )}
         {brief.state === 'on' ? (

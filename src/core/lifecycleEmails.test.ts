@@ -29,7 +29,7 @@ describe("renderYoureInEmail", () => {
     expect(subject).toBe('Sam, you’re in 🎉');
     for (const body of [html, text]) expect(body).toContain('Tuesday, Dec 8 at 8:00 AM');
     expect(html).toContain('Science &amp; Health');
-    expect(text).toContain('More of: Science & Health, Policy & Power');
+    expect(text).toContain('You’ll get more: Science & Health, Policy & Power');
   });
 
   it('asks to add the sending address to contacts and invites replies', () => {

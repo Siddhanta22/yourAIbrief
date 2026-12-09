@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
 
   if (!email || !(verifyUnsubscribe(email, sig) || (await isSignedInAs(email)))) {
     const message = sig
-      ? 'This unsubscribe link is invalid or was changed. Use the link from one of our emails, or sign in and try again.'
+      ? 'This unsubscribe link doesn’t work any more. Use the one at the bottom of your latest brief, or sign in and try again.'
       : 'To unsubscribe, use the link at the bottom of any of our emails, or sign in as this address first.';
     return NextResponse.json({ success: false, message }, { status: 403 });
   }

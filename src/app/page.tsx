@@ -26,7 +26,7 @@ export default async function Home() {
       <main className="bg-paper text-ink min-h-[70vh]">
         <div className="max-w-3xl mx-auto px-5 sm:px-8 py-16">
           <h1 className="font-display font-bold text-[40px] sm:text-[52px] leading-[1.04] tracking-[-0.02em]">The first edition is on its way.</h1>
-          <p className="font-serif text-xl text-ink-2 mt-4">Each day’s AI news appears here once we’ve read it. Get it by email in the meantime.</p>
+          <p className="font-serif text-xl text-ink-2 mt-4">We’re still reading today’s AI news, so you don’t have to. Check back soon, or get it by email.</p>
           <div className="mt-10">
             <SignupSlip id="subscribe" big level="curious" length="standard" />
           </div>

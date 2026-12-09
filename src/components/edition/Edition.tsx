@@ -188,7 +188,7 @@ export function Edition({ day, stories, extras, fillingUp, previous, next, isTod
             <div>
               <p className="text-sm font-semibold text-accent">{isToday ? 'Today’s edition' : 'Edition'}</p>
               <h1 className="font-display font-bold text-[30px] sm:text-[40px] leading-tight tracking-[-0.015em]">{longDate(day)}</h1>
-              {fillingUp && <p className="text-[15px] text-muted mt-1">{weekday(fillingUp)}’s edition is filling up. It appears here once it has enough stories.</p>}
+              {fillingUp && <p className="text-[15px] text-muted mt-1">{weekday(fillingUp)}’s edition is still coming together. Here’s {weekday(day)}’s in the meantime.</p>}
             </div>
             <nav aria-label="Other editions" className="flex gap-5 text-[15px]">
               {previous && (

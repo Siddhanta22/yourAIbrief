@@ -106,7 +106,7 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
         <p className="font-display font-bold text-2xl">
           {right} out of {questions.length}.{' '}
           <span className="font-serif font-normal text-lg text-ink-2">
-            {right === questions.length ? 'You really do keep up.' : 'Every answer is in a brief.'}
+            {right === questions.length ? 'Nailed it. You really do keep up.' : 'Every answer was in this week’s news. Read the brief and you’ll ace it next time.'}
           </span>
         </p>
       )}

@@ -304,7 +304,7 @@ describe('planIssue', () => {
     sections.filter((s) => !id || s.id === id).flatMap((s) => s.articles.map((a) => a.id));
   const covered = (n: number) => Array.from({ length: n }, (_, i) => ({ source: `Outlet ${i}`, url: `https://o.test/${i}` }));
 
-  it('leads with the story whose score times coverage is highest, and names it for the reader’s period', () => {
+  it('leads with the story whose score times coverage is highest, as The Big One for every frequency', () => {
     const pool = [
       story('good-alone', { score: 5 }), // 5 x 1
       story('widely-covered', { score: 4, alsoCoveredBy: covered(2) }), // 4 x 3
@@ -313,8 +313,8 @@ describe('planIssue', () => {
     const daily = planIssue(pool, base);
     expect(daily[0]).toMatchObject({ id: 'big-one', title: 'The Big One' });
     expect(ids(daily, 'big-one')).toEqual(['widely-covered']);
-    expect(planIssue(pool, { ...base, frequency: 'weekly' })[0].title).toBe('Story of the Week');
-    expect(planIssue(pool, { ...base, frequency: 'monthly' })[0].title).toBe('Story of the Month');
+    expect(planIssue(pool, { ...base, frequency: 'weekly' })[0].title).toBe('The Big One');
+    expect(planIssue(pool, { ...base, frequency: 'monthly' })[0].title).toBe('The Big One');
   });
 
   it('picks The Big One from the shared day, week or month, so readers with different windows get the same one', () => {

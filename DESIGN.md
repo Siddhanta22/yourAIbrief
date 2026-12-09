@@ -75,6 +75,13 @@ Shared utilities (in `globals.css`) and components (`src/components/paper/Paper.
 
 Tap targets are at least 44px. Every control shows a red focus outline when reached by keyboard.
 
+## Voice
+
+Every line says what the reader gets, never how the brief is made (no section names as
+features, no "why it matters lines", no ranking). Short sentences, a wink where it fits
+("done before your coffee is", "no hard feelings"), never a made-up number. Only "The other
+side" says it was written by AI.
+
 ## The edition
 
 The homepage and `/brief/<day>` (components in `src/components/edition/`, layout rules in
@@ -98,7 +105,7 @@ list of every other saved story, so the count in Past editions holds), Try This,
 - **Side (right, 18rem, sticky, wide screens only):** the number and the term, each under a thick
   rule. On phones they sit after the first sign-up slip.
 - **Early hours:** the homepage shows the newest edition with at least 15 stories; when that is
-  yesterday's, a muted line says today's is filling up.
+  yesterday's, a muted line says today's is still coming together.
 - **Sign-up (signed-out readers):** a subscription slip (dashed ink border on `paper-2`, one
   email field and the red button) after The Big One, and a bigger one at the end
   (`#subscribe`). Sending the email opens steps 2 to 4 in the slip. On phones, after The Big One

@@ -103,7 +103,7 @@ async function quizState(link: QuizLink, origin: string, answer?: { question: nu
 }
 
 const notFound = () => NextResponse.json({ success: false, message: 'We could not find that quiz any more.' }, { status: 404 });
-const invalid = () => NextResponse.json({ success: false, message: 'This link is invalid or was changed.' }, { status: 403 });
+const invalid = () => NextResponse.json({ success: false, message: 'This link doesn’t work any more. Try the one in your latest brief.' }, { status: 403 });
 
 export async function GET(request: NextRequest) {
   const link = readQuiz(request.nextUrl.searchParams);
@@ -114,7 +114,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const parsed = answerSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ success: false, message: 'That answer was not understood.' }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ success: false, message: 'That didn’t go through. Try again in a minute.' }, { status: 400 });
   const { n, x, sig, q, a } = parsed.data;
   const link = readQuiz(new URLSearchParams({ n, x, sig }));
   if (!link) return invalid();

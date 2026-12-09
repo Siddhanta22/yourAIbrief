@@ -48,7 +48,7 @@ const SIGN_OFFS = [
   'That’s the brief. Go build something cool.',
   'That’s a wrap. You’re now more caught up on AI than most of the internet.',
   'That’s all for now. The models keep training; you can go stretch.',
-  'Done! Now go casually drop one of these at lunch.',
+  'Done! Now go casually drop one of these into conversation.',
   'That’s the brief. Close the tab, hydrate, and have a great one.',
 ];
 
@@ -60,7 +60,7 @@ const PERIOD: Record<string, { noun: string; next: string; unit: string }> = {
 
 // Lengths are stored by their old ids; readers see Skim, Read and Dive.
 const LENGTH_EMOJI: Record<Length, string> = { quick: '⚡', standard: '☕', deep: '📚' };
-const VOTES_LINE = 'Your brief learns from 👍 More and 👎 Less, and from what you read.';
+const VOTES_LINE = 'Tap 👍 More or 👎 Less on any story, and your next brief takes the hint.';
 
 const CHOICE_LETTERS = ['A', 'B', 'C'];
 

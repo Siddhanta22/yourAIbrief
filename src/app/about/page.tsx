@@ -8,31 +8,31 @@ export default function AboutPage() {
   return (
     <PaperPage
       title="We read the AI news, so you can read what matters."
-      standfirst="We read the day’s AI news from trusted outlets so you don’t have to, and every story links to the original reporting. Written for builders and for anyone keeping up with AI."
+      standfirst="Every day we go through the AI news from trusted outlets and keep what’s worth knowing. Every story links to the original reporting."
     >
       <div className="prose-paper">
         <h2>How we pick the stories</h2>
         <p>
-          When several outlets report the same thing, we merge them into one story and rank it higher: the more outlets
-          covering it, the more it probably matters. Every story links to the original reporting, so you can always read
-          the source.
+          When lots of outlets cover the same thing, it’s probably big. We fold their reports into one story, put it
+          higher up, and link to all of them.
         </p>
         <h2>Written for you</h2>
         <p>
-          Pick <strong className="text-ink">I build with it</strong> to hear what each story means for the things you
-          make, or <strong className="text-ink">I’m just keeping up</strong> for what it means for everyone else. Choose
-          your topics, how long your brief is and the hour it arrives, and change them whenever you like.
+          Pick <strong className="text-ink">I build with it</strong> for more on new models, tools, research and
+          startups, and what each means for what you’re building. Pick{' '}
+          <strong className="text-ink">I’m just keeping up</strong> for the AI news everyone’s talking about, and what it
+          means for you. Choose your topics, how long it runs and when it lands, and change any of it whenever you like.
         </p>
         <h2>Free, and easy to leave</h2>
-        <p>YourAIbrief is free. Every brief has a one-click unsubscribe link at the bottom.</p>
+        <p>YourAIbrief is free. Every brief ends with a one-click unsubscribe. No hard feelings.</p>
       </div>
 
       <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-4">
         <Link href="/#subscribe" className="btn-red">
           Start my brief
         </Link>
-        <Link href="/brief" className="link-ink text-[15px] font-semibold">
-          Read today’s brief first
+        <Link href="/" className="link-ink text-[15px] font-semibold">
+          Read today’s edition
         </Link>
       </div>
     </PaperPage>

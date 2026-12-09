@@ -7,25 +7,24 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <PaperPage title="Terms of Service" meta="Last updated: July 2026">
+    <PaperPage title="Terms of Service" meta="Last updated: December 2026">
       <div className="prose-paper">
         <h2>Using YourAIbrief</h2>
         <p>
-          YourAIbrief is a free newsletter service that curates AI-related news based on the
-          topics you select. By subscribing, you agree to receive periodic emails at the
-          frequency and time you choose during sign-up.
+          YourAIbrief is a free email brief of AI news, shaped by the topics and settings you choose. By subscribing,
+          you agree to get emails as often, and at the time, you pick.
         </p>
         <h2>Your account</h2>
         <p>
-          You're responsible for the accuracy of the information you provide and for keeping
-          access to your email account secure, since sign-in codes are sent there. You may
-          cancel your subscription at any time.
+          Keep the details you give us accurate and your email account secure, since sign-in codes are sent there. You
+          can unsubscribe at any time.
         </p>
         <h2>Content</h2>
         <p>
-          Newsletter content is curated from third-party news sources. We do our best to
-          surface relevant, high-quality articles, but we don't control or vouch for the
-          accuracy of external content we link to.
+          The news comes from third-party outlets, and every story links to the original reporting. Some summaries and
+          explanations are written with the help of AI from that reporting. We check the setup, not every line, so the
+          original article is always the source of truth. We don’t control or vouch for the accuracy of the outlets we
+          link to.
         </p>
         <h2>Changes</h2>
         <p>
