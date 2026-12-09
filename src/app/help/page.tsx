@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Help Center - YourAIbrief',
+  title: 'Help Center · YourAIbrief',
 };
 
 const FAQS = [
@@ -19,11 +19,12 @@ const FAQS = [
   },
   {
     q: 'How do I sign in?',
-    a: "Use Google, or enter your email on the homepage - we'll send a one-time sign-in link to your inbox. No password needed.",
+    a: "Enter your email on the sign-in page and we'll email you a 6-digit code. No password needed.",
   },
   {
+    id: 'unsubscribe',
     q: 'Can I unsubscribe anytime?',
-    a: 'Yes - use the link in any newsletter email, or visit our unsubscribe page directly. It takes effect immediately.',
+    a: 'Yes - click “Unsubscribe” at the bottom of any brief. It takes effect immediately. Signed in? Choose “Manage your brief” on your dashboard to pause or leave.',
   },
 ];
 
@@ -45,7 +46,7 @@ export default function HelpPage() {
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="space-y-6">
             {FAQS.map((item) => (
-              <div key={item.q} className="bg-gray-50 dark:bg-neutral-800 rounded-lg p-6">
+              <div key={item.q} id={'id' in item ? item.id : undefined} className="bg-gray-50 dark:bg-neutral-800 rounded-lg p-6 scroll-mt-24">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-neutral-100 mb-2">
                   {item.q}
                 </h3>

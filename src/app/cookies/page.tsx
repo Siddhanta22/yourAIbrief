@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Cookie Policy - YourAIbrief',
+  title: 'Cookie Policy · YourAIbrief',
 };
 
 export default function CookiesPage() {
@@ -22,7 +22,7 @@ export default function CookiesPage() {
             <h2 className="text-2xl font-semibold text-gray-900 dark:text-neutral-100 mb-3">Essential cookies</h2>
             <p>
               YourAIbrief uses a single essential, secure session cookie to keep you signed in
-              after you sign in with Google or click a sign-in link we email you. This cookie is
+              after you sign in with a code we email you. This cookie is
               required for the dashboard and preferences pages to work, and it's removed when you
               sign out or it expires.
             </p>
