@@ -1,290 +1,202 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'motion/react';
-import {
-  Menu,
-  X,
-  User,
-  Moon,
-  Sun
-} from 'lucide-react';
-import { Logo } from '@/components/ui/Logo';
+import { usePathname } from 'next/navigation';
+import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useSession, signOut } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
-import toast from 'react-hot-toast';
-import { SignupPrompt } from './SignupPrompt';
 
-export function Navigation() {
-  const [isOpen, setIsOpen] = useState(false);
-  const { resolvedTheme, setTheme } = useTheme();
-  const { data: session, status } = useSession();
-  const router = useRouter();
-  const [mounted, setMounted] = useState(false);
-  const [showSignup, setShowSignup] = useState(false);
-  const [openAccount, setOpenAccount] = useState(false);
-  const accountMenuRef = useRef<HTMLDivElement>(null);
+const LINKS = [
+  { name: 'Today', href: '/' },
+  { name: 'About', href: '/about' },
+] as const;
 
-  useEffect(() => setMounted(true), []);
-  
-  // Remove localStorage-based auth - use NextAuth session instead
-  // localStorage can still be used for UX convenience (like pre-filling email), but not for auth
+// Row 2 on phones tucks away after this much scrolling down.
+const TUCK_AFTER_PX = 80;
 
-  // Click outside handler for account menu
+function useTuckOnScroll() {
+  const [tucked, setTucked] = useState(false);
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) {
-        setOpenAccount(false);
-      }
-    }
-
-    if (openAccount) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+    let last = window.scrollY;
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const y = window.scrollY;
+        if (y < TUCK_AFTER_PX) setTucked(false);
+        else if (y > last + 4) setTucked(true);
+        else if (y < last - 4) setTucked(false);
+        last = y;
+      });
     };
-  }, [openAccount]);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return tucked;
+}
 
-  const handleLogout = async () => {
-    console.log('Logout clicked');
-    setOpenAccount(false);
-    
-    try {
-      // Call logout API to clean up server-side session
-      await fetch('/api/auth/logout', { method: 'POST' });
-      
-      // NextAuth logout (this handles client-side session cleanup)
-      await signOut({ redirect: true, callbackUrl: '/' });
-    } catch (error) {
-      console.error('Logout error:', error);
-      // Even if API call fails, still sign out from NextAuth
-      await signOut({ redirect: true, callbackUrl: '/' });
-    }
+function NightToggle({ className = '' }: { className?: string }) {
+  const { resolvedTheme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const night = mounted && resolvedTheme === 'dark';
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(night ? 'light' : 'dark')}
+      aria-label={night ? 'Switch to the day edition' : 'Switch to the night edition'}
+      className={`w-11 h-11 items-center justify-center text-ink hover:text-accent focus-visible:outline-2 focus-visible:outline-accent ${className}`}
+    >
+      {night ? <Sun className="w-5 h-5" aria-hidden="true" /> : <Moon className="w-5 h-5" aria-hidden="true" />}
+    </button>
+  );
+}
+
+function AccountMenu({ email }: { email: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onClick = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', onClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const logout = async () => {
+    setOpen(false);
+    // Clear the server-side session too; sign out either way.
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    await signOut({ redirect: true, callbackUrl: '/' });
   };
 
-  // Check if user is logged in via NextAuth session only
-  const isLoggedIn = status === 'authenticated' && !!session?.user;
-
-  const navigation = [
-    { name: 'Home', href: '/' },
-    { name: 'About', href: '/about' },
-    { name: 'Contact', href: '/contact' },
-  ] as const;
+  const item = 'block w-full text-left px-4 min-h-11 flex items-center text-ink hover:bg-paper-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent';
 
   return (
-    <nav className="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-700 relative z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-3 items-center h-16">
-          {/* Logo - Left */}
-          <motion.div
-            initial={false}
-            animate={{ opacity: 1, x: 0 }}
-            className="flex items-center"
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label="Your account"
+        aria-expanded={open}
+        className="w-11 h-11 flex items-center justify-center focus-visible:outline-2 focus-visible:outline-accent"
+      >
+        <span className="w-9 h-9 rounded-full bg-paper-2 border border-rule text-ink text-sm font-semibold flex items-center justify-center uppercase">
+          {email.charAt(0) || '?'}
+        </span>
+      </button>
+      {open && (
+        <div className="absolute right-0 mt-1 w-64 bg-paper border border-ink shadow-[4px_4px_0_var(--rule)] py-1 z-50">
+          <p className="px-4 py-2 text-sm text-muted truncate">{email}</p>
+          <Link href="/dashboard" onClick={() => setOpen(false)} className={item}>
+            Your brief
+          </Link>
+          <a href="/api/user/manage" className={item}>
+            Manage your brief
+          </a>
+          <div className="border-t border-rule my-1" />
+          <button type="button" onClick={logout} className={item}>
+            Sign out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Navigation() {
+  const pathname = usePathname();
+  const { data: session, status } = useSession();
+  const tucked = useTuckOnScroll();
+  const email = status === 'authenticated' ? session?.user?.email ?? '' : null;
+
+  const navLink = (href: string, name: string) => {
+    const here = pathname === href;
+    return (
+      <Link
+        key={href}
+        href={href}
+        aria-current={here ? 'page' : undefined}
+        onClick={(e) => {
+          // Already on the homepage: reload to reset any half-finished sign-up step.
+          if (href === '/' && pathname === '/') {
+            e.preventDefault();
+            window.location.href = '/';
+          }
+        }}
+        className={`h-11 inline-flex items-center focus-visible:outline-2 focus-visible:outline-accent ${
+          here ? 'text-ink font-semibold shadow-[inset_0_-2px_0_var(--accent)]' : 'text-muted hover:text-ink'
+        }`}
+      >
+        {name}
+      </Link>
+    );
+  };
+
+  const signInLink = (
+    <Link href="/auth/signin" className="h-11 inline-flex items-center text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent">
+      Sign in
+    </Link>
+  );
+
+  return (
+    <header className="sticky top-0 z-50 pointer-events-none font-sans">
+      {/* Row 1: nameplate and the one action. On wide screens, everything. */}
+      <div
+        className={`relative z-10 bg-paper text-ink pointer-events-auto md:border-b-[3px] md:border-ink ${
+          tucked ? 'border-b border-rule' : ''
+        }`}
+      >
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 md:h-16 flex items-center gap-8">
+          <Link
+            href="/"
+            className="font-display font-extrabold text-[26px] md:text-[30px] leading-none tracking-[-0.02em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
           >
-            <Link href="/" className="flex items-center space-x-2">
-              <Logo className="w-7 h-7 sm:w-8 sm:h-8" />
-              <span className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-neutral-100">
-                YourAIbrief
-              </span>
-            </Link>
-          </motion.div>
-
-          {/* Desktop Navigation - Center */}
-          <div className="hidden md:flex items-center justify-center space-x-8">
-            {navigation.map((item) => {
-              const isHome = item.name === 'Home';
-              return (
-                <Link
-                  key={item.name}
-                  href={item.href}
-                  onClick={(e) => {
-                    if (isHome && typeof window !== 'undefined' && window.location.pathname === '/') {
-                      // Force a full reload + scroll to top to reset any in-progress subscription step
-                      e.preventDefault();
-                      window.location.href = '/';
-                    }
-                  }}
-                  className="text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors duration-200"
-                >
-                  {item.name}
+            YourAIbrief
+          </Link>
+          <nav aria-label="Main" className="hidden md:flex items-center gap-6 text-[15px]">
+            {LINKS.map((l) => navLink(l.href, l.name))}
+          </nav>
+          <div className="ml-auto flex items-center gap-2 text-[15px]">
+            <NightToggle className="hidden md:flex" />
+            {email !== null ? (
+              <AccountMenu email={email} />
+            ) : (
+              <>
+                <span className="hidden md:inline-flex mr-2">{signInLink}</span>
+                <Link href="/#subscribe" className="btn-red min-h-10 px-4 text-sm md:text-[15px]">
+                  Start my brief
                 </Link>
-              );
-            })}
-          </div>
-
-          {/* Right side - Theme + Profile */}
-          <div className="flex items-center justify-end space-x-4">
-            {/* Theme Toggle */}
-            <button
-              onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-              aria-label={mounted && resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="relative p-2 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors duration-200 overflow-hidden"
-            >
-              <AnimatePresence mode="wait" initial={false}>
-                {mounted && resolvedTheme === 'dark' ? (
-                  <motion.span
-                    key="sun"
-                    initial={{ rotate: -90, opacity: 0 }}
-                    animate={{ rotate: 0, opacity: 1 }}
-                    exit={{ rotate: 90, opacity: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="block"
-                  >
-                    <Sun className="w-5 h-5 text-neutral-600 dark:text-neutral-400" />
-                  </motion.span>
-                ) : (
-                  <motion.span
-                    key="moon"
-                    initial={{ rotate: 90, opacity: 0 }}
-                    animate={{ rotate: 0, opacity: 1 }}
-                    exit={{ rotate: -90, opacity: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="block"
-                  >
-                    <Moon className="w-5 h-5 text-neutral-600 dark:text-neutral-400" />
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </button>
-
-            {/* User Menu */}
-            <div className="hidden md:flex items-center space-x-2">
-              {status === 'loading' ? (
-                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-600"></div>
-              ) : isLoggedIn ? (
-                <div className="relative" ref={accountMenuRef}>
-                  <button
-                    onClick={() => setOpenAccount(v => !v)}
-                    className="btn-ghost relative"
-                    aria-label="Account menu"
-                    aria-expanded={openAccount}
-                  >
-                    <User className="w-5 h-5" />
-                  </button>
-                  {openAccount && (
-                    <div className="absolute right-0 mt-2 w-60 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-lg p-2 z-50">
-                      <div className="px-2 py-2 text-xs text-neutral-500 truncate">
-                        {session?.user?.email ?? 'Account'}
-                      </div>
-                      <a
-                        href="/api/user/manage"
-                        className="block w-full text-left px-3 py-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                      >Manage your brief →</a>
-                      <button
-                        onClick={handleLogout}
-                        className="w-full text-left px-3 py-2 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
-                      >Logout</button>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <button
-                  onClick={() => setShowSignup(true)}
-                  className="btn-ghost"
-                  aria-label="Sign up or log in"
-                >
-                  <User className="w-5 h-5" />
-                </button>
-              )}
-            </div>
-
-            {/* Mobile menu button */}
-            <button
-              onClick={() => setIsOpen(!isOpen)}
-              aria-label={isOpen ? 'Close menu' : 'Open menu'}
-              aria-expanded={isOpen}
-              className="md:hidden p-2 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors duration-200"
-            >
-              {isOpen ? (
-                <X className="w-5 h-5 text-neutral-600 dark:text-neutral-400" />
-              ) : (
-                <Menu className="w-5 h-5 text-neutral-600 dark:text-neutral-400" />
-              )}
-            </button>
+              </>
+            )}
           </div>
         </div>
-
-        {/* Mobile Navigation */}
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="md:hidden"
-          >
-            <div className="px-2 pt-2 pb-3 space-y-1 border-t border-neutral-200 dark:border-neutral-700">
-              {navigation.map((item) => {
-                const isHome = item.name === 'Home';
-                return (
-                  <Link
-                    key={item.name}
-                    href={item.href}
-                    onClick={(e) => {
-                      setIsOpen(false);
-                      if (isHome && typeof window !== 'undefined' && window.location.pathname === '/') {
-                        // Force full reload + scroll to top when already on home
-                        e.preventDefault();
-                        window.location.href = '/';
-                      }
-                    }}
-                    className="block px-3 py-2 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors duration-200"
-                  >
-                    {item.name}
-                  </Link>
-                );
-              })}
-              <div className="pt-4 border-t border-neutral-200 dark:border-neutral-700">
-                {status === 'loading' ? (
-                  <div className="flex items-center justify-center py-2">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-600"></div>
-                  </div>
-                ) : isLoggedIn ? (
-                  <>
-                    <Link
-                      href="/dashboard"
-                      onClick={() => setIsOpen(false)}
-                      className="flex items-center w-full px-3 py-2 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors duration-200"
-                    >
-                      Dashboard
-                    </Link>
-                    <a
-                      href="/api/user/manage"
-                      onClick={() => setIsOpen(false)}
-                      className="flex items-center w-full px-3 py-2 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors duration-200"
-                    >
-                      Manage your brief →
-                    </a>
-                    <button
-                      onClick={() => { setIsOpen(false); handleLogout(); }}
-                      className="mt-2 flex items-center w-full px-3 py-2 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors duration-200"
-                    >
-                      Logout
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    onClick={() => { setIsOpen(false); setShowSignup(true); }}
-                    className="flex items-center w-full px-3 py-2 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors duration-200"
-                  >
-                    <User className="w-5 h-5 mr-2" />
-                    Sign up / Login
-                  </button>
-                )}
-              </div>
-            </div>
-          </motion.div>
-        )}
-        {/* Modals */}
-        <SignupPrompt
-          isOpen={showSignup}
-          onClose={() => setShowSignup(false)}
-          onStart={() => { setShowSignup(false); router.push('/#subscribe'); toast.dismiss(); toast.success('Start with your email below.'); }}
-        />
       </div>
-    </nav>
+
+      {/* Row 2, phones only: the links and the moon. Slides under row 1 on scroll down. */}
+      <div
+        inert={tucked}
+        className={`md:hidden bg-paper text-ink border-t border-ink border-b-[3px] pointer-events-auto transition-transform duration-200 ease-out motion-reduce:transition-none ${
+          tucked ? '-translate-y-full' : 'translate-y-0'
+        }`}
+      >
+        <nav aria-label="Main" className="px-4 sm:px-6 flex items-center gap-5 text-[15px]">
+          {LINKS.map((l) => navLink(l.href, l.name))}
+          {email === null && signInLink}
+          <NightToggle className="flex ml-auto -mr-2" />
+        </nav>
+      </div>
+    </header>
   );
-} 
+}
