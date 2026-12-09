@@ -284,10 +284,10 @@ describe('the new email', () => {
     expect(plain(at('quick').html)).toContain('Want more? Switch to Dive 📚');
 
     const { html, text } = at('standard');
-    expect(plain(html)).toContain('Your brief learns from 👍 More and 👎 Less, and from what you read. Tune it anytime →');
+    expect(plain(html)).toContain('Tap 👍 More or 👎 Less on any story, and your next brief takes the hint. Tune it anytime →');
     const tune = hrefs(html).filter((u) => u.pathname === '/preferences' && !u.searchParams.get('offer'));
     expect(tune.length).toBeGreaterThanOrEqual(1);
-    expect(text).toContain('Your brief learns from 👍 More and 👎 Less, and from what you read. Tune it anytime: https://brief.example/preferences');
+    expect(text).toContain('Tap 👍 More or 👎 Less on any story, and your next brief takes the hint. Tune it anytime: https://brief.example/preferences');
   });
 });
 
