@@ -170,8 +170,8 @@ export function SubscriptionForm({ email: startEmail = '', level: startLevel, le
   if (step === 2) {
     return (
       <div className="space-y-4">
-        <StepLine step={2} title="How close are you to AI?" hint="Your brief is written for you. You can switch any time." />
-        <div className="space-y-2" role="radiogroup" aria-label="How close are you to AI?">
+        <StepLine step={2} title="First things first: which one’s you?" hint="Change it any time." />
+        <div className="space-y-2" role="radiogroup" aria-label="Which one’s you?">
           {LEVEL_OPTIONS.map((l) => (
             <button key={l.id} type="button" role="radio" aria-checked={level === l.id} onClick={() => setLevel(l.id)} className={choice(level === l.id)}>
               <span className="block font-semibold">{l.label}</span>
@@ -198,7 +198,7 @@ export function SubscriptionForm({ email: startEmail = '', level: startLevel, le
   if (step === 3) {
     return (
       <div className="space-y-4">
-        <StepLine step={3} title="Anything you’re especially into?" hint={`Pick up to ${MAX_SIGNUP_TOPICS} and you’ll get more of them. Every brief still covers all of AI.`} />
+        <StepLine step={3} title="Anything you’re especially into?" hint={`Pick up to ${MAX_SIGNUP_TOPICS} and we’ll bring you more of them. The day’s biggest stories still make the cut.`} />
         <div className="flex flex-wrap gap-2">
           {STORY_TOPICS.map((t) => {
             const on = topics.includes(t.id);
@@ -221,7 +221,7 @@ export function SubscriptionForm({ email: startEmail = '', level: startLevel, le
           })}
         </div>
         <button type="button" onClick={() => setStep(4)} className="btn-red w-full">
-          {topics.length > 0 ? 'Next' : 'Skip, surprise me'}
+          {topics.length > 0 ? 'Next' : 'Skip'}
         </button>
         <button type="button" onClick={() => setStep(2)} className={back}>
           Back
@@ -232,7 +232,7 @@ export function SubscriptionForm({ email: startEmail = '', level: startLevel, le
 
   return (
     <form onSubmit={finish} className="space-y-4">
-      <StepLine step={4} title="When should it arrive?" hint={`${schedule}. Change it any time.`} />
+      <StepLine step={4} title="When should it land?" hint={`${schedule}. Change it any time.`} />
       <div>
         <label htmlFor={`${uid}-frequency`} className={label}>How often</label>
         <select id={`${uid}-frequency`} className="field" value={frequency} onChange={(e) => setFrequency(e.target.value)}>
@@ -262,7 +262,7 @@ export function SubscriptionForm({ email: startEmail = '', level: startLevel, le
         </div>
       )}
       <div>
-        <label htmlFor={`${uid}-time`} className={label}>Time (your time)</label>
+        <label htmlFor={`${uid}-time`} className={label}>Time</label>
         <select id={`${uid}-time`} className="field" value={timeOfDay} onChange={(e) => setTimeOfDay(e.target.value)}>
           {SEND_HOURS.map((h) => (
             <option key={h.value} value={h.value}>{h.label}</option>

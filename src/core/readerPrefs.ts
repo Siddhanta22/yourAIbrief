@@ -14,7 +14,7 @@ export const LENGTH_NAMES: Record<Length, string> = { quick: 'Skim ⚡', standar
 // lines, Under the Hood, and the builder term and tool.
 export const LEVELS = ['curious', 'builder'] as const;
 export type Level = (typeof LEVELS)[number];
-// How each level is put to readers: "How close are you to AI?"
+// How each level is put to readers at sign-up: "Which one’s you?"
 export const LEVEL_NAMES: Record<Level, string> = { builder: 'I build with it', curious: 'I’m just keeping up' };
 // The level choice as signup and the preferences page offer it.
 export const LEVEL_OPTIONS: { id: Level; label: string; detail: string }[] = [
