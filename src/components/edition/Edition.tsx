@@ -8,7 +8,7 @@ import type { Extras } from '@/core/extras';
 import { extrasForLevel } from '@/core/extras';
 import { LENGTHS, type Length, type Level } from '@/core/readerPrefs';
 import { layEdition, longDate, readingMinutes } from '@/core/edition';
-import { FullStory, LeadStory, OneLiner } from './Story';
+import { FullStory, LeadStory, OneLiner, MoreFromTheDay } from './Story';
 import { NumberBox, Quiz, TermBox, TryThis } from './Extras';
 import { SignupSlip, StartBar } from './Signup';
 import { BriefBar, type MyBrief } from './BriefBar';
@@ -289,6 +289,8 @@ export function Edition({ day, stories, extras, fillingUp, previous, next, isTod
                 </ul>
               </section>
             )}
+
+            <MoreFromTheDay stories={layout.more} />
 
             {boxes?.tool && <TryThis tool={boxes.tool} />}
             {boxes?.quiz && boxes.quiz.length > 0 && <Quiz questions={boxes.quiz} />}

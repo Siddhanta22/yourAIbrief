@@ -160,3 +160,30 @@ export function OneLiner({ story }: { story: DailyStory }) {
     </li>
   );
 }
+
+// The rest of the day's stories, folded: every saved story stays on the page
+// (and in its HTML), without lengthening the edition. Not a j/k stop.
+export function MoreFromTheDay({ stories }: { stories: DailyStory[] }) {
+  if (stories.length === 0) return null;
+  return (
+    <details className="group mt-10 border-t border-ink">
+      <summary className="flex items-baseline justify-between gap-4 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+        <span className="text-[15px] font-semibold text-accent">More from this day</span>
+        <span className="text-sm text-muted">
+          <span className="group-open:hidden">Show {stories.length} more</span>
+          <span className="hidden group-open:inline">Hide</span>
+        </span>
+      </summary>
+      <ul className="divide-y divide-rule border-t border-rule">
+        {stories.map((s) => (
+          <li key={s.url} className="py-2.5">
+            <a href={s.url} target="_blank" rel="noopener noreferrer" className="font-serif text-[17px] leading-snug hover:text-accent focus-visible:outline-2 focus-visible:outline-accent">
+              {s.title}
+            </a>
+            <span className="text-sm text-muted ml-2">{s.source}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}

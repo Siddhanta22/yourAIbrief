@@ -24,6 +24,7 @@ export interface EditionLayout {
   bigOne: DailyStory | null;
   sections: { id: string; label: string; stories: DailyStory[] }[];
   lightning: DailyStory[]; // one line each
+  more: DailyStory[]; // the rest of the day, best first, as a folded list of headlines
   number: { value: string; label: string; url: string } | null;
 }
 
@@ -48,10 +49,12 @@ export function layEdition(stories: DailyStory[], level: Level, length: Length):
     stories: full.filter((s) => (s.section ?? 'drops') === sec.id),
   })).filter((sec) => sec.stories.length > 0);
   const withNumber = [bigOne, ...full].find((s) => s?.figure);
+  const shown = new Set([bigOne, ...full, ...lightning].map((s) => s?.url));
   return {
     bigOne,
     sections,
     lightning,
+    more: stories.filter((s) => !shown.has(s.url)),
     number: withNumber?.figure ? { ...withNumber.figure, url: withNumber.url } : null,
   };
 }

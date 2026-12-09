@@ -89,7 +89,8 @@ The homepage and `/brief/<day>` (components in `src/components/edition/`, layout
   summary, "Why it matters" under a 3px ink bar, "The other side · written by AI" in a `paper-2` box,
   "Also covered by" with each outlet a link). Then the sections in the brief's order, each a red
   label over an ink rule, stories split by thin rules; the first three stories with pictures get
-  a thumbnail on the right. Then Lightning Round (one line each), Try This, the quiz, and the
+  a thumbnail on the right. Then Lightning Round (one line each), More from this day (a folded
+list of every other saved story, so the count in Past editions holds), Try This, the quiz, and the
   ending "You're all caught up" with a red full stop.
 - **Side (right, 18rem, sticky, wide screens only):** the number and the term, each under a thick
   rule. On phones they sit after the first sign-up slip.

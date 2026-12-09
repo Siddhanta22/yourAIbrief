@@ -13,6 +13,8 @@ current: a new or renamed term updates it in the same pull request. How things l
   coverage, refreshed hourly during the day and then frozen at `/brief/<day>`. The homepage
   shows the newest edition with at least 15 stories. Not to be confused with an issue.
 - **Past editions**: the list of every saved edition, at `/brief/past`.
+- **More from this day**: the folded list at the end of an edition holding the day's stories the
+  chosen length leaves out.
 - **Subscription slip**: the sign-up box inside the edition: one email field, then the rest of
   the sign-up in place.
 - **Day edition / night edition**: the site's light and dark looks. The moon in the header

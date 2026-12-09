@@ -61,6 +61,20 @@ describe('layEdition', () => {
     expect(e.sections.map((s) => s.label)).not.toContain('Under the Hood');
   });
 
+  it('lists the day’s other stories under More from this day, best first, so every saved story is on the page', () => {
+    const e = layEdition(thirty, 'curious', 'standard');
+    const shown = [e.bigOne!, ...e.sections.flatMap((s) => s.stories), ...e.lightning];
+    expect(shown).toHaveLength(15);
+    expect(e.more).toHaveLength(15);
+    expect(new Set([...shown, ...e.more].map((s) => s.url)).size).toBe(30);
+    // In rank order, Under the Hood included: 4, 9 and 14 are hood, which this edition skips.
+    expect(e.more.slice(0, 3).map((s) => s.url)).toEqual(['https://n.test/4', 'https://n.test/9', 'https://n.test/14']);
+  });
+
+  it('has nothing more when the length shows every story', () => {
+    expect(layEdition(thirty.slice(0, 10), 'builder', 'deep').more).toEqual([]);
+  });
+
   it('files a story saved before sections existed under Fresh Drops', () => {
     const old = ranked(['drops', 'drops']).map(({ section: _, ...s }) => s);
     expect(layEdition(old, 'curious', 'quick').sections.map((s) => s.label)).toEqual(['Fresh Drops']);
