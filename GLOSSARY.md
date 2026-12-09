@@ -23,6 +23,13 @@ current: a new or renamed term updates it in the same pull request. How things l
 
 ## Reader choices
 
+- **Builder**: someone making things with AI now: AI engineers, software engineers, founders,
+  students and hobbyists with their own projects. They follow models and APIs, inference and
+  infrastructure, tools and agents, research, startups and what companies are building, the rules
+  that touch shipping, and product security; less so consumer features, culture, jobs commentary
+  and general politics.
+- **Builder lean**: how the Builders edition ranks the day: each story's coverage, nudged up or
+  down by its section and topic to suit builders. A nudge, not a filter.
 - **Level**: who a brief is written for. At sign-up readers pick *I build with it* (`builder`)
   or *I'm just keeping up* (`curious`); the edition's switch calls them Builders and Keeping up.
 - **Length**: *Skim* (`quick`), *Read* (`standard`) or *Dive* (`deep`): how many full stories

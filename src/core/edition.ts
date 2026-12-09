@@ -28,13 +28,40 @@ export interface EditionLayout {
   number: { value: string; label: string; url: string } | null;
 }
 
-// The stories a reader at this level is shown, best first: Under the Hood is
-// for builders only, as in the brief by default (a reader's own section
-// switches don't apply to the public edition).
-const forLevel = (stories: DailyStory[], level: Level) => stories.filter((s) => level === 'builder' || s.section !== 'hood');
+// The builder lean. Builders make things with AI (engineers, founders, students
+// with projects): models, infrastructure, tools, research and startups move up;
+// consumer features, culture, jobs and general politics move down. A nudge
+// that scales with coverage, not a filter: each step of lean is worth 15% of a
+// story's outlets, so it settles stories covered alike while a story most
+// outlets covered still leads.
+const BUILDER_SECTION: Record<string, number> = { hood: 2, lab: 1, drops: 1, money: 1, rulebook: -1 };
+const BUILDER_TOPIC: Record<string, number> = {
+  models: 2,
+  agents: 2,
+  chips: 1,
+  business: 1,
+  safety: 1,
+  policy: -1,
+  everyday: -2,
+  work: -2,
+  culture: -2,
+};
+const outlets = (s: DailyStory) => 1 + s.alsoCoveredBy.length;
+const LEAN_STEP = 0.15;
+const builderLean = (s: DailyStory) => (BUILDER_SECTION[s.section ?? 'drops'] ?? 0) + (BUILDER_TOPIC[s.topic ?? ''] ?? 0);
+const builderScore = (s: DailyStory) => outlets(s) * (1 + LEAN_STEP * builderLean(s));
 
-// A day's stories (ranked by coverage) as the brief at this level and length
-// would lay them out: the top story leads, the next ones are written up in
+// The stories a reader at this level is shown, best first. Readers keeping up
+// get the day's ranking without Under the Hood, as in their brief by default
+// (a reader's own section switches don't apply to the public edition);
+// builders get every story, re-ranked with the builder lean (a stable sort, so
+// ties keep the saved order).
+const forLevel = (stories: DailyStory[], level: Level) =>
+  level === 'builder' ? [...stories].sort((a, b) => builderScore(b) - builderScore(a)) : stories.filter((s) => s.section !== 'hood');
+
+// A day's stories (ranked by coverage, re-ranked for builders) laid out the
+// way the brief at this length is (the emailed builder brief gets the lean
+// in a later change): the top story leads, the next ones are written up in
 // their sections, and the rest of the length's share are one-liners.
 export function layEdition(stories: DailyStory[], level: Level, length: Length): EditionLayout {
   // The other side on the highest-ranked opinion pieces only.
@@ -54,7 +81,8 @@ export function layEdition(stories: DailyStory[], level: Level, length: Length):
     bigOne,
     sections,
     lightning,
-    more: stories.filter((s) => !shown.has(s.url)),
+    // Best first for this level; for readers keeping up, Under the Hood joins in saved order.
+    more: (level === 'builder' ? pool : stories).filter((s) => !shown.has(s.url)),
     number: withNumber?.figure ? { ...withNumber.figure, url: withNumber.url } : null,
   };
 }

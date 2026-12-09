@@ -41,24 +41,26 @@ const thirty = ranked(Array.from({ length: 30 }, (_, i) => ['drops', 'money', 'r
 
 describe('layEdition', () => {
   it('lays a Read edition out like the Read brief: The Big One, 9 full stories, 5 one-liners', () => {
-    const e = layEdition(thirty, 'builder', 'standard');
+    const e = layEdition(thirty, 'curious', 'standard');
     expect(e.bigOne?.url).toBe('https://n.test/0');
     expect(e.sections.flatMap((s) => s.stories)).toHaveLength(9);
     expect(e.lightning).toHaveLength(5);
   });
 
   it('groups the full stories into the brief’s sections, in the brief’s order', () => {
-    // Ranked 1-9: money, rulebook, lab, hood, drops, money, rulebook, lab, hood.
-    const e = layEdition(thirty, 'builder', 'standard');
-    expect(e.sections.map((s) => s.label)).toEqual(['Fresh Drops', 'Follow the Money', 'Rulebook', 'Lab Notes', 'Under the Hood']);
-    expect(e.sections[0].stories.map((s) => s.url)).toEqual(['https://n.test/5']);
+    // Without Under the Hood, ranked 1-9 are 1 money, 2 rulebook, 3 lab, 5 drops,
+    // 6 money, 7 rulebook, 8 lab, 10 drops, 11 money.
+    const e = layEdition(thirty, 'curious', 'standard');
+    expect(e.sections.map((s) => s.label)).toEqual(['Fresh Drops', 'Follow the Money', 'Rulebook', 'Lab Notes']);
+    expect(e.sections[0].stories.map((s) => s.url)).toEqual(['https://n.test/5', 'https://n.test/10']);
   });
 
-  it('leaves Under the Hood out for readers keeping up, as their brief does', () => {
+  it('leaves Under the Hood out for readers keeping up, and in for builders, as their briefs do', () => {
     const e = layEdition(thirty, 'curious', 'deep');
     const shown = [e.bigOne!, ...e.sections.flatMap((s) => s.stories), ...e.lightning];
     expect(shown.some((s) => s.section === 'hood')).toBe(false);
     expect(e.sections.map((s) => s.label)).not.toContain('Under the Hood');
+    expect(layEdition(thirty, 'builder', 'deep').sections.map((s) => s.label)).toContain('Under the Hood');
   });
 
   it('lists the day’s other stories under More from this day, best first, so every saved story is on the page', () => {
@@ -90,7 +92,7 @@ describe('layEdition', () => {
 describe('the other side', () => {
   it('appears on at most two opinion pieces, the highest ranked, as in the brief', () => {
     const opinions = thirty.map((s) => ({ ...s, otherSide: 'Critics say otherwise.' }));
-    const e = layEdition(opinions, 'builder', 'standard');
+    const e = layEdition(opinions, 'curious', 'standard');
     const written = [e.bigOne!, ...e.sections.flatMap((s) => s.stories)];
     expect(written.filter((s) => s.otherSide).map((s) => s.url)).toEqual(['https://n.test/0', 'https://n.test/1']);
   });
@@ -100,5 +102,61 @@ describe('readingMinutes', () => {
   // Each full story is 110 words (2 title, 100 summary, 8 why it matters) and each one-liner 2, read at 230 a minute.
   it('times each length from the words it shows', () => {
     expect(readingMinutes(thirty, 'builder')).toEqual({ quick: 2, standard: 5, deep: 8 });
+  });
+});
+
+describe('the builder lean', () => {
+  // Ranked by coverage, as the day is saved: most-covered first.
+  const story = (id: string, section: string, topic: string, outlets: number): DailyStory => ({
+    url: `https://n.test/${id}`,
+    title: id,
+    summary: 'A summary.',
+    source: 'TechCrunch',
+    publishedAt: '2026-12-08T08:00:00Z',
+    whyItMatters: null,
+    alsoCoveredBy: Array.from({ length: outlets - 1 }, (_, i) => ({ source: `Outlet ${i}`, url: `https://o.test/${id}/${i}` })),
+    section,
+    topic,
+  });
+
+  it('leads builders with the model release, and readers keeping up with the more-covered consumer story', () => {
+    const day = [story('camera-ai', 'drops', 'everyday', 3), story('open-model', 'drops', 'models', 2), story('filler', 'lab', 'science', 1)];
+    expect(layEdition(day, 'builder', 'standard').bigOne?.title).toBe('open-model');
+    expect(layEdition(day, 'curious', 'standard').bigOne?.title).toBe('camera-ai');
+  });
+
+  it('counts startup news as builder news: a funding round beats a consumer feature with the same coverage', () => {
+    const day = [story('camera-ai', 'drops', 'everyday', 2), story('seed-round', 'money', 'business', 2)];
+    expect(layEdition(day, 'builder', 'standard').bigOne?.title).toBe('seed-round');
+  });
+
+  it('still leads builders with a story nearly every outlet covered, whatever its subject', () => {
+    const day = [story('ai-law', 'rulebook', 'policy', 12), story('inference-trick', 'hood', 'models', 2), story('agent-sdk', 'drops', 'agents', 2)];
+    expect(layEdition(day, 'builder', 'standard').bigOne?.title).toBe('ai-law');
+  });
+
+  it('is a nudge, not a filter: a policy story six outlets covered beats a one-outlet engineering post', () => {
+    const day = [story('ai-act', 'rulebook', 'policy', 6), story('kv-cache', 'hood', 'agents', 1)];
+    expect(layEdition(day, 'builder', 'standard').bigOne?.title).toBe('ai-act');
+  });
+
+  it('files a story saved without a section under Fresh Drops for the lean too', () => {
+    const old = { ...story('old-launch', 'drops', 'models', 2), section: undefined };
+    const day = [old, story('new-launch', 'drops', 'models', 2)];
+    expect(layEdition(day, 'builder', 'standard').bigOne?.title).toBe('old-launch');
+  });
+
+  it('keeps the other side on the two opinion pieces builders see first', () => {
+    const opinion = (s: DailyStory) => ({ ...s, otherSide: 'Critics say otherwise.' });
+    const day = [opinion(story('op-culture', 'drops', 'culture', 2)), opinion(story('op-models', 'hood', 'models', 2)), opinion(story('op-agents', 'drops', 'agents', 2))];
+    const e = layEdition(day, 'builder', 'standard');
+    const written = [e.bigOne!, ...e.sections.flatMap((s) => s.stories)];
+    expect(written.filter((s) => s.otherSide).map((s) => s.title).sort()).toEqual(['op-agents', 'op-models']);
+  });
+
+  it('keeps the saved order among stories the lean treats alike', () => {
+    const day = [story('a', 'drops', 'models', 1), story('b', 'drops', 'models', 1), story('c', 'drops', 'models', 1)];
+    const e = layEdition(day, 'builder', 'standard');
+    expect([e.bigOne!, ...e.sections.flatMap((s) => s.stories)].map((s) => s.title)).toEqual(['a', 'b', 'c']);
   });
 });
