@@ -19,7 +19,7 @@ export const LEVEL_NAMES: Record<Level, string> = { builder: 'I build with it', 
 // The level choice as signup and the preferences page offer it.
 export const LEVEL_OPTIONS: { id: Level; label: string; detail: string }[] = [
   { id: 'builder', label: `🛠️ ${LEVEL_NAMES.builder}`, detail: 'New models, tools and research, the startups behind them, and what each means for what you’re building.' },
-  { id: 'curious', label: `☕ ${LEVEL_NAMES.curious}`, detail: 'The AI news everyone’s talking about, in plain words, and what it means for you.' },
+  { id: 'curious', label: `☕ ${LEVEL_NAMES.curious}`, detail: 'The AI news everyone’s talking about, and what it means for you.' },
 ];
 
 // The sections a reader can switch on and off, in issue order. The Big One is
