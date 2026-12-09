@@ -154,7 +154,23 @@ on the design canvas). A 760px column:
   links and the hello@ address, then © and the legal links. No social links. Taglines avoid
   times of day, because readers choose the hour their brief arrives.
 - The logo mark is decided after all PR3 stages; until
-  then the header uses the text nameplate only, and the favicon and share image are unchanged.
+  then the header and the share cards use the text nameplate only, and the favicon is unchanged.
+
+## Share cards
+
+The picture a chat or social app shows under a link (`src/components/share/cards.tsx`, 1200 x 630).
+Day edition colours only, since an image cannot follow night mode; the hex values repeat the
+`:root` tokens. Faces are static files in `src/assets/fonts` (Fraunces 700, Newsreader 400,
+Inter 500), because the image renderer cannot read the web fonts. Every card opens with the
+nameplate over a double rule and ends with youraibrief.com in red.
+
+- **Day card** (`/brief/<day>`): the long date, The Big One as readers keeping up see it, set
+  84, 64 or 52px by length (at most four lines), and "and N more stories". Words only, never the
+  story's photo. A day without stories gets the site card.
+- **Site card**: the homepage and every page without its own. The line "The AI news worth
+  knowing, before your coffee cools." Never today's headline: apps keep a link's preview for days.
+- **Year card** (`/year/<year>/card`): "My 2026 in AI", briefs received and stories opened as
+  large figures, and the reader's main topic.
 
 ## Night edition
 

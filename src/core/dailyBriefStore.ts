@@ -32,6 +32,12 @@ export async function readDailyBrief(day: string): Promise<{ stories: DailyStory
   return { stories: row.stories as unknown as DailyStory[], previous: previous?.day ?? null, next: next?.day ?? null };
 }
 
+// Just a day's stories, for its share card.
+export async function readDayStories(day: string): Promise<DailyStory[] | null> {
+  const row = await prisma.dailyBrief.findUnique({ where: { day }, select: { stories: true } });
+  return row ? (row.stories as unknown as DailyStory[]) : null;
+}
+
 export async function latestBriefDay(): Promise<string | null> {
   const row = await prisma.dailyBrief.findFirst({ orderBy: { day: 'desc' }, select: { day: true } });
   return row?.day ?? null;

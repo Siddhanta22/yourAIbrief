@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: { canonical: `${siteUrl()}/brief/${day}` },
     openGraph: { title, description, type: 'article', url: `${siteUrl()}/brief/${day}` },
-    twitter: { card: 'summary', title, description },
+    twitter: { card: 'summary_large_image', title, description },
   };
 }
 
