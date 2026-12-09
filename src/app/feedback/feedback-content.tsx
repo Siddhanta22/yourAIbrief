@@ -18,7 +18,7 @@ const THANKS: Record<Reason, string> = {
   not_my_topic: 'Noted. You’ll see fewer stories like this.',
   knew_it: 'Fair enough. We’ll try to be quicker next time.',
   not_interesting: 'Noted. We’ll aim for better ones.',
-  low_quality: 'Thanks for flagging it. When enough readers do, that outlet drops down for everyone.',
+  low_quality: 'Thanks for flagging it. Enough flags and that outlet sinks for everyone.',
 };
 
 // Older issues filed stories under topics that no longer exist: no name for those.

@@ -47,7 +47,7 @@ async function view(user: NonNullable<Awaited<ReturnType<typeof findReader>>>) {
   };
 }
 
-const LINK_PROBLEM = 'This link is invalid or was changed. Use the "Manage preferences" link from one of our emails.';
+const LINK_PROBLEM = 'This link doesn’t work any more. Use “Manage preferences” at the bottom of your latest brief.';
 
 export async function GET(request: NextRequest) {
   const email = request.nextUrl.searchParams.get('email') ?? '';
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, message: LINK_PROBLEM }, { status: 403 });
   }
   const user = await findReader(email);
-  if (!user) return NextResponse.json({ success: false, message: 'We could not find that subscription.' }, { status: 404 });
+  if (!user) return NextResponse.json({ success: false, message: 'We couldn’t find that subscription.' }, { status: 404 });
   return NextResponse.json({ success: true, reader: await view(user) });
 }
 
@@ -75,13 +75,13 @@ const updateSchema = z
 export async function POST(request: NextRequest) {
   const parsed = updateSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ success: false, message: 'That change was not understood.' }, { status: 400 });
+    return NextResponse.json({ success: false, message: 'That didn’t go through. Try again in a minute.' }, { status: 400 });
   }
   const { email, sig, change, topicSettings, preferredSendTime, timezone, name } = parsed.data;
   if (!authorized(email, sig)) return NextResponse.json({ success: false, message: LINK_PROBLEM }, { status: 403 });
 
   const user = await findReader(email);
-  if (!user) return NextResponse.json({ success: false, message: 'We could not find that subscription.' }, { status: 404 });
+  if (!user) return NextResponse.json({ success: false, message: 'We couldn’t find that subscription.' }, { status: 404 });
   if (!user.isActive) {
     return NextResponse.json(
       { success: false, message: 'This address is unsubscribed. Subscribe again from the homepage to choose new settings.' },

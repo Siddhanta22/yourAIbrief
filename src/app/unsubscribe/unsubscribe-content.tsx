@@ -37,10 +37,10 @@ export default function UnsubscribePage() {
         body: JSON.stringify({ email, sig, change }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.success) throw new Error(data.message || 'That did not work. Please try again.');
+      if (!res.ok || !data.success) throw new Error(data.message || 'That didn’t go through. Try again in a minute.');
       setBreakTaken(done(data.reader));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'That did not work. Please try again.');
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : 'That didn’t go through. Try again in a minute.');
     } finally {
       setBreakBusy(false);
     }
@@ -85,8 +85,9 @@ export default function UnsubscribePage() {
       });
 
       if (!res.ok) {
-        const errorData = await res.json().catch(() => ({ message: 'Failed to unsubscribe' }));
-        throw new Error(errorData.message || `Server error: ${res.status}`);
+        // The server's own words when it has them (an expired link, say); never a status code.
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.message || 'That didn’t go through. Try again in a minute.');
       }
 
       const data = await res.json();
@@ -102,11 +103,12 @@ export default function UnsubscribePage() {
           }
         } catch {}
       } else {
-        setError(data.message || 'Failed to unsubscribe. Please try again.');
+        setError(data.message || 'That didn’t go through. Try again in a minute.');
       }
     } catch (err) {
       console.error('Unsubscribe error:', err);
-      setError(err instanceof Error ? err.message : 'Failed to unsubscribe. Please try again.');
+      // A dropped connection throws a TypeError ("Failed to fetch"): not for readers.
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : 'That didn’t go through. Try again in a minute.');
     } finally {
       setIsSubmitting(false);
     }
@@ -126,8 +128,8 @@ export default function UnsubscribePage() {
     return (
       <PaperNotice>
         <NoticeTitle>You’ve been unsubscribed.</NoticeTitle>
-        <NoticeText>We’re sorry to see you go. You won’t get any more emails from YourAIbrief.</NoticeText>
-        <NoticeText className="text-base text-muted">Changed your mind? You can start a new brief from the homepage any time.</NoticeText>
+        <NoticeText>No more emails from us, and no hard feelings.</NoticeText>
+        <NoticeText className="text-base text-muted">Changed your mind? Start a new brief any time.</NoticeText>
         <Link href="/" className="btn-line mt-8">Back to the homepage</Link>
       </PaperNotice>
     );

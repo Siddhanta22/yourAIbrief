@@ -23,10 +23,10 @@ const bodySchema = z
 
 export async function POST(request: NextRequest) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ success: false, message: 'That vote was not understood.' }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ success: false, message: 'That didn’t go through. Try again in a minute.' }, { status: 400 });
   const { reason, ...link } = parsed.data;
   const vote = readVote(new URLSearchParams(link));
-  if (!vote) return NextResponse.json({ success: false, message: 'This link is invalid or was changed.' }, { status: 403 });
+  if (!vote) return NextResponse.json({ success: false, message: 'This link doesn’t work any more. Try the one in your latest brief.' }, { status: 403 });
   if (reason && vote.vote !== 'down') {
     return NextResponse.json({ success: false, message: 'Reasons go with a 👎.' }, { status: 400 });
   }
