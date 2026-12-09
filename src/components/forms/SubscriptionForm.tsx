@@ -1,11 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { Mail, Check } from 'lucide-react';
 import { STORY_TOPICS } from '@/lib/taxonomy';
 import { LEVEL_OPTIONS, type Level } from '@/lib/readerPrefs';
 import { MAX_SIGNUP_TOPICS, SEND_HOURS } from '@/lib/subscribeInput';
+import { describeSchedule } from '@/lib/readerSummary';
+import { CodeEntry } from '@/components/auth/CodeEntry';
 
 const STEPS = 4;
 
@@ -29,109 +32,97 @@ function StepIndicator({ step }: { step: 1 | 2 | 3 | 4 }) {
   );
 }
 
-interface SubscriptionFormProps {
-  onSubmit: (
-    name: string,
-    email: string,
-    choices: { level: Level; topics: string[] },
-    deliveryPreferences?: { frequency: string; dayOfWeek?: string; dayOfMonth?: string; timeOfDay: string }
-  ) => void;
-  isSubmitting?: boolean;
+export interface Signup {
+  name: string;
+  email: string;
+  level: Level;
+  topics: string[];
+  frequency: string;
+  dayOfWeek: string;
+  dayOfMonth: string;
+  timeOfDay: string;
 }
 
-export function SubscriptionForm({ onSubmit, isSubmitting = false }: SubscriptionFormProps) {
+interface SubscriptionFormProps {
+  // Starts the brief and emails a code; resolves to an error message, or null when sent.
+  onSubmit: (signup: Signup) => Promise<string | null>;
+}
+
+export function SubscriptionForm({ onSubmit }: SubscriptionFormProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [level, setLevel] = useState<Level | null>(null);
   const [topics, setTopics] = useState<string[]>([]);
-  // 1 email · 2 how close to AI · 3 topics (optional) · 4 when
+  // 1 email · 2 how close to AI · 3 topics (optional) · 4 when · then the code
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [frequency, setFrequency] = useState('daily');
   const [dayOfWeek, setDayOfWeek] = useState('Monday');
   const [dayOfMonth, setDayOfMonth] = useState('1');
   const [timeOfDay, setTimeOfDay] = useState('08:00');
-  const [showCheckEmail, setShowCheckEmail] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const inFlight = useRef(false);
 
-  const handleEmailSubmit = async (e: React.FormEvent) => {
+  const handleEmailSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !email.includes('@')) return;
-    
-    try {
-      console.log('Checking if email exists:', email);
-      const checkResponse = await fetch(`/api/user/exists?email=${encodeURIComponent(email)}`);
-
-      if (!checkResponse.ok) {
-        console.error('Check email failed:', checkResponse.status);
-        // On error, assume new user and continue
-        setStep(2);
-        return;
-      }
-
-      const checkData = await checkResponse.json();
-      console.log('Email check response:', checkData);
-
-      if (checkData.exists && checkData.isActive) {
-        // User exists - send a one-time sign-in link instead of creating a
-        // session directly (typing an email alone is not proof of ownership)
-        console.log('User exists, sending sign-in link');
-
-        try {
-          await fetch('/api/auth/request-signin', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email }),
-          });
-        } catch (requestError) {
-          console.error('Request sign-in error:', requestError);
-        }
-        setShowCheckEmail(true);
-        return;
-      }
-      
-      // New user - on to the level question
-      setStep(2);
-    } catch (error) {
-      console.error('Error checking email:', error);
-      // On error, assume new user and continue
-      setStep(2);
-    }
+    if (email.includes('@')) setStep(2);
   };
+
+  const signup = (): Signup | null =>
+    level && { name, email: email.trim().toLowerCase(), level, topics, frequency, dayOfWeek, dayOfMonth, timeOfDay };
 
   const toggleTopic = (id: string) =>
     setTopics((prev) => (prev.includes(id) ? prev.filter((t) => t !== id) : prev.length < MAX_SIGNUP_TOPICS ? [...prev, id] : prev));
 
-  const handleFinalSubmit = (e: React.FormEvent) => {
+  const handleFinalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!level) return;
-    onSubmit(name, email, { level, topics }, { frequency, dayOfWeek, dayOfMonth, timeOfDay });
+    const details = signup();
+    if (!details || inFlight.current) return; // one signup per click, however fast
+    inFlight.current = true;
+    setSubmitting(true);
+    setError('');
+    const problem = await onSubmit(details);
+    inFlight.current = false;
+    setSubmitting(false);
+    if (problem) setError(problem);
+    else setCodeSent(true);
   };
+
+  const resend = async () => {
+    const details = signup();
+    return details ? onSubmit(details) : 'Please start again.';
+  };
+
+  const schedule = describeSchedule({
+    frequency,
+    preferredSendTime: timeOfDay,
+    dayOfWeek,
+    dayOfMonth: Number(dayOfMonth),
+    timezone: typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined,
+  });
 
   return (
     <div className="w-full max-w-md">
       <AnimatePresence mode="wait" initial={false}>
-      {showCheckEmail ? (
+      {codeSent ? (
         <motion.div
-          key="check-email"
+          key="code"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -12 }}
           transition={{ duration: 0.25 }}
-          className="text-center space-y-3"
         >
-          <Mail className="w-10 h-10 text-primary-600 mx-auto" />
-          <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
-            Check your email
-          </h3>
-          <p className="text-sm text-neutral-600 dark:text-neutral-400">
-            We've sent a sign-in link to <strong>{email}</strong>. Click it to continue - it expires in 15 minutes.
-          </p>
-          <button
-            type="button"
-            onClick={() => setShowCheckEmail(false)}
-            className="btn-ghost w-full text-sm"
-          >
-            Back to email
-          </button>
+          <CodeEntry
+            email={email.trim().toLowerCase()}
+            heading="One last step: your code"
+            next="/dashboard"
+            onResend={resend}
+            onChangeEmail={() => {
+              setCodeSent(false);
+              setStep(1);
+            }}
+          />
         </motion.div>
       ) : step === 1 ? (
         <motion.form
@@ -148,10 +139,13 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
             <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-400 w-5 h-5" />
             <input
               type="email"
+              aria-label="Email address"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email address"
               className="input-field pl-10"
+              maxLength={254}
               required
             />
           </div>
@@ -162,6 +156,12 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
           >
             Get Started
           </button>
+          <p className="text-sm text-neutral-600 dark:text-neutral-400 text-center">
+            Already a reader?{' '}
+            <Link href="/auth/signin" className="text-primary-600 dark:text-primary-400 font-medium hover:underline">
+              Sign in →
+            </Link>
+          </p>
         </motion.form>
       ) : step === 2 ? (
         <motion.div
@@ -200,7 +200,7 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
             <label className="block mb-1 font-medium text-neutral-900 dark:text-neutral-100">
               Your name <span className="font-normal text-neutral-500">(optional)</span>
             </label>
-            <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter your name" className="input-field" />
+            <input type="text" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter your name" maxLength={100} className="input-field" />
           </div>
           <button type="button" disabled={!level} onClick={() => setStep(3)} className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed">
             Next
@@ -268,7 +268,7 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
           <StepIndicator step={4} />
           <div className="text-center">
             <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-2">When should it arrive?</h3>
-            <p className="text-sm text-neutral-600 dark:text-neutral-400">Every day at 8:00 your time suits most people. Change it any time.</p>
+            <p className="text-sm text-neutral-600 dark:text-neutral-400">{schedule}. Change it any time.</p>
           </div>
           <form onSubmit={handleFinalSubmit} className="space-y-4">
             <div>
@@ -319,15 +319,20 @@ export function SubscriptionForm({ onSubmit, isSubmitting = false }: Subscriptio
                 ))}
               </select>
             </div>
+            {error && (
+              <p role="alert" className="text-sm text-red-600 dark:text-red-400 text-center">
+                {error}
+              </p>
+            )}
             <button
               type="submit"
               className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={isSubmitting}
+              disabled={submitting}
             >
-              {isSubmitting ? (
+              {submitting ? (
                 <span className="flex items-center justify-center">
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                  Subscribing...
+                  Sending your code…
                 </span>
               ) : (
                 'Start my brief'

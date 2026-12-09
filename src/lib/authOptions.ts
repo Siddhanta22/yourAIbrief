@@ -4,6 +4,11 @@ import CredentialsProvider from 'next-auth/providers/credentials';
 import { SessionStrategy } from 'next-auth';
 import { prisma } from './prisma';
 import { sendYoureIn } from './lifecycleSend';
+import { signInCodes } from './verificationToken';
+import { clientIp } from './rateLimit';
+
+// Shown on the sign-in page when an address has used up its tries.
+export const TOO_MANY_TRIES = 'TooManyTries';
 
 export const authOptions = {
   adapter: PrismaAdapter(prisma),
@@ -12,38 +17,26 @@ export const authOptions = {
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
     }),
-    // Email-first auth: a session is only issued once the caller proves
-    // ownership of the address via a single-use token sent by email
-    // (see /api/subscribe and /api/auth/request-signin, redeemed at /auth/verify).
+    // Email-first auth: a session is only issued once the caller proves they
+    // own the address by entering the six-digit code emailed to it (sent by
+    // /api/subscribe and /api/auth/request-code).
     CredentialsProvider({
       id: 'email',
       name: 'Email',
       credentials: {
         email: { label: 'Email', type: 'email' },
-        token: { label: 'Token', type: 'text' },
+        code: { label: 'Code', type: 'text' },
       },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.token) {
+      async authorize(credentials, req) {
+        if (!credentials?.email || !credentials?.code) {
           return null;
         }
 
         const email = (credentials.email as string).trim().toLowerCase();
-        const token = credentials.token as string;
-
-        const verificationToken = await prisma.verificationToken.findUnique({
-          where: { token },
-        });
-
-        if (
-          !verificationToken ||
-          verificationToken.identifier !== email ||
-          verificationToken.expires < new Date()
-        ) {
-          return null;
-        }
-
-        // Single-use: consume immediately so the link can't be replayed.
-        await prisma.verificationToken.delete({ where: { token } }).catch(() => {});
+        const ip = clientIp(new Headers((req?.headers ?? {}) as Record<string, string>));
+        const result = await signInCodes().redeem(email, credentials.code as string, ip);
+        if (result === 'locked') throw new Error(TOO_MANY_TRIES);
+        if (result === 'wrong') return null;
 
         let user = await prisma.user.findUnique({ where: { email } });
 
@@ -85,8 +78,10 @@ export const authOptions = {
     async session({ session, token }: { session: any; token?: any }) {
       if (session.user && token?.sub) {
         session.user.id = token.sub;
-        const dbUser = await prisma.user.findUnique({ where: { id: token.sub }, select: { role: true } });
+        const dbUser = await prisma.user.findUnique({ where: { id: token.sub }, select: { role: true, isActive: true, preferredSendTime: true } });
         session.user.role = dbUser?.role;
+        // Whether they get a brief now: only they skip the homepage for the dashboard.
+        session.user.isReader = !!dbUser?.isActive && !!dbUser.preferredSendTime;
       }
       return session;
     },

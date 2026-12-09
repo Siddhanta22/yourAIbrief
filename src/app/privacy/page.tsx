@@ -54,7 +54,12 @@ export default function PrivacyPage() {
               <a href="/unsubscribe" className="text-primary-600 dark:text-primary-400 hover:underline">
                 unsubscribe page
               </a>
-              . Unsubscribing stops future newsletters and deactivates your account.
+              . Unsubscribing stops future newsletters and deactivates your account; you can restart it from your
+              dashboard. To delete your data, email{' '}
+              <a href="mailto:hello@youraibrief.com" className="text-primary-600 dark:text-primary-400 hover:underline">
+                hello@youraibrief.com
+              </a>{' '}
+              and we’ll remove it.
             </p>
           </div>
 

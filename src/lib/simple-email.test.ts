@@ -22,7 +22,7 @@ beforeEach(() => {
 
 describe('who emails come from', () => {
   it('sends account emails from the account address, with replies to the reply inbox', async () => {
-    await new SimpleEmailService().sendSignInEmail('sam@example.com', 'https://youraibrief.com/auth/verify?t=1');
+    await new SimpleEmailService().sendSignInCode('sam@example.com', '482913');
     expect(sent[0].from).toBe('YourAIbrief <hello@youraibrief.com>');
     expect(sent[0].replyTo).toBe('hello@youraibrief.com');
   });
@@ -33,18 +33,40 @@ describe('who emails come from', () => {
     expect(sent[0].replyTo).toBe('hello@youraibrief.com');
   });
 
-  it('delivers contact-form messages to the reply inbox, answerable with one reply', async () => {
+  it('delivers contact-form messages to the reply inbox, answerable with one reply, and emails no one else', async () => {
     await new SimpleEmailService().sendContactFormNotification('ana@example.com', 'Ana', 'Hi', 'Hello there');
-    const toUs = sent.find((m) => m.to === 'hello@youraibrief.com')!;
-    expect(toUs.replyTo).toBe('ana@example.com');
-    expect(sent.find((m) => m.to === 'ana@example.com')).toBeDefined();
+    expect(sent).toHaveLength(1);
+    expect(sent[0].to).toBe('hello@youraibrief.com');
+    expect(sent[0].replyTo).toBe('ana@example.com');
+  });
+});
+
+describe('the code emails', () => {
+  const noLinks = (html: string) => (html.match(/href="([^"]+)"/g) ?? []).filter((h) => /auth|verify|signin|token|code/i.test(h));
+
+  it('puts the sign-in code first in the subject, and in the body with no link to click', async () => {
+    await new SimpleEmailService().sendSignInCode('sam@example.com', '482913', 'Sam Lee');
+    const { subject, html, text } = sent[0];
+    expect(subject).toBe('482 913 is your YourAIbrief code');
+    expect(html).toContain('482 913');
+    expect(text).toContain('482 913');
+    expect(text).toContain('10 minutes');
+    expect(noLinks(html)).toEqual([]);
+  });
+
+  it('confirms a signup with a code, not a link', async () => {
+    await new SimpleEmailService().sendWelcomeEmail('sam@example.com', 'Sam Lee', '482913', { level: 'curious', topics: [], frequency: 'daily', preferredSendTime: '08:00', timezone: 'UTC' });
+    const { subject, html, text } = sent[0];
+    expect(subject).toBe('482 913 is your YourAIbrief code');
+    expect(text).toContain('482 913');
+    expect(noLinks(html)).toEqual([]);
   });
 });
 
 describe('the confirm email', () => {
   const details: { level: 'curious' | 'builder'; topics: string[]; frequency: string; preferredSendTime: string; timezone: string } = { level: 'curious', topics: ['chips', 'robots'], frequency: 'daily', preferredSendTime: '08:00', timezone: 'UTC' };
   const confirm = async (d: Partial<typeof details> = {}) => {
-    await new SimpleEmailService().sendWelcomeEmail('sam@example.com', 'Sam Lee', 'https://youraibrief.com/auth/verify?t=1', { ...details, ...d });
+    await new SimpleEmailService().sendWelcomeEmail('sam@example.com', 'Sam Lee', '482913', { ...details, ...d });
     return sent[0] as { subject: string; html: string; text: string };
   };
 

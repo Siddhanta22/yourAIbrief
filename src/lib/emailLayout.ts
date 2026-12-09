@@ -66,6 +66,17 @@ export function button(href: string, label: string): string {
 </table>`;
 }
 
+// A one-time code, big and easy to copy: "482 913".
+export function codeBox(code: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px auto;">
+  <tr><td align="center" style="padding:16px 28px;background:${C.tint};border-radius:12px;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:34px;font-weight:800;letter-spacing:6px;color:${C.ink};">${escapeHtml(formatCode(code))}</td></tr>
+</table>`;
+}
+
+export function formatCode(code: string): string {
+  return `${code.slice(0, 3)} ${code.slice(3)}`;
+}
+
 export function p(html: string, style = ''): string {
   return `<p style="margin:0 0 16px;font-family:${FONT};font-size:16px;line-height:1.6;color:${C.body};${style}">${html}</p>`;
 }
