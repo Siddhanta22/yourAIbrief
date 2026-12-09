@@ -21,9 +21,9 @@ function offerFor(offer: string, topic: string): Offer | null {
   const name = isStoryTopicId(topic) ? topicLabel(topic) : null;
   switch (offer) {
     case 'quick':
-      return { title: 'Switch to Skim?', body: 'The Big One plus up to 4 stories and 3 one-liners. About 2 minutes.', actions: [{ label: 'Yes, switch to Skim', action: 'quick' }] };
+      return { title: 'Switch to Skim?', body: 'The Big One, up to 4 stories, plus 3 in the Lightning Round. About 2 minutes.', actions: [{ label: 'Yes, switch to Skim', action: 'quick' }] };
     case 'deep':
-      return { title: 'Switch to Dive?', body: 'The Big One plus up to 16 stories and 8 one-liners. About 10 minutes, for when you want everything.', actions: [{ label: 'Yes, switch to Dive', action: 'deep' }] };
+      return { title: 'Switch to Dive?', body: 'The Big One, up to 16 stories, plus 8 in the Lightning Round. About 10 minutes, for when you want everything.', actions: [{ label: 'Yes, switch to Dive', action: 'deep' }] };
     case 'builder':
       return { title: 'Switch to the builder version?', body: LEVEL_OPTIONS.find((l) => l.id === 'builder')!.detail, actions: [{ label: 'Yes, switch me', action: 'builder' }] };
     case 'less':

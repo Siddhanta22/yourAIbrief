@@ -148,21 +148,32 @@ export function Edition({ day, stories, extras, fillingUp, previous, next, isTod
       .catch(() => {});
   }, [status]);
 
+  // The one moment of motion here: the stories settle back in after a switch.
+  const settle = () => {
+    if (!reduceMotion()) body.current?.animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+  };
   const pickLevel = (l: Level) => {
     if (l === level) return;
     localStorage.setItem(LEVEL_KEY, l);
     setLevel(l);
-    // The one moment of motion here: the stories settle back in after the switch.
-    if (!reduceMotion()) body.current?.animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+    settle();
   };
   const pickLength = (l: Length) => {
+    if (l === length) return;
     localStorage.setItem(LENGTH_KEY, l);
     setLength(l);
+    settle();
   };
 
   const layout = useMemo(() => layEdition(stories, level, length), [stories, level, length]);
   const minutes = useMemo(() => readingMinutes(stories, level), [stories, level]);
   const boxes = extrasForLevel(extras, level);
+  // Most of what a length changes is far below the fold, so the bar says what this one holds.
+  const fullCount = layout.sections.reduce((n, sec) => n + sec.stories.length, 0);
+  const holds = [layout.bigOne && 'The Big One', fullCount > 0 && `${fullCount} ${fullCount === 1 ? 'story' : 'stories'}`].filter(Boolean) as string[];
+  const holdsLine =
+    holds.join(fullCount > 0 && layout.bigOne ? ', ' : '') +
+    (layout.lightning.length > 0 ? `, plus ${layout.lightning.length} in the Lightning Round` : '');
   // Signed-out visitors, and people who signed in but never finished signing up.
   const offerSignup = status !== 'authenticated' || mine?.state === 'none';
   const toggleHelp = useCallback(() => setHelp((h) => !h), []);
@@ -246,6 +257,9 @@ export function Edition({ day, stories, extras, fillingUp, previous, next, isTod
               Shortcuts <kbd className="font-sans">?</kbd>
             </button>
           </div>
+          <p aria-live="polite" className="mt-2 text-sm text-muted">
+            {LENGTH_LABEL[length]}: {holdsLine}.
+          </p>
         </header>
 
         <div ref={body} className={`pt-8 pb-16 ${hasSide ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12' : ''}`}>
