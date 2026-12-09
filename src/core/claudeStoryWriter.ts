@@ -57,7 +57,7 @@ Other side (otherSide): only for opinion pieces, one sentence of at most 25 word
 
 Summary: only if the source summary is missing or shorter than 15 words, one neutral sentence of what happened. Otherwise an empty string.
 
-Figure: if the headline or summary contains one striking number (money raised, a percentage, a count, a size), copy it exactly as written, for example "$19 million" or "29 million", with a label of at most 10 words saying what it counts. Otherwise, and for dates, versions and model names, empty strings for both.`;
+Figure: if the headline or summary contains one striking number (money raised, a percentage, a count, a size), copy just the number with its unit or currency exactly as written, for example "$19 million", "29 million", "40%" or "7.2", never the thing it counts (that goes in the label), with a label of at most 10 words saying what it counts. Otherwise, and for dates, versions and model names, empty strings for both.`;
 
 const SCHEMA = {
   type: 'object',

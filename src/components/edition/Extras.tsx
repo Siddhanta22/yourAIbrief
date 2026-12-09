@@ -5,11 +5,24 @@ import type { QuizQuestion, Term, Tool } from '@/core/extras';
 
 const box = 'border-t-[3px] border-ink pt-4';
 
+// The box can sit in a narrow side column, so the type shrinks until the
+// longest word fits the box's width (cqi): "$2B" stays huge, "$100,000,000,000"
+// gets smaller rather than breaking. Measured in the display face (which widens
+// at small sizes): digits and lowercase run at most ~0.71em a character,
+// capitals up to ~1em ("W").
+const emWidth = (word: string) => [...word].reduce((sum, c) => sum + (/[A-Z]/.test(c) ? 1 : 0.72), 0);
+function numberFontSize(value: string): string {
+  const widest = Math.max(...value.split(/\s+/).map(emWidth));
+  return `min(3.75rem, calc(100cqi / ${widest.toFixed(2)}))`;
+}
+
 export function NumberBox({ value, label, url }: { value: string; label: string; url: string }) {
   return (
-    <aside className={box} aria-label="The number">
+    <aside className={`${box} @container`} aria-label="The number">
       <p className="text-sm font-semibold text-accent">The number</p>
-      <p className="font-display font-extrabold text-6xl leading-none mt-2 [overflow-wrap:break-word]">{value}</p>
+      <p className="font-display font-extrabold leading-[1.05] mt-2 text-balance wrap-break-word" style={{ fontSize: numberFontSize(value) }}>
+        {value}
+      </p>
       <p className="font-serif text-lg text-ink-2 mt-2">{label}</p>
       <a href={url} target="_blank" rel="noopener noreferrer" className="link-ink text-sm text-muted inline-block mt-2">
         From the story
