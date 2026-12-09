@@ -8,7 +8,7 @@ export default function AboutPage() {
   return (
     <PaperPage
       title="We read the AI news, so you can read what matters."
-      standfirst="Claude reads the day’s AI news from trusted outlets so you don’t have to, and every story links to the original reporting. Written for builders and for anyone keeping up with AI."
+      standfirst="We read the day’s AI news from trusted outlets so you don’t have to, and every story links to the original reporting. Written for builders and for anyone keeping up with AI."
     >
       <div className="prose-paper">
         <h2>How we pick the stories</h2>
