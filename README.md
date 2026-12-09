@@ -58,10 +58,28 @@ You will need Node.js 22, a PostgreSQL database and a Resend account.
 git clone https://github.com/Siddhanta22/yourAIbrief.git
 cd yourAIbrief
 npm install
-cp .env.example .env
 ```
 
-Fill in `.env` with your own values (the template lists everything needed). Point it at a local or test database, never the production one. Then set up the database and start the app:
+Create a `.env` file with these variables. Point it at a local or test database, never the production one.
+
+| Variable | What it is |
+|---|---|
+| `DATABASE_URL` | PostgreSQL, pooled (e.g. Supabase on port 6543 with `?pgbouncer=true`) |
+| `DIRECT_URL` | The same database, direct (port 5432), for Prisma |
+| `NEXTAUTH_URL` | The site's address: `http://localhost:3000` locally |
+| `NEXT_PUBLIC_APP_URL` | The public address for canonical links and the sitemap; defaults to `NEXTAUTH_URL` |
+| `NEXTAUTH_SECRET` | Any random string: `openssl rand -base64 32` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in, not set up yet; leave empty |
+| `RESEND_API_KEY` | Resend API key (see "Sending email" below for the domain) |
+| `RESEND_FROM_EMAIL` | Sends the newsletter, e.g. `brief@youraibrief.com` |
+| `RESEND_ACCOUNT_FROM_EMAIL` | Sends sign-in and other account emails, e.g. `hello@youraibrief.com` |
+| `RESEND_REPLY_TO` | Where replies go, e.g. `hello@youraibrief.com` |
+| `RESEND_FROM_NAME` | The sender name: `YourAIbrief` |
+| `ANTHROPIC_API_KEY` | Optional. Claude's "why it matters" lines, merging the same news, and the extra boxes |
+| `CRON_SECRET` | Shared secret the hourly QStash schedule sends to `/api/cron/send` |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Rate limits on sign-in codes and the contact form; without them the limits are off, so set both in production |
+
+Then set up the database and start the app:
 
 ```bash
 npx prisma generate
@@ -85,7 +103,7 @@ Production runs on Vercel at `https://www.youraibrief.com`, with the database on
 
 ### 1. Environment variables
 
-Add every variable from `.env.example` in Vercel for Production (and Preview), then redeploy; Vercel only gives a variable to deployments made after it was saved. Use `https://www.youraibrief.com` for `NEXTAUTH_URL` and `NEXT_PUBLIC_APP_URL` (canonical links and the sitemap use it). Without `ANTHROPIC_API_KEY` the briefs still go out, just without Claude's lines and the extra boxes. Google sign-in is not set up yet; leave its two variables empty.
+Add every variable from the table under "Run it locally" in Vercel for Production (and Preview), then redeploy; Vercel only gives a variable to deployments made after it was saved. Use `https://www.youraibrief.com` for `NEXTAUTH_URL` and `NEXT_PUBLIC_APP_URL` (canonical links and the sitemap use it). Without `ANTHROPIC_API_KEY` the briefs still go out, just without Claude's lines and the extra boxes. Google sign-in is not set up yet; leave its two variables empty.
 
 ### 2. Database
 
