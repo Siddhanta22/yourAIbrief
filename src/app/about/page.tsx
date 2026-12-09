@@ -1,6 +1,6 @@
-'use client';
+import type { Metadata } from 'next';
 
-import { NewsGrid } from '@/components/ui/NewsGrid';
+export const metadata: Metadata = { title: 'About · YourAIbrief' };
 
 export default function AboutPage() {
   return (
@@ -45,14 +45,6 @@ export default function AboutPage() {
           </div>
         </div>
       </section>
-
-      {/* News Grid */}
-      <NewsGrid 
-        title="Latest AI Developments"
-        subtitle="Stay updated with the most important AI news"
-        maxCards={6}
-        showTitle={true}
-      />
 
     </main>
   );
