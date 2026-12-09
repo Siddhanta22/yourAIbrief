@@ -4,6 +4,7 @@ import { parseFeed, toPlainText, truncate, SUMMARY_MAX, type FeedItem } from './
 import { sortByKeywords } from './storySort';
 import { BIG_ONE, BUBBLE, LIGHTNING, STORY_SECTIONS, TRY_THIS, topicLabel, type SectionId, type StoryTopicId } from './taxonomy';
 import type { Length, Level } from './readerPrefs';
+import { FULL_STORIES, MAX_OTHER_SIDES, ONE_LINERS } from './briefLength';
 import type { Tool } from './extras';
 
 export interface FeedSource {
@@ -372,12 +373,7 @@ const BIG_ONE_TITLE: Record<IssueOptions['frequency'], string> = {
   monthly: 'Story of the Month',
 };
 
-// Full stories after The Big One, by length (Skim, Read, Dive), shared across
-// the sections by rank rather than given to each section in turn.
-const FULL_STORIES: Record<Length, number> = { quick: 4, standard: 9, deep: 16 };
 const PER_SECTION_CAP = 4;
-const MAX_OTHER_SIDES = 2;
-const ONE_LINERS: Record<Length, number> = { quick: 3, standard: 5, deep: 8 };
 // Outside Your Bubble needs a story Claude scored this high: it has to be worth the detour.
 const BUBBLE_MIN_SCORE = 4;
 // A story filed in a section the reader has off reaches them only if it is this big.

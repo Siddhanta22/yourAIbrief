@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { dailyStories, mergeDay, type DailyStory } from './dailyBrief';
 import { readyNotes } from './storyNoteStore';
+import { pickEdition } from './edition';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -34,4 +35,26 @@ export async function readDailyBrief(day: string): Promise<{ stories: DailyStory
 export async function latestBriefDay(): Promise<string | null> {
   const row = await prisma.dailyBrief.findFirst({ orderBy: { day: 'desc' }, select: { day: true } });
   return row?.day ?? null;
+}
+
+// The edition the homepage shows (see pickEdition), with its stories.
+export async function readHomeEdition(): Promise<{ day: string; stories: DailyStory[]; fillingUp: string | null; previous: string | null } | null> {
+  const rows = await prisma.dailyBrief.findMany({ orderBy: { day: 'desc' }, take: 2 });
+  const days = rows.map((r) => ({ day: r.day, stories: r.stories as unknown as DailyStory[] }));
+  const pick = pickEdition(days);
+  if (!pick) return null;
+  const shown = days.find((d) => d.day === pick.day)!;
+  const previous = await prisma.dailyBrief.findFirst({ where: { day: { lt: pick.day } }, orderBy: { day: 'desc' }, select: { day: true } });
+  return { day: pick.day, stories: shown.stories, fillingUp: pick.fillingUp, previous: previous?.day ?? null };
+}
+
+// Every saved edition for Past editions, newest first: its day, lead headline
+// and story count. Read in the database so the stories themselves stay there.
+export async function listEditions(): Promise<{ day: string; lead: string | null; count: number }[]> {
+  const rows = await prisma.$queryRaw<{ day: string; lead: string | null; count: number }[]>`
+    SELECT "day", "stories"->0->>'title' AS "lead", jsonb_array_length("stories")::int AS "count"
+    FROM "DailyBrief"
+    WHERE jsonb_typeof("stories") = 'array'
+    ORDER BY "day" DESC`;
+  return rows;
 }
