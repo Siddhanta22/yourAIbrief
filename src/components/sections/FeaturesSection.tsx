@@ -2,18 +2,13 @@
 
 import React from 'react';
 import { motion } from 'motion/react';
-import { Brain, Zap, Target, Shield, Clock, GraduationCap } from 'lucide-react';
+import { Brain, Target, Shield, Clock, GraduationCap } from 'lucide-react';
 
 const features = [
   {
     icon: Brain,
     title: 'AI-Powered Curation',
     description: 'Claude reads every story from 30+ trusted outlets, labs and newsletters, scores its quality and says why it matters.',
-  },
-  {
-    icon: Zap,
-    title: 'Real-time Updates',
-    description: 'Get breaking AI news and research papers within hours of publication.',
   },
   {
     icon: Target,

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Terms of Service - YourAIbrief',
+  title: 'Terms of Service · YourAIbrief',
 };
 
 export default function TermsPage() {
@@ -31,7 +31,7 @@ export default function TermsPage() {
             <h2 className="text-2xl font-semibold text-gray-900 dark:text-neutral-100 mb-3">Your account</h2>
             <p>
               You're responsible for the accuracy of the information you provide and for keeping
-              access to your email account secure, since sign-in links are sent there. You may
+              access to your email account secure, since sign-in codes are sent there. You may
               cancel your subscription at any time.
             </p>
           </div>
