@@ -25,7 +25,6 @@
     "@tailwindcss/forms": "^0.5.11",
     "@upstash/redis": "^1.41.1",
     "lucide-react": "^1.89.0",
-    "motion": "^15.0.2",
     "next": "^16.5.1",
     "next-auth": "^4.24.15",
     "next-themes": "^0.4.6",

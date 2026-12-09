@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { PaperPage, Callout } from '@/components/paper/Paper';
-import { CONTACT_LIMITS } from '@/lib/contactLimits';
+import { CONTACT_LIMITS } from '@/core/contactLimits';
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({

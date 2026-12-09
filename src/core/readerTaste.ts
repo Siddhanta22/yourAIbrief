@@ -1,9 +1,9 @@
-import { prisma } from '@/lib/prisma';
-import { STORY_CLICK } from '@/lib/storyClicks';
-import { STORY_VOTE, chosenSettings, offerBuilderLevel, topicTaste, topicToTurnDown, type Signal, type TopicTaste } from '@/lib/feedback';
-import type { IssueOffer } from '@/lib/newsletterEmail';
-import type { Level } from '@/lib/readerPrefs';
-import type { StoryTopicId } from '@/lib/taxonomy';
+import { prisma } from '@/core/prisma';
+import { STORY_CLICK } from '@/core/storyClicks';
+import { STORY_VOTE, chosenSettings, offerBuilderLevel, topicTaste, topicToTurnDown, type Signal, type TopicTaste } from '@/core/feedback';
+import type { IssueOffer } from '@/core/newsletterEmail';
+import type { Level } from '@/core/readerPrefs';
+import type { StoryTopicId } from '@/core/taxonomy';
 
 // A reader's taste, read from their settings and their stored votes and clicks
 // (UserAnalytics): used by each send and shown on the preferences page.

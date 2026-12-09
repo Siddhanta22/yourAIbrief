@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
-import { STORY_SECTIONS, STORY_TOPICS, isStoryTopicId } from '@/lib/taxonomy';
-import { LEVEL_OPTIONS, MIN_SECTIONS_ON, SWITCHABLE_SECTIONS, shownSections, type Level, type SwitchableSection } from '@/lib/readerPrefs';
-import type { TopicSetting } from '@/lib/feedback';
-import { SEND_HOURS } from '@/lib/subscribeInput';
+import { STORY_SECTIONS, STORY_TOPICS, isStoryTopicId } from '@/core/taxonomy';
+import { LEVEL_OPTIONS, MIN_SECTIONS_ON, SWITCHABLE_SECTIONS, shownSections, type Level, type SwitchableSection } from '@/core/readerPrefs';
+import type { TopicSetting } from '@/core/feedback';
+import { SEND_HOURS } from '@/core/subscribeInput';
 
 type Length = 'quick' | 'standard' | 'deep';
 type Frequency = 'daily' | 'weekly' | 'monthly';

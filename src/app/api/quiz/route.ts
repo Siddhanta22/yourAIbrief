@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma';
-import { buildClickUrl, readQuiz, type QuizLink } from '@/lib/signedLinks';
-import { extrasById } from '@/lib/storyNoteStore';
-import { QUIZ_ANSWER, quizResult } from '@/lib/extras';
+import { prisma } from '@/core/prisma';
+import { buildClickUrl, readQuiz, type QuizLink } from '@/core/signedLinks';
+import { extrasById } from '@/core/storyNoteStore';
+import { QUIZ_ANSWER, quizResult } from '@/core/extras';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';

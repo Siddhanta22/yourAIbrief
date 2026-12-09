@@ -10,9 +10,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import path from 'path';
 import Anthropic from '@anthropic-ai/sdk';
-import { noteRequest, readResult, storyId, type StoryModel } from '@/lib/claudeStoryWriter';
-import { markRun, PASS_MARKS, type KeyStory, type LineGrade, type ModelAnswer, type Report } from '@/lib/benchmark';
-import type { StoryNote } from '@/lib/storyNotes';
+import { noteRequest, readResult, storyId, type StoryModel } from '@/core/claudeStoryWriter';
+import { markRun, PASS_MARKS, type KeyStory, type LineGrade, type ModelAnswer, type Report } from '@/core/benchmark';
+import type { StoryNote } from '@/core/storyNotes';
 
 const HERE = path.join(process.cwd(), 'scripts/benchmark');
 const MODELS: Record<string, StoryModel> = { haiku: 'claude-haiku-5-5', sonnet: 'claude-sonnet-5-5' };

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isStoryTopicId } from './taxonomy';
-import { LEVELS, rawPreferences } from './readerPrefs';
+import { LENGTHS, LEVELS, rawPreferences } from './readerPrefs';
 import { SETTING_WEIGHT } from './feedback';
 
 // Signup turns up at most this many topics; the rest start on Normal.
@@ -28,6 +28,8 @@ const schema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
   name: z.string().trim().max(100).optional(),
   level: z.enum(LEVELS),
+  // Set when the reader picked a length on the edition page before signing up.
+  length: z.enum(LENGTHS).optional(),
   // The topics the reader is especially into: each starts on More.
   topics: z
     .array(z.string())
@@ -78,14 +80,14 @@ interface TopicRow {
 // settings; their new answers go on top, and any pause ends.
 export function signupSettings(
   before: { preferences: unknown; topics: TopicRow[] } | null,
-  answers: Pick<SubscribeInput, 'level' | 'topics' | 'frequency' | 'dayOfWeek' | 'dayOfMonth'>
+  answers: Pick<SubscribeInput, 'level' | 'topics' | 'frequency' | 'dayOfWeek' | 'dayOfMonth'> & { length?: SubscribeInput['length'] }
 ): { preferences: Record<string, unknown>; topics: TopicRow[] } {
   const kept = { ...rawPreferences(before?.preferences) };
   delete kept.pausedUntil;
-  const { level, frequency, dayOfWeek, dayOfMonth } = answers;
+  const { level, frequency, dayOfWeek, dayOfMonth, length } = answers;
   // Topic settings made before stay; the topics picked now are set to More.
   const byTopic = new Map<string, TopicRow>();
   for (const t of before?.topics ?? []) if (isStoryTopicId(t.category)) byTopic.set(t.category, { category: t.category, weight: t.weight });
   for (const category of answers.topics) byTopic.set(category, { category, weight: SETTING_WEIGHT.more });
-  return { preferences: { ...kept, frequency, dayOfWeek, dayOfMonth, level }, topics: [...byTopic.values()] };
+  return { preferences: { ...kept, frequency, dayOfWeek, dayOfMonth, level, ...(length ? { length } : {}) }, topics: [...byTopic.values()] };
 }

@@ -81,3 +81,48 @@ describe('briefDay', () => {
     for (const bad of ['2026-13-01', '2026-02-30', '7-12-2026', '2026-12-07x', '']) expect(briefDay(bad)).toBeNull();
   });
 });
+
+describe('what an edition keeps for each story', () => {
+  const note = {
+    whyItMatters: 'Plain line.',
+    builderWhy: 'Builder line.',
+    summary: null,
+    figure: { value: '$2B', label: 'raised in the round' },
+  };
+  const pooled = {
+    ...story(1, '2026-12-07T08:00:00Z'),
+    section: 'money',
+    image: 'https://img.test/1.jpg',
+    opinion: true,
+    otherSide: 'Critics say it is overpriced.',
+  };
+
+  it('keeps the builder line, section, picture, number and the other side, so the edition can be laid out like the brief', () => {
+    const [s] = dailyStories([pooled], '2026-12-07', new Map([[pooled.url, note]]));
+    expect(s).toMatchObject({
+      whyItMatters: 'Plain line.',
+      builderWhy: 'Builder line.',
+      section: 'money',
+      image: 'https://img.test/1.jpg',
+      otherSide: 'Critics say it is overpriced.',
+      figure: { value: '$2B', label: 'raised in the round' },
+    });
+  });
+
+  it('drops the other side when the story is not an opinion piece', () => {
+    const [s] = dailyStories([{ ...pooled, opinion: false }], '2026-12-07', new Map());
+    expect(s.otherSide).toBeNull();
+  });
+
+  it('keeps only web pictures, since they go straight onto a public page', () => {
+    const [s] = dailyStories([{ ...pooled, image: 'javascript:alert(1)' }], '2026-12-07', new Map());
+    expect(s.image).toBeNull();
+  });
+
+  it('keeps a saved builder line and number until fresh ones are written', () => {
+    const [saved] = dailyStories([pooled], '2026-12-07', new Map([[pooled.url, note]]));
+    const [fresh] = dailyStories([pooled], '2026-12-07', new Map());
+    const [merged] = mergeDay([saved], [fresh]);
+    expect(merged).toMatchObject({ builderWhy: 'Builder line.', figure: { value: '$2B', label: 'raised in the round' } });
+  });
+});

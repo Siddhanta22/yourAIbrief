@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { siteUrl } from '@/lib/siteUrl';
+import { siteUrl } from '@/core/siteUrl';
 
 // Search engines may index the public pages; account pages, one-off email
 // links and the API stay out.

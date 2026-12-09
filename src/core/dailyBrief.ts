@@ -14,7 +14,20 @@ export interface DailyStory {
   publishedAt: string; // ISO
   whyItMatters: string | null;
   alsoCoveredBy: { source: string; url: string }[];
+  // Saved since the edition (PR3b); missing on older days.
+  builderWhy?: string | null; // "why it matters" for builders
+  section?: string; // see taxonomy STORY_SECTIONS
+  image?: string | null;
+  otherSide?: string | null; // opinion pieces only, shown "written by AI"
+  figure?: { value: string; label: string } | null; // for the number box
 }
+
+type Note = {
+  whyItMatters: string | null;
+  summary: string | null;
+  builderWhy?: string | null;
+  figure?: { value: string; label: string } | null;
+};
 
 const MAX_STORIES = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -42,9 +55,13 @@ export function dailyStories(
     topic: string;
     publishedAt: Date | string;
     alsoCoveredBy?: { source: string; url: string }[];
+    section?: string;
+    image?: string | null;
+    opinion?: boolean;
+    otherSide?: string | null;
   }[],
   day: string,
-  notes: Map<string, { whyItMatters: string | null; summary: string | null }>
+  notes: Map<string, Note>
 ): DailyStory[] {
   const start = Date.parse(`${day}T00:00:00Z`);
   const time = (s: { publishedAt: Date | string }) => new Date(s.publishedAt).getTime();
@@ -63,6 +80,11 @@ export function dailyStories(
         publishedAt: new Date(s.publishedAt).toISOString(),
         whyItMatters: note?.whyItMatters ?? null,
         alsoCoveredBy: (s.alsoCoveredBy ?? []).filter((o) => isWebLink(o.url)),
+        builderWhy: note?.builderWhy ?? null,
+        section: s.section,
+        image: s.image && isWebLink(s.image) ? s.image : null,
+        otherSide: s.opinion ? s.otherSide ?? null : null,
+        figure: note?.figure ?? null,
       };
     });
 }
@@ -79,7 +101,17 @@ export function mergeDay(saved: DailyStory[], fresh: DailyStory[]): DailyStory[]
   const byUrl = new Map(saved.map((s) => [s.url, s]));
   for (const f of fresh) {
     const old = byUrl.get(f.url);
-    byUrl.set(f.url, old ? { ...f, whyItMatters: f.whyItMatters ?? old.whyItMatters } : f);
+    byUrl.set(
+      f.url,
+      old
+        ? {
+            ...f,
+            whyItMatters: f.whyItMatters ?? old.whyItMatters,
+            builderWhy: f.builderWhy ?? old.builderWhy ?? null,
+            figure: f.figure ?? old.figure ?? null,
+          }
+        : f
+    );
   }
   return [...byUrl.values()].sort(rank).slice(0, MAX_STORIES);
 }

@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma';
-import { SimpleEmailService } from '@/lib/simple-email';
-import { allowCodeEmail, signInCodes } from '@/lib/verificationToken';
-import { clientIp, retryText } from '@/lib/rateLimit';
-import { normalizeEmail } from '@/lib/signInCode';
+import { prisma } from '@/core/prisma';
+import { SimpleEmailService } from '@/core/simple-email';
+import { allowCodeEmail, signInCodes } from '@/core/verificationToken';
+import { clientIp, retryText } from '@/core/rateLimit';
+import { normalizeEmail } from '@/core/signInCode';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';

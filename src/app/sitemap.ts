@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
-import { prisma } from '@/lib/prisma';
-import { siteUrl } from '@/lib/siteUrl';
+import { prisma } from '@/core/prisma';
+import { siteUrl } from '@/core/siteUrl';
 
 export const dynamic = 'force-dynamic';
 

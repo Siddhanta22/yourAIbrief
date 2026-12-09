@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse, after } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { verifyClick } from '@/lib/signedLinks';
-import { STORY_CLICK, clickedStory } from '@/lib/storyClicks';
+import { prisma } from '@/core/prisma';
+import { verifyClick } from '@/core/signedLinks';
+import { STORY_CLICK, clickedStory } from '@/core/storyClicks';
 
 export const dynamic = 'force-dynamic';
 

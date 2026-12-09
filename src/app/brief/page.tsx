@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { latestBriefDay } from '@/lib/dailyBriefStore';
+import { latestBriefDay } from '@/core/dailyBriefStore';
 
 export const dynamic = 'force-dynamic';
 

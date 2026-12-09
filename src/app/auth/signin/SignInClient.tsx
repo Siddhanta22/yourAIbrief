@@ -58,7 +58,7 @@ export default function SignInClient({ googleEnabled }: { googleEnabled: boolean
   return (
     <PaperNotice>
       {sentTo ? (
-        <CodeEntry paper email={sentTo} next={next} onChangeEmail={() => setSentTo(null)} onResend={() => requestCode(sentTo)} />
+        <CodeEntry email={sentTo} next={next} onChangeEmail={() => setSentTo(null)} onResend={() => requestCode(sentTo)} />
       ) : (
         <>
           <NoticeTitle>Sign in</NoticeTitle>

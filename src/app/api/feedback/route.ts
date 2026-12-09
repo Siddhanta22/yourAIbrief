@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma';
-import { readVote } from '@/lib/signedLinks';
-import { clickedStory } from '@/lib/storyClicks';
-import { STORY_VOTE, VOTE_REASONS } from '@/lib/feedback';
+import { prisma } from '@/core/prisma';
+import { readVote } from '@/core/signedLinks';
+import { clickedStory } from '@/core/storyClicks';
+import { STORY_VOTE, VOTE_REASONS } from '@/core/feedback';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';

@@ -1,59 +1,50 @@
-'use client';
+import { readHomeEdition } from '@/core/dailyBriefStore';
+import { readyExtras } from '@/core/storyNoteStore';
+import { Edition } from '@/components/edition/Edition';
+import { SignupSlip } from '@/components/edition/Signup';
 
-import { Suspense, useEffect } from 'react';
-import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
-import { HeroSection } from '@/components/sections/HeroSection';
-import { FeaturesSection } from '@/components/sections/FeaturesSection';
-import { CTASection } from '@/components/sections/CTASection';
-import { NewsGrid } from '@/components/ui/NewsGrid';
+// The homepage is the edition: the newest day with enough stories, the same
+// for everyone. Rebuilt at most every 5 minutes, so visitors share one read.
+export const revalidate = 300;
 
-function HomeContent() {
-  const { data: session } = useSession();
-  const router = useRouter();
-  // Only readers with a brief going out skip to the dashboard. Someone who
-  // unsubscribed or never finished signing up gets the homepage, or they'd
-  // bounce between the two pages.
-  const isReader = !!(session?.user as { isReader?: boolean } | undefined)?.isReader;
+const utcToday = () => new Date().toISOString().slice(0, 10);
 
-  useEffect(() => {
-    if (isReader) router.replace('/dashboard');
-  }, [isReader, router]);
+export default async function Home() {
+  const [edition, extras] = await Promise.all([
+    // A failed read throws, so the cache keeps serving the last good page; only
+    // a build without the database falls back to the empty page.
+    readHomeEdition().catch((error) => {
+      if (process.env.NEXT_PHASE !== 'phase-production-build') throw error;
+      console.error('[Home] could not read the edition:', error);
+      return null;
+    }),
+    readyExtras(new Date()).catch(() => null),
+  ]);
 
-  // Everyone else gets the page straight away, including in the server-rendered
-  // HTML: the session is always "loading" on the server.
-  if (isReader) {
+  if (!edition) {
     return (
-      <div className="min-h-screen bg-linear-to-br from-blue-50 to-purple-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
+      <main className="bg-paper text-ink min-h-[70vh]">
+        <div className="max-w-3xl mx-auto px-5 sm:px-8 py-16">
+          <h1 className="font-display font-bold text-[40px] sm:text-[52px] leading-[1.04] tracking-[-0.02em]">The first edition is on its way.</h1>
+          <p className="font-serif text-xl text-ink-2 mt-4">Each day’s AI news appears here once we’ve read it. Get it by email in the meantime.</p>
+          <div className="mt-10">
+            <SignupSlip id="subscribe" big level="curious" length="standard" />
+          </div>
+        </div>
+      </main>
     );
   }
 
+  const isToday = edition.day === utcToday();
   return (
-    <main className="min-h-screen">
-      <HeroSection />
-      <FeaturesSection />
-      <NewsGrid 
-        title="See What You'll Get"
-        subtitle="A preview of our curated AI newsletter format"
-        maxCards={6}
-        showTitle={true}
-        enablePagination={true}
-      />
-      <CTASection />
-    </main>
+    <Edition
+      day={edition.day}
+      stories={edition.stories}
+      extras={isToday || edition.fillingUp ? extras : null}
+      fillingUp={edition.fillingUp}
+      previous={edition.previous}
+      next={edition.fillingUp}
+      isToday={isToday}
+    />
   );
 }
-
-export default function Home() {
-  return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-linear-to-br from-blue-50 to-purple-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    }>
-      <HomeContent />
-    </Suspense>
-  );
-} 

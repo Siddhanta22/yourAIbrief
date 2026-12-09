@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { PaperNotice, NoticeTitle, NoticeText, Spinner } from '@/components/paper/Paper';
-import { STORY_TOPICS } from '@/lib/taxonomy';
+import { STORY_TOPICS } from '@/core/taxonomy';
 
 type Reason = 'not_my_topic' | 'knew_it' | 'not_interesting' | 'low_quality';
 

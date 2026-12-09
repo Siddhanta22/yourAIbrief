@@ -1,6 +1,6 @@
-import { prisma } from '@/lib/prisma';
-import { LIMITS, limiter, type Verdict } from '@/lib/rateLimit';
-import { SignInCodes, normalizeEmail, type CodeStore } from '@/lib/signInCode';
+import { prisma } from '@/core/prisma';
+import { LIMITS, limiter, type Verdict } from '@/core/rateLimit';
+import { SignInCodes, normalizeEmail, type CodeStore } from '@/core/signInCode';
 
 // Sign-in codes live in NextAuth's VerificationToken table: `token` holds the
 // code's hash, `identifier` the address.

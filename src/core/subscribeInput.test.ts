@@ -96,6 +96,15 @@ describe('signupSettings', () => {
     });
   });
 
+  it('saves the length picked on the edition page, so the first brief matches what they read', () => {
+    expect(signupSettings(null, { ...answers, length: 'quick' }).preferences).toMatchObject({ length: 'quick' });
+  });
+
+  it('turns away a length that isn’t one of ours', () => {
+    const parsed = parseSubscribeInput({ email: 'a@b.co', level: 'curious', length: 'novel' });
+    expect(parsed.ok).toBe(false);
+  });
+
   it('keeps a returning reader’s length, sections and topic settings, with the new answers on top', () => {
     const before = {
       preferences: { frequency: 'daily', length: 'deep', level: 'curious', sections: { lightning: false }, pausedUntil: '2026-12-01T00:00:00Z' },

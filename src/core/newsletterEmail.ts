@@ -1,4 +1,5 @@
 import type { Milestone } from './lifecycle';
+import { WORDS_PER_MINUTE } from './briefLength';
 import type { Figure, QuizQuestion, Term } from './extras';
 import type { NewsletterArticle, NewsletterSection } from '@/types';
 import { isKnownTimezone } from './subscribeInput';
@@ -63,7 +64,6 @@ const VOTES_LINE = 'Your brief learns from 👍 More and 👎 Less, and from wha
 
 const CHOICE_LETTERS = ['A', 'B', 'C'];
 
-const WORDS_PER_MINUTE = 230;
 export const REPLY_LINE = 'Hit reply. A real person reads every one.';
 export const SIGNATURE = `The ${BRAND_NAME} team`;
 
