@@ -68,4 +68,5 @@ current: a new or renamed term updates it in the same pull request. How things l
 - **Also covered by**: the other outlets that reported the same story.
 - **Coverage**: how many outlets reported a story; stories with more coverage rank higher.
 - **Extras**: the term, tool and quiz shared by everyone on a given day.
+- **Share card**: the picture a chat or social app shows under a link to the site. A day's edition has its own (its date and The Big One); every other page shows the site card.
 - **Quiz**: three questions about the week's stories, answered at `/quiz`.
