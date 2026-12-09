@@ -10,8 +10,8 @@ export default async function LatestBrief() {
   if (day) redirect(`/brief/${day}`);
   return (
     <div className="min-h-[60vh] flex items-center justify-center p-6 text-center">
-      <p className="text-gray-700 dark:text-neutral-300">
-        The first “Today in AI” page is on its way. <Link href="/#subscribe" className="text-blue-600 font-semibold">Get it by email</Link>
+      <p className="font-serif text-lg text-ink-2">
+        The first “Today in AI” page is on its way. <Link href="/#subscribe" className="link-ink">Get it by email</Link>
       </p>
     </div>
   );
