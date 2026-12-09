@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { SimpleEmailService } from '@/lib/simple-email';
-import { allowCodeEmail, signInCodes } from '@/lib/verificationToken';
-import { parseSubscribeInput, signupSettings, type SubscribeInput } from '@/lib/subscribeInput';
-import { clientIp, retryText } from '@/lib/rateLimit';
+import { prisma } from '@/core/prisma';
+import { SimpleEmailService } from '@/core/simple-email';
+import { allowCodeEmail, signInCodes } from '@/core/verificationToken';
+import { parseSubscribeInput, signupSettings, type SubscribeInput } from '@/core/subscribeInput';
+import { clientIp, retryText } from '@/core/rateLimit';
 import { Prisma } from '@/generated/prisma/client';
 
 export const dynamic = 'force-dynamic';

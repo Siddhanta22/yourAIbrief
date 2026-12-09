@@ -1,19 +1,19 @@
-import { prisma } from '@/lib/prisma';
-import { ContentCurationService } from '@/lib/libraryStore';
-import { issueWindowStart } from '@/lib/issueWindow';
-import { SimpleEmailService } from '@/lib/simple-email';
-import { renderNewsletterEmail } from '@/lib/newsletterEmail';
-import { applyPreferenceChange, readerPrefs, shownSections } from '@/lib/readerPrefs';
-import { STORY_CLICK } from '@/lib/storyClicks';
-import { milestone, type Milestone } from '@/lib/lifecycle';
-import { readyExtras, readyNotes, type ReadyNote } from '@/lib/storyNoteStore';
-import { boxesFor, bubbleDue, extrasForLevel, numberOfTheDay } from '@/lib/extras';
-import type { IssueBoxes } from '@/lib/newsletterEmail';
-import { isKnownTimezone } from '@/lib/subscribeInput';
-import { bestSummary } from '@/lib/storyNotes';
-import { BUBBLE, isNews, isStoryTopicId } from '@/lib/taxonomy';
-import { REPORT_WINDOW_DAYS, STORY_VOTE, lowQualityOutlets } from '@/lib/feedback';
-import { readerTaste, recordOfferAsked } from '@/lib/readerTaste';
+import { prisma } from '@/core/prisma';
+import { ContentCurationService } from '@/core/libraryStore';
+import { issueWindowStart } from '@/core/issueWindow';
+import { SimpleEmailService } from '@/core/simple-email';
+import { renderNewsletterEmail } from '@/core/newsletterEmail';
+import { applyPreferenceChange, readerPrefs, shownSections } from '@/core/readerPrefs';
+import { STORY_CLICK } from '@/core/storyClicks';
+import { milestone, type Milestone } from '@/core/lifecycle';
+import { readyExtras, readyNotes, type ReadyNote } from '@/core/storyNoteStore';
+import { boxesFor, bubbleDue, extrasForLevel, numberOfTheDay } from '@/core/extras';
+import type { IssueBoxes } from '@/core/newsletterEmail';
+import { isKnownTimezone } from '@/core/subscribeInput';
+import { bestSummary } from '@/core/storyNotes';
+import { BUBBLE, isNews, isStoryTopicId } from '@/core/taxonomy';
+import { REPORT_WINDOW_DAYS, STORY_VOTE, lowQualityOutlets } from '@/core/feedback';
+import { readerTaste, recordOfferAsked } from '@/core/readerTaste';
 
 export interface DeliverableUser {
   id: string;

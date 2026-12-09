@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma';
-import { buildUnsubscribeUrl, verifyPreferences, verifyUnsubscribe } from '@/lib/signedLinks';
-import { PreferenceError, applyPreferenceChange, preferenceChangeSchema, readerPrefs } from '@/lib/readerPrefs';
-import { SETTING_WEIGHT, TOPIC_SETTINGS } from '@/lib/feedback';
-import { readerTaste } from '@/lib/readerTaste';
-import { STORY_TOPIC_IDS, type StoryTopicId } from '@/lib/taxonomy';
-import { isKnownTimezone, sendHour } from '@/lib/subscribeInput';
-import { parsePreferredHour } from '@/lib/deliveryTime';
+import { prisma } from '@/core/prisma';
+import { buildUnsubscribeUrl, verifyPreferences, verifyUnsubscribe } from '@/core/signedLinks';
+import { PreferenceError, applyPreferenceChange, preferenceChangeSchema, readerPrefs } from '@/core/readerPrefs';
+import { SETTING_WEIGHT, TOPIC_SETTINGS } from '@/core/feedback';
+import { readerTaste } from '@/core/readerTaste';
+import { STORY_TOPIC_IDS, type StoryTopicId } from '@/core/taxonomy';
+import { isKnownTimezone, sendHour } from '@/core/subscribeInput';
+import { parsePreferredHour } from '@/core/deliveryTime';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { QuizQuestion, Term, Tool } from '@/lib/extras';
+import type { QuizQuestion, Term, Tool } from '@/core/extras';
 
 const box = 'border-t-[3px] border-ink pt-4';
 

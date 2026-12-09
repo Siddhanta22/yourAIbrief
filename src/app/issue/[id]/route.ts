@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { verifyView } from '@/lib/signedLinks';
-import { renderNewsletterEmail } from '@/lib/newsletterEmail';
-import { readerPrefs } from '@/lib/readerPrefs';
+import { prisma } from '@/core/prisma';
+import { verifyView } from '@/core/signedLinks';
+import { renderNewsletterEmail } from '@/core/newsletterEmail';
+import { readerPrefs } from '@/core/readerPrefs';
 import type { NewsletterSection } from '@/types';
 
 export const dynamic = 'force-dynamic';

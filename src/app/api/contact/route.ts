@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { SimpleEmailService } from '@/lib/simple-email';
-import { LIMITS, clientIp, limiter, retryText } from '@/lib/rateLimit';
-import { CONTACT_LIMITS } from '@/lib/contactLimits';
+import { SimpleEmailService } from '@/core/simple-email';
+import { LIMITS, clientIp, limiter, retryText } from '@/core/rateLimit';
+import { CONTACT_LIMITS } from '@/core/contactLimits';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';

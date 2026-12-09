@@ -6,7 +6,7 @@ generator client {
   output   = "../src/generated/prisma"
 }
 
-// Connection URLs: the CLI's is in prisma.config.ts, the app's in src/lib/prisma.ts.
+// Connection URLs: the CLI's is in prisma.config.ts, the app's in src/core/prisma.ts.
 datasource db {
   provider = "postgresql"
 }

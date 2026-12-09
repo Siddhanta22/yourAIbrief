@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { briefDay } from '@/lib/dailyBrief';
-import { readDailyBrief } from '@/lib/dailyBriefStore';
-import { readyExtras } from '@/lib/storyNoteStore';
-import { siteUrl } from '@/lib/siteUrl';
-import { longDate } from '@/lib/edition';
+import { briefDay } from '@/core/dailyBrief';
+import { readDailyBrief } from '@/core/dailyBriefStore';
+import { readyExtras } from '@/core/storyNoteStore';
+import { siteUrl } from '@/core/siteUrl';
+import { longDate } from '@/core/edition';
 import { Edition } from '@/components/edition/Edition';
 
 // A day's edition. Past days are frozen; today's grows hourly, so pages are

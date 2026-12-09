@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { readRecapShare } from '@/lib/signedLinks';
-import { topicLabel } from '@/lib/taxonomy';
+import { readRecapShare } from '@/core/signedLinks';
+import { topicLabel } from '@/core/taxonomy';
 
 type Props = { params: Promise<{ year: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { User, Clock, Settings, CalendarDays, Send, ChevronRight } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
-import type { ReaderSummary } from '@/lib/readerSummary';
+import type { ReaderSummary } from '@/core/readerSummary';
 
 interface PastIssue {
   id: string;

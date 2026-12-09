@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { requireAdmin } from '@/lib/requireAdmin';
+import { prisma } from '@/core/prisma';
+import { requireAdmin } from '@/core/requireAdmin';
 
 export const dynamic = 'force-dynamic';
 

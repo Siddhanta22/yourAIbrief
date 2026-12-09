@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { prisma } from '@/lib/prisma';
-import { authOptions } from '@/lib/authOptions';
-import { readerSummary } from '@/lib/readerSummary';
+import { prisma } from '@/core/prisma';
+import { authOptions } from '@/core/authOptions';
+import { readerSummary } from '@/core/readerSummary';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';

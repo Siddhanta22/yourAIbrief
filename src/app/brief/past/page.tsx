@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { listEditions } from '@/lib/dailyBriefStore';
+import { listEditions } from '@/core/dailyBriefStore';
 import { PaperPage } from '@/components/paper/Paper';
 
 export const metadata: Metadata = { title: 'Past editions · YourAIbrief' };

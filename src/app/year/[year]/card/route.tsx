@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { NextRequest } from 'next/server';
-import { readRecapShare } from '@/lib/signedLinks';
-import { topicLabel } from '@/lib/taxonomy';
+import { readRecapShare } from '@/core/signedLinks';
+import { topicLabel } from '@/core/taxonomy';
 
 
 // The preview image shown when a recap link is shared.

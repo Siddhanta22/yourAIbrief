@@ -1,5 +1,5 @@
-import { readHomeEdition } from '@/lib/dailyBriefStore';
-import { readyExtras } from '@/lib/storyNoteStore';
+import { readHomeEdition } from '@/core/dailyBriefStore';
+import { readyExtras } from '@/core/storyNoteStore';
 import { Edition } from '@/components/edition/Edition';
 import { SignupSlip } from '@/components/edition/Signup';
 

@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import type { DailyStory } from '@/lib/dailyBrief';
-import type { Level } from '@/lib/readerPrefs';
+import type { DailyStory } from '@/core/dailyBrief';
+import type { Level } from '@/core/readerPrefs';
 
 // One story in the edition. Every story is an <article data-story> so the
 // j / k shortcuts can move between them.

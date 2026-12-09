@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { verifyUnsubscribe } from '@/lib/signedLinks';
-import { SimpleEmailService } from '@/lib/simple-email';
+import { prisma } from '@/core/prisma';
+import { verifyUnsubscribe } from '@/core/signedLinks';
+import { SimpleEmailService } from '@/core/simple-email';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/authOptions';
+import { authOptions } from '@/core/authOptions';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';

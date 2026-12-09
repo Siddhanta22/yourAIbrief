@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/core/prisma';
 import type { NewsletterArticle } from '@/types';
 import { collectStories, planIssue, MIN_SCORE, type CuratedContent, type IssueOptions, type SourceOutcome } from './content-curation';
 import { nextSourceHealth } from './sourceHealth';
@@ -55,7 +55,7 @@ async function recordSourceHealth(outcomes: SourceOutcome[], now: Date): Promise
         alerting.length === 1 ? 'A news source has stopped working' : `${alerting.length} news sources have stopped working`,
         [
           ...alerting.map(({ name, health }) => `${name}: failing since ${health.failingSince?.toISOString()} (${health.failuresInRow} tries in a row). Last error: ${health.lastError}`),
-          'Their stories are being skipped. Check the feed addresses in src/lib/content-curation.ts.',
+          'Their stories are being skipped. Check the feed addresses in src/core/content-curation.ts.',
         ]
       )
       .then(() => true)

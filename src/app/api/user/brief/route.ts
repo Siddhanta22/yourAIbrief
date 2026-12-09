@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/authOptions';
-import { prisma } from '@/lib/prisma';
-import { isPaused, readerPrefs } from '@/lib/readerPrefs';
-import { nextBriefAt } from '@/lib/deliveryTime';
+import { authOptions } from '@/core/authOptions';
+import { prisma } from '@/core/prisma';
+import { isPaused, readerPrefs } from '@/core/readerPrefs';
+import { nextBriefAt } from '@/core/deliveryTime';
 
 export const dynamic = 'force-dynamic';
 

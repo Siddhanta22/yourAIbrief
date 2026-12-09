@@ -2,10 +2,10 @@
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { STORY_TOPICS } from '@/lib/taxonomy';
-import { LEVEL_OPTIONS, type Length, type Level } from '@/lib/readerPrefs';
-import { MAX_SIGNUP_TOPICS, SEND_HOURS } from '@/lib/subscribeInput';
-import { describeSchedule } from '@/lib/readerSummary';
+import { STORY_TOPICS } from '@/core/taxonomy';
+import { LEVEL_OPTIONS, type Length, type Level } from '@/core/readerPrefs';
+import { MAX_SIGNUP_TOPICS, SEND_HOURS } from '@/core/subscribeInput';
+import { describeSchedule } from '@/core/readerSummary';
 import { CodeEntry } from '@/components/auth/CodeEntry';
 
 const STEPS = 4;

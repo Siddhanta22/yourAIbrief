@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { Length, Level } from '@/lib/readerPrefs';
+import type { Length, Level } from '@/core/readerPrefs';
 import { SubscriptionForm } from '@/components/forms/SubscriptionForm';
 
 // A subscription slip, as printed in a paper: one email field. Sending it

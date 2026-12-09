@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { StoryTally, readerRecap } from '@/lib/recap';
-import { renderRecapEmail } from '@/lib/recapEmail';
-import { SimpleEmailService } from '@/lib/simple-email';
-import { isPaused } from '@/lib/readerPrefs';
+import { prisma } from '@/core/prisma';
+import { StoryTally, readerRecap } from '@/core/recap';
+import { renderRecapEmail } from '@/core/recapEmail';
+import { SimpleEmailService } from '@/core/simple-email';
+import { isPaused } from '@/core/readerPrefs';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;

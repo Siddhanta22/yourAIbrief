@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import type { DailyStory } from '@/lib/dailyBrief';
-import type { Extras } from '@/lib/extras';
-import { extrasForLevel } from '@/lib/extras';
-import { LENGTHS, type Length, type Level } from '@/lib/readerPrefs';
-import { layEdition, longDate, readingMinutes } from '@/lib/edition';
+import type { DailyStory } from '@/core/dailyBrief';
+import type { Extras } from '@/core/extras';
+import { extrasForLevel } from '@/core/extras';
+import { LENGTHS, type Length, type Level } from '@/core/readerPrefs';
+import { layEdition, longDate, readingMinutes } from '@/core/edition';
 import { FullStory, LeadStory, OneLiner } from './Story';
 import { NumberBox, Quiz, TermBox, TryThis } from './Extras';
 import { SignupSlip, StartBar } from './Signup';

@@ -5,7 +5,7 @@ import { Providers } from '@/components/providers/Providers';
 import { Navigation } from '@/components/layout/Navigation';
 import { Footer } from '@/components/layout/Footer';
 import { Toaster } from 'react-hot-toast';
-import { siteUrl } from '@/lib/siteUrl';
+import { siteUrl } from '@/core/siteUrl';
 // Ensure styled-jsx is included in the server bundle on Vercel
 // (removed) explicit styled-jsx import; not needed and breaks server build
 

@@ -1,11 +1,11 @@
-import { prisma } from '@/lib/prisma';
-import { SimpleEmailService, describeSchedule } from '@/lib/simple-email';
-import { localHour, nextBriefAt, parsePreferredHour } from '@/lib/deliveryTime';
-import { isPaused, rawPreferences, readerPrefs } from '@/lib/readerPrefs';
-import { lifecycleStep, suggestTopics } from '@/lib/lifecycle';
-import { renderTuneEmail, renderWinBackEmail, renderYoureInEmail } from '@/lib/lifecycleEmails';
-import { STORY_CLICK } from '@/lib/storyClicks';
-import { STORY_VOTE, chosenSettings } from '@/lib/feedback';
+import { prisma } from '@/core/prisma';
+import { SimpleEmailService, describeSchedule } from '@/core/simple-email';
+import { localHour, nextBriefAt, parsePreferredHour } from '@/core/deliveryTime';
+import { isPaused, rawPreferences, readerPrefs } from '@/core/readerPrefs';
+import { lifecycleStep, suggestTopics } from '@/core/lifecycle';
+import { renderTuneEmail, renderWinBackEmail, renderYoureInEmail } from '@/core/lifecycleEmails';
+import { STORY_CLICK } from '@/core/storyClicks';
+import { STORY_VOTE, chosenSettings } from '@/core/feedback';
 
 // Sends the lifecycle emails. The decisions live in lifecycle.ts; this file
 // only gathers the facts from the database and records what was sent.

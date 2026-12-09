@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/core/prisma';
 import { dailyStories, mergeDay, type DailyStory } from './dailyBrief';
 import { readyNotes } from './storyNoteStore';
 import { pickEdition } from './edition';

@@ -78,7 +78,7 @@ Tap targets are at least 44px. Every control shows a red focus outline when reac
 ## The edition
 
 The homepage and `/brief/<day>` (components in `src/components/edition/`, layout rules in
-`src/lib/edition.ts`).
+`src/core/edition.ts`).
 
 - **Top:** "Today's edition" (or "Edition"), the date as the headline, links to the previous day
   and Past editions. Then the switch bar between an ink rule and a thick rule: *Written for*
