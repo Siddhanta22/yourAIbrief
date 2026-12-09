@@ -2,40 +2,19 @@
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'motion/react';
-import { Mail, Check } from 'lucide-react';
 import { STORY_TOPICS } from '@/lib/taxonomy';
-import { LEVEL_OPTIONS, type Level } from '@/lib/readerPrefs';
+import { LEVEL_OPTIONS, type Length, type Level } from '@/lib/readerPrefs';
 import { MAX_SIGNUP_TOPICS, SEND_HOURS } from '@/lib/subscribeInput';
 import { describeSchedule } from '@/lib/readerSummary';
 import { CodeEntry } from '@/components/auth/CodeEntry';
 
 const STEPS = 4;
 
-function StepIndicator({ step }: { step: 1 | 2 | 3 | 4 }) {
-  return (
-    <div className="flex items-center justify-center gap-2 mb-4">
-      {Array.from({ length: STEPS }, (_, i) => i + 1).map((s) => (
-        <div
-          key={s}
-          className={`h-1.5 rounded-full transition-all duration-300 ${
-            s === step
-              ? 'w-6 bg-primary-600'
-              : s < step
-              ? 'w-1.5 bg-primary-400'
-              : 'w-1.5 bg-neutral-200 dark:bg-neutral-700'
-          }`}
-        />
-      ))}
-      <span className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">Step {step} of {STEPS}</span>
-    </div>
-  );
-}
-
 export interface Signup {
   name: string;
   email: string;
   level: Level;
+  length?: Length;
   topics: string[];
   frequency: string;
   dayOfWeek: string;
@@ -43,18 +22,66 @@ export interface Signup {
   timeOfDay: string;
 }
 
-interface SubscriptionFormProps {
-  // Starts the brief and emails a code; resolves to an error message, or null when sent.
-  onSubmit: (signup: Signup) => Promise<string | null>;
+// Saves the answers and emails a code. Resolves to a message to show, or null.
+export async function startBrief(s: Signup): Promise<string | null> {
+  try {
+    const res = await fetch('/api/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: s.name,
+        email: s.email,
+        level: s.level,
+        length: s.length,
+        topics: s.topics,
+        preferredSendTime: s.timeOfDay,
+        frequency: s.frequency,
+        dayOfWeek: s.dayOfWeek,
+        dayOfMonth: s.dayOfMonth,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      }),
+    });
+    if (res.ok) return null;
+    const data = await res.json().catch(() => ({}));
+    return data.message || 'Something went wrong on our side. Please try again in a minute.';
+  } catch {
+    return 'We couldn’t reach the server. Check your connection and try again.';
+  }
 }
 
-export function SubscriptionForm({ onSubmit }: SubscriptionFormProps) {
+function StepLine({ step, title, hint }: { step: number; title: string; hint?: string }) {
+  return (
+    <div>
+      <p className="text-sm text-muted">
+        Step {step} of {STEPS}
+      </p>
+      <h3 className="font-display font-bold text-2xl leading-snug mt-1">{title}</h3>
+      {hint && <p className="font-serif text-lg text-ink-2 mt-1">{hint}</p>}
+    </div>
+  );
+}
+
+const choice = (on: boolean) =>
+  `w-full text-left px-4 py-3 min-h-11 border transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+    on ? 'border-ink border-2 bg-paper-2' : 'border-ink/40 hover:border-ink hover:bg-paper-2'
+  }`;
+const label = 'block text-[15px] font-semibold text-ink mb-1.5';
+const back = 'text-[15px] text-muted link-ink';
+
+interface SubscriptionFormProps {
+  // Filled in from the edition: the email typed in a slip, and the level and length being read.
+  email?: string;
+  level?: Level;
+  length?: Length;
+}
+
+// The four steps: email, how close to AI, topics (optional), when. Then the code.
+export function SubscriptionForm({ email: startEmail = '', level: startLevel, length }: SubscriptionFormProps) {
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [level, setLevel] = useState<Level | null>(null);
+  const [email, setEmail] = useState(startEmail);
+  const [level, setLevel] = useState<Level | null>(startLevel ?? null);
   const [topics, setTopics] = useState<string[]>([]);
-  // 1 email · 2 how close to AI · 3 topics (optional) · 4 when · then the code
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(startEmail.includes('@') ? 2 : 1);
   const [frequency, setFrequency] = useState('daily');
   const [dayOfWeek, setDayOfWeek] = useState('Monday');
   const [dayOfMonth, setDayOfMonth] = useState('1');
@@ -64,25 +91,20 @@ export function SubscriptionForm({ onSubmit }: SubscriptionFormProps) {
   const [error, setError] = useState('');
   const inFlight = useRef(false);
 
-  const handleEmailSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (email.includes('@')) setStep(2);
-  };
-
   const signup = (): Signup | null =>
-    level && { name, email: email.trim().toLowerCase(), level, topics, frequency, dayOfWeek, dayOfMonth, timeOfDay };
+    level && { name, email: email.trim().toLowerCase(), level, length, topics, frequency, dayOfWeek, dayOfMonth, timeOfDay };
 
   const toggleTopic = (id: string) =>
     setTopics((prev) => (prev.includes(id) ? prev.filter((t) => t !== id) : prev.length < MAX_SIGNUP_TOPICS ? [...prev, id] : prev));
 
-  const handleFinalSubmit = async (e: React.FormEvent) => {
+  const finish = async (e: React.FormEvent) => {
     e.preventDefault();
     const details = signup();
     if (!details || inFlight.current) return; // one signup per click, however fast
     inFlight.current = true;
     setSubmitting(true);
     setError('');
-    const problem = await onSubmit(details);
+    const problem = await startBrief(details);
     inFlight.current = false;
     setSubmitting(false);
     if (problem) setError(problem);
@@ -91,7 +113,7 @@ export function SubscriptionForm({ onSubmit }: SubscriptionFormProps) {
 
   const resend = async () => {
     const details = signup();
-    return details ? onSubmit(details) : 'Please start again.';
+    return details ? startBrief(details) : 'Please start again.';
   };
 
   const schedule = describeSchedule({
@@ -102,253 +124,160 @@ export function SubscriptionForm({ onSubmit }: SubscriptionFormProps) {
     timezone: typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined,
   });
 
-  return (
-    <div className="w-full max-w-md">
-      <AnimatePresence mode="wait" initial={false}>
-      {codeSent ? (
-        <motion.div
-          key="code"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -12 }}
-          transition={{ duration: 0.25 }}
-        >
-          <CodeEntry
-            email={email.trim().toLowerCase()}
-            heading="One last step: your code"
-            next="/dashboard"
-            onResend={resend}
-            onChangeEmail={() => {
-              setCodeSent(false);
-              setStep(1);
-            }}
-          />
-        </motion.div>
-      ) : step === 1 ? (
-        <motion.form
-          key="step-email"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -12 }}
-          transition={{ duration: 0.25 }}
-          onSubmit={handleEmailSubmit}
-          className="space-y-4"
-        >
-          <StepIndicator step={1} />
-          <div className="relative">
-            <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-400 w-5 h-5" />
-            <input
-              type="email"
-              aria-label="Email address"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter your email address"
-              className="input-field pl-10"
-              maxLength={254}
-              required
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={!email || !email.includes('@')}
-            className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Get Started
-          </button>
-          <p className="text-sm text-neutral-600 dark:text-neutral-400 text-center">
-            Already a reader?{' '}
-            <Link href="/auth/signin" className="text-primary-600 dark:text-primary-400 font-medium hover:underline">
-              Sign in →
-            </Link>
-          </p>
-        </motion.form>
-      ) : step === 2 ? (
-        <motion.div
-          key="step-level"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -12 }}
-          transition={{ duration: 0.25 }}
-          className="space-y-4"
-        >
-          <StepIndicator step={2} />
-          <div className="text-center">
-            <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-2">How close are you to AI?</h3>
-            <p className="text-sm text-neutral-600 dark:text-neutral-400">Your brief is written for you. You can switch any time.</p>
-          </div>
-          <div className="space-y-2" role="radiogroup" aria-label="How close are you to AI?">
-            {LEVEL_OPTIONS.map((l) => (
+  if (codeSent) {
+    return (
+      <CodeEntry
+        email={email.trim().toLowerCase()}
+        heading="One last step: your code"
+        next="/dashboard"
+        onResend={resend}
+        onChangeEmail={() => {
+          setCodeSent(false);
+          setStep(1);
+        }}
+      />
+    );
+  }
+
+  if (step === 1) {
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (email.includes('@')) setStep(2);
+        }}
+        className="space-y-4"
+      >
+        <StepLine step={1} title="Where should we send it?" />
+        <div>
+          <label htmlFor="signup-email" className="sr-only">
+            Email address
+          </label>
+          <input id="signup-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="field" maxLength={254} required />
+        </div>
+        <button type="submit" disabled={!email.includes('@')} className="btn-red w-full">
+          Next
+        </button>
+        <p className="text-[15px] text-muted">
+          Already a reader? <Link href="/auth/signin" className="link-ink font-semibold">Sign in</Link>
+        </p>
+      </form>
+    );
+  }
+
+  if (step === 2) {
+    return (
+      <div className="space-y-4">
+        <StepLine step={2} title="How close are you to AI?" hint="Your brief is written for you. You can switch any time." />
+        <div className="space-y-2" role="radiogroup" aria-label="How close are you to AI?">
+          {LEVEL_OPTIONS.map((l) => (
+            <button key={l.id} type="button" role="radio" aria-checked={level === l.id} onClick={() => setLevel(l.id)} className={choice(level === l.id)}>
+              <span className="block font-semibold">{l.label}</span>
+              <span className="block text-sm text-muted mt-0.5">{l.detail}</span>
+            </button>
+          ))}
+        </div>
+        <div>
+          <label htmlFor="signup-name" className={label}>
+            Your name <span className="font-normal text-muted">(optional)</span>
+          </label>
+          <input id="signup-name" type="text" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} className="field" />
+        </div>
+        <button type="button" disabled={!level} onClick={() => setStep(3)} className="btn-red w-full">
+          Next
+        </button>
+        <button type="button" onClick={() => setStep(1)} className={back}>
+          Back to email
+        </button>
+      </div>
+    );
+  }
+
+  if (step === 3) {
+    return (
+      <div className="space-y-4">
+        <StepLine step={3} title="Anything you’re especially into?" hint={`Pick up to ${MAX_SIGNUP_TOPICS} and you’ll get more of them. Every brief still covers all of AI.`} />
+        <div className="flex flex-wrap gap-2">
+          {STORY_TOPICS.map((t) => {
+            const on = topics.includes(t.id);
+            const full = !on && topics.length >= MAX_SIGNUP_TOPICS;
+            return (
               <button
-                key={l.id}
+                key={t.id}
                 type="button"
-                role="radio"
-                aria-checked={level === l.id}
-                onClick={() => setLevel(l.id)}
-                className={`w-full p-3 rounded-lg border text-left transition-all duration-200 ${
-                  level === l.id
-                    ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300'
-                    : 'border-neutral-200 dark:border-neutral-700 hover:border-primary-300 dark:hover:border-primary-600'
+                aria-pressed={on}
+                disabled={full}
+                title={t.description}
+                onClick={() => toggleTopic(t.id)}
+                className={`px-3 min-h-10 border text-[15px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40 disabled:cursor-not-allowed ${
+                  on ? 'border-ink bg-ink text-paper' : 'border-ink/40 hover:border-ink'
                 }`}
               >
-                <span className="block text-sm font-semibold">{l.label}</span>
-                <span className="block text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">{l.detail}</span>
+                {t.label}
               </button>
+            );
+          })}
+        </div>
+        <button type="button" onClick={() => setStep(4)} className="btn-red w-full">
+          {topics.length > 0 ? 'Next' : 'Skip, surprise me'}
+        </button>
+        <button type="button" onClick={() => setStep(2)} className={back}>
+          Back
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={finish} className="space-y-4">
+      <StepLine step={4} title="When should it arrive?" hint={`${schedule}. Change it any time.`} />
+      <div>
+        <label htmlFor="signup-frequency" className={label}>How often</label>
+        <select id="signup-frequency" className="field" value={frequency} onChange={(e) => setFrequency(e.target.value)}>
+          <option value="daily">Daily</option>
+          <option value="weekly">Weekly</option>
+          <option value="monthly">Monthly</option>
+        </select>
+      </div>
+      {frequency === 'weekly' && (
+        <div>
+          <label htmlFor="signup-weekday" className={label}>Day of the week</label>
+          <select id="signup-weekday" className="field" value={dayOfWeek} onChange={(e) => setDayOfWeek(e.target.value)}>
+            {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => (
+              <option key={day} value={day}>{day}</option>
             ))}
-          </div>
-          <div>
-            <label className="block mb-1 font-medium text-neutral-900 dark:text-neutral-100">
-              Your name <span className="font-normal text-neutral-500">(optional)</span>
-            </label>
-            <input type="text" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter your name" maxLength={100} className="input-field" />
-          </div>
-          <button type="button" disabled={!level} onClick={() => setStep(3)} className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed">
-            Next
-          </button>
-          <button type="button" onClick={() => setStep(1)} className="btn-ghost w-full text-sm">
-            Back to email
-          </button>
-        </motion.div>
-      ) : step === 3 ? (
-        <motion.div
-          key="step-topics"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -12 }}
-          transition={{ duration: 0.25 }}
-          className="space-y-4"
-        >
-          <StepIndicator step={3} />
-          <div className="text-center">
-            <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-2">Anything you’re especially into?</h3>
-            <p className="text-sm text-neutral-600 dark:text-neutral-400">
-              Pick up to {MAX_SIGNUP_TOPICS} and you’ll get more of them. Every brief still covers all of AI.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2 justify-center">
-            {STORY_TOPICS.map((t) => {
-              const on = topics.includes(t.id);
-              const full = !on && topics.length >= MAX_SIGNUP_TOPICS;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  aria-pressed={on}
-                  disabled={full}
-                  title={t.description}
-                  onClick={() => toggleTopic(t.id)}
-                  className={`px-3 py-1.5 rounded-full border text-sm transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed ${
-                    on
-                      ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300'
-                      : 'border-neutral-200 dark:border-neutral-700 hover:border-primary-300 dark:hover:border-primary-600'
-                  }`}
-                >
-                  {t.emoji} {t.label}
-                  {on && <Check className="inline w-3.5 h-3.5 ml-1 text-primary-600" />}
-                </button>
-              );
-            })}
-          </div>
-          <button type="button" onClick={() => setStep(4)} className="btn-primary w-full">
-            {topics.length > 0 ? 'Next' : 'Skip, surprise me'}
-          </button>
-          <button type="button" onClick={() => setStep(2)} className="btn-ghost w-full text-sm">
-            Back
-          </button>
-        </motion.div>
-      ) : (
-        <motion.div
-          key="step-preferences"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -12 }}
-          transition={{ duration: 0.25 }}
-          className="space-y-4"
-        >
-          <StepIndicator step={4} />
-          <div className="text-center">
-            <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-2">When should it arrive?</h3>
-            <p className="text-sm text-neutral-600 dark:text-neutral-400">{schedule}. Change it any time.</p>
-          </div>
-          <form onSubmit={handleFinalSubmit} className="space-y-4">
-            <div>
-              <label className="block mb-1 font-medium">Frequency</label>
-              <select
-                className="input-field"
-                value={frequency}
-                onChange={e => setFrequency(e.target.value)}
-              >
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-              </select>
-            </div>
-            {frequency === 'weekly' && (
-              <div>
-                <label className="block mb-1 font-medium">Day of the Week</label>
-                <select
-                  className="input-field"
-                  value={dayOfWeek}
-                  onChange={e => setDayOfWeek(e.target.value)}
-                >
-                  {['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map(day => (
-                    <option key={day} value={day}>{day}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-            {frequency === 'monthly' && (
-              <div>
-                <label className="block mb-1 font-medium">Day of the Month</label>
-                <select
-                  className="input-field"
-                  value={dayOfMonth}
-                  onChange={e => setDayOfMonth(e.target.value)}
-                >
-                  {Array.from({length: 28}, (_, i) => (i+1).toString()).map(day => (
-                    <option key={day} value={day}>{day}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-            <div>
-              <label className="block text-sm font-medium text-neutral-900 dark:text-neutral-100 mb-2">Delivery time (your time)</label>
-              <select className="input-field" value={timeOfDay} onChange={(e) => setTimeOfDay(e.target.value)}>
-                {SEND_HOURS.map((h) => (
-                  <option key={h.value} value={h.value}>{h.label}</option>
-                ))}
-              </select>
-            </div>
-            {error && (
-              <p role="alert" className="text-sm text-red-600 dark:text-red-400 text-center">
-                {error}
-              </p>
-            )}
-            <button
-              type="submit"
-              className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={submitting}
-            >
-              {submitting ? (
-                <span className="flex items-center justify-center">
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                  Sending your code…
-                </span>
-              ) : (
-                'Start my brief'
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setStep(3)}
-              className="btn-ghost w-full text-sm"
-            >
-              Back
-            </button>
-          </form>
-        </motion.div>
+          </select>
+        </div>
       )}
-      </AnimatePresence>
-    </div>
+      {frequency === 'monthly' && (
+        <div>
+          <label htmlFor="signup-monthday" className={label}>Day of the month</label>
+          <select id="signup-monthday" className="field" value={dayOfMonth} onChange={(e) => setDayOfMonth(e.target.value)}>
+            {Array.from({ length: 28 }, (_, i) => String(i + 1)).map((day) => (
+              <option key={day} value={day}>{day}</option>
+            ))}
+          </select>
+        </div>
+      )}
+      <div>
+        <label htmlFor="signup-time" className={label}>Time (your time)</label>
+        <select id="signup-time" className="field" value={timeOfDay} onChange={(e) => setTimeOfDay(e.target.value)}>
+          {SEND_HOURS.map((h) => (
+            <option key={h.value} value={h.value}>{h.label}</option>
+          ))}
+        </select>
+      </div>
+      {error && (
+        <p role="alert" className="text-[15px] text-accent">
+          {error}
+        </p>
+      )}
+      <button type="submit" className="btn-red w-full" disabled={submitting}>
+        {submitting ? 'Sending your code…' : 'Start my brief'}
+      </button>
+      <button type="button" onClick={() => setStep(3)} className={back}>
+        Back
+      </button>
+    </form>
   );
-} 
+}

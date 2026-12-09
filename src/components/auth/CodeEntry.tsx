@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { Mail, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 const LENGTH = 6;
 const RESEND_AFTER_SEC = 30;
@@ -29,30 +29,11 @@ interface CodeEntryProps {
   // Where to go once signed in.
   next: string;
   heading?: string;
-  // Newspaper look (sign-in page). The homepage keeps the old look until PR3b.
-  paper?: boolean;
 }
 
-const OLD = {
-  wrap: 'w-full text-center space-y-5',
-  row: 'flex justify-center gap-2',
-  icon: 'w-10 h-10 text-primary-600 mx-auto',
-  heading: 'text-xl font-semibold text-neutral-900 dark:text-neutral-100',
-  text: 'text-sm text-neutral-600 dark:text-neutral-400',
-  strong: 'text-neutral-900 dark:text-neutral-100 break-all',
-  link: 'text-primary-600 dark:text-primary-400 underline',
-  box: 'w-11 h-14 sm:w-12 text-center text-2xl font-semibold rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/40 outline-hidden disabled:opacity-60',
-  busy: 'mt-3 text-sm text-neutral-500 flex items-center justify-center gap-2',
-  error: 'text-red-600 dark:text-red-400',
-  notice: 'text-green-700 dark:text-green-400',
-  app: 'px-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 text-sm font-medium text-neutral-800 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800',
-  small: 'text-xs text-neutral-500 dark:text-neutral-400',
-};
-
-const PAPER: typeof OLD = {
+const c = {
   wrap: 'w-full space-y-6',
   row: 'flex gap-2',
-  icon: 'hidden',
   heading: 'font-display font-bold text-[34px] leading-tight text-ink',
   text: 'font-serif text-lg text-ink-2',
   strong: 'text-ink break-all',
@@ -65,8 +46,7 @@ const PAPER: typeof OLD = {
   small: 'text-sm text-muted',
 };
 
-export function CodeEntry({ email, onChangeEmail, onResend, next, heading = 'Check your inbox', paper = false }: CodeEntryProps) {
-  const c = paper ? PAPER : OLD;
+export function CodeEntry({ email, onChangeEmail, onResend, next, heading = 'Check your inbox' }: CodeEntryProps) {
   const router = useRouter();
   const [digits, setDigits] = useState<string[]>(Array(LENGTH).fill(''));
   const [busy, setBusy] = useState(false);
@@ -161,7 +141,6 @@ export function CodeEntry({ email, onChangeEmail, onResend, next, heading = 'Che
   return (
     <div className={c.wrap}>
       <div className="space-y-2">
-        <Mail className={c.icon} aria-hidden="true" />
         <h2 className={c.heading}>{heading}</h2>
         <p className={c.text}>
           We sent a 6-digit code to <strong className={c.strong}>{email}</strong>.{' '}
@@ -213,7 +192,7 @@ export function CodeEntry({ email, onChangeEmail, onResend, next, heading = 'Che
         {notice && <p className={c.notice}>{notice}</p>}
       </div>
 
-      <div className={`flex flex-wrap gap-2 ${paper ? '' : 'justify-center'}`}>
+      <div className="flex flex-wrap gap-2">
         {mailAppsFor(email).map((app) => (
           <a
             key={app.name}

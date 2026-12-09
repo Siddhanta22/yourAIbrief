@@ -15,11 +15,11 @@ Rolled out in stages:
 | Stage | Pages |
 | --- | --- |
 | PR3a (done) | Header, footer, About, Help, Contact, Terms, Privacy, Cookies, Sign in, Signed out, Unsubscribe, Feedback, Quiz, a past issue (`/newsletter/<id>`), Year in review, not-found |
-| PR3b | Homepage as the edition, `/brief` and `/brief/<day>`, Past editions |
+| PR3b (done) | Homepage as the edition, `/brief/<day>`, Past editions (`/brief/past`), sign-up |
 | PR3c | Dashboard and preferences |
 
-Until PR3b and PR3c, the homepage, dashboard and preferences keep the old blue look and the
-old `primary` / `secondary` colour scales. Delete those scales once nothing uses them.
+Until PR3c, the dashboard and preferences keep the old blue look and the old `primary` /
+`secondary` colour scales. Delete those scales once nothing uses them.
 
 ## Colour
 
@@ -75,19 +75,48 @@ Shared utilities (in `globals.css`) and components (`src/components/paper/Paper.
 
 Tap targets are at least 44px. Every control shows a red focus outline when reached by keyboard.
 
+## The edition
+
+The homepage and `/brief/<day>` (components in `src/components/edition/`, layout rules in
+`src/lib/edition.ts`).
+
+- **Top:** "Today's edition" (or "Edition"), the date as the headline, links to the previous day
+  and Past editions. Then the switch bar between an ink rule and a thick rule: *Written for*
+  Keeping up / Builders (a two-part ink toggle) and *Length* Skim / Read / Dive, each with its
+  reading time (the red underline marks the chosen one). First-time visitors start on Keeping
+  up and Read; the choice is kept in the browser and sent with sign-up.
+- **Body (left, max 48rem):** The Big One (label, big headline, outlet, then a large picture, the
+  summary, "Why it matters" under a 3px ink bar, "The other side · by Claude" in a `paper-2` box,
+  "Also covered by" with each outlet a link). Then the sections in the brief's order, each a red
+  label over an ink rule, stories split by thin rules; the first three stories with pictures get
+  a thumbnail on the right. Then Lightning Round (one line each), Try This, the quiz, and the
+  ending "You're all caught up" with a red full stop.
+- **Side (right, 18rem, sticky, wide screens only):** the number and the term, each under a thick
+  rule. On phones they sit after the first sign-up slip.
+- **Early hours:** the homepage shows the newest edition with at least 15 stories; when that is
+  yesterday's, a muted line says today's is filling up.
+- **Sign-up (signed-out readers):** a subscription slip (dashed ink border on `paper-2`, one
+  email field and the red button) after The Big One, and a bigger one at the end
+  (`#subscribe`). Sending the email opens steps 2 to 4 in the slip. On phones, after The Big One
+  scrolls away, a thin bar at the bottom offers **Start my brief** until closed or the end slip
+  is in view. No pop-ups.
+- **Signed-in readers:** no slips; a `paper-2` bar above the edition with their next brief,
+  their latest issue and settings (or "paused until" / "switched off").
+- **Keyboard:** `j` / `k` next and previous story, `o` opens it, `?` lists the shortcuts.
+
 ## Header and footer
 
-- **Wide screens:** one row: the nameplate, Today, About, then the moon, Sign in and the red
+- **Wide screens:** one row: the nameplate, Today, Past editions, About, then the moon, Sign in and the red
   **Start my brief** (the account circle when signed in). A thick ink rule underneath.
 - **Narrow screens:** two rows. Row 1: nameplate and the red button (or account circle).
-  Row 2: Today, About, Sign in, and the moon at the right end. Row 2 slides under row 1 when
+  Row 2: Today, Past editions, About, Sign in, and the moon at the right end. Row 2 slides under row 1 when
   scrolling down and returns when scrolling up (instantly with reduced motion). The switch is by
   screen width (`md`, 768px), not by device.
 - **Account menu:** Your brief, Manage your brief, Sign out.
 - **Footer:** nameplate, the line "The AI news worth knowing, before your coffee cools.", page
   links and the hello@ address, then © and the legal links. No social links. Taglines avoid
   times of day, because readers choose the hour their brief arrives.
-- Past editions joins the header in PR3b. The logo mark is decided after all PR3 stages; until
+- The logo mark is decided after all PR3 stages; until
   then the header uses the text nameplate only, and the favicon and share image are unchanged.
 
 ## Night edition
@@ -97,10 +126,11 @@ browser (`next-themes`, `class` strategy, `@custom-variant dark` in `globals.css
 
 ## Motion
 
-Still by default. Allowed: the phone header's row 2 sliding away, loading spinners. PR3b adds
-three moments (switching level, the quiz reveal, the closing full stop). Every motion has a
-`prefers-reduced-motion` fallback. The `motion` library stays only until the homepage is rebuilt
-in PR3b, then it is removed.
+Still by default. Allowed: the phone header's row 2 sliding away, loading spinners, and the
+edition's three moments: the stories settling back in after switching level (opacity, 260ms),
+a quiz answer sliding in under its question, and the red full stop stamping in when "You're all
+caught up" comes into view. Every motion has a `prefers-reduced-motion` fallback. There is no
+animation library; motion is CSS or the Web Animations API.
 
 ## Styling setup
 

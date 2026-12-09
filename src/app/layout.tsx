@@ -22,7 +22,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'YourAIbrief - Your Daily AI Intelligence',
+  title: 'YourAIbrief · The AI news worth knowing',
   description: 'Stay ahead with curated AI news, breakthroughs, and insights delivered to your inbox daily. Personalized content for researchers, developers, and AI enthusiasts.',
   keywords: 'AI, artificial intelligence, machine learning, newsletter, tech news, AI research, deep learning',
   authors: [{ name: 'YourAIbrief Team' }],
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
   },
   metadataBase: new URL(siteUrl()),
   openGraph: {
-    title: 'YourAIbrief - Your Daily AI Intelligence',
+    title: 'YourAIbrief · The AI news worth knowing',
     description: 'Stay ahead with curated AI news, breakthroughs, and insights delivered to your inbox daily.',
     url: '/',
     siteName: 'YourAIbrief',
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'YourAIbrief - Your Daily AI Intelligence',
+    title: 'YourAIbrief · The AI news worth knowing',
     description: 'Stay ahead with curated AI news, breakthroughs, and insights delivered to your inbox daily.',
   },
   robots: {

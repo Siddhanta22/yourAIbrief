@@ -9,6 +9,7 @@ import { useSession, signOut } from 'next-auth/react';
 
 const LINKS = [
   { name: 'Today', href: '/' },
+  { name: 'Past editions', href: '/brief/past' },
   { name: 'About', href: '/about' },
 ] as const;
 
