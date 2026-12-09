@@ -42,7 +42,7 @@ export default async function YearPage(props: Props) {
   const { year, query, recap } = await load(props);
   const pageUrl = `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/year/${year}?${query.toString()}`;
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-white dark:from-neutral-900 dark:via-neutral-900 dark:to-neutral-800 flex items-center justify-center p-6">
+    <div className="min-h-screen bg-linear-to-br from-blue-50 via-indigo-50 to-white dark:from-neutral-900 dark:via-neutral-900 dark:to-neutral-800 flex items-center justify-center p-6">
       <div className="max-w-lg w-full text-center">
         {recap ? (
           <div className="rounded-3xl bg-white dark:bg-neutral-800 shadow-xl p-8">

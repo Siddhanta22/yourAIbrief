@@ -57,7 +57,7 @@ const LENGTHS: { id: Length; label: string; detail: string }[] = [
 ];
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-const card = 'bg-white dark:bg-neutral-800 rounded-2xl shadow-sm border border-gray-200 dark:border-neutral-700 p-6';
+const card = 'bg-white dark:bg-neutral-800 rounded-2xl shadow-xs border border-gray-200 dark:border-neutral-700 p-6';
 const heading = 'text-lg font-bold text-gray-900 dark:text-neutral-100 mb-1';
 const muted = 'text-sm text-gray-500 dark:text-neutral-400';
 const primary =

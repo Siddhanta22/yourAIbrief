@@ -148,8 +148,8 @@ export function NewsGrid({
                 <div key={i} className="rounded-xl overflow-hidden bg-neutral-50 dark:bg-neutral-700 animate-pulse">
                   <div className="h-36 bg-neutral-200 dark:bg-neutral-600" />
                   <div className="p-4">
-                    <div className="h-4 bg-neutral-200 dark:bg-neutral-600 rounded mb-2"></div>
-                    <div className="h-3 bg-neutral-200 dark:bg-neutral-600 rounded w-2/3"></div>
+                    <div className="h-4 bg-neutral-200 dark:bg-neutral-600 rounded-sm mb-2"></div>
+                    <div className="h-3 bg-neutral-200 dark:bg-neutral-600 rounded-sm w-2/3"></div>
                   </div>
                 </div>
               ))}

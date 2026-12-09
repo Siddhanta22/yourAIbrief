@@ -57,7 +57,7 @@ export default function SignInClient({ googleEnabled }: { googleEnabled: boolean
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-50 via-white to-purple-100 dark:from-neutral-900 dark:via-neutral-800 dark:to-neutral-900">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-linear-to-br from-blue-50 via-white to-purple-100 dark:from-neutral-900 dark:via-neutral-800 dark:to-neutral-900">
       <div className="w-full max-w-md mx-auto bg-white dark:bg-neutral-900 rounded-xl shadow-lg p-8 flex flex-col items-center">
         {sentTo ? (
           <CodeEntry email={sentTo} next={next} onChangeEmail={() => setSentTo(null)} onResend={() => requestCode(sentTo)} />

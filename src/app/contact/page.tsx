@@ -64,7 +64,7 @@ export default function ContactPage() {
   return (
     <main className="min-h-screen dark:bg-neutral-900">
       {/* Hero Section */}
-      <section className="py-20 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-neutral-900 dark:to-neutral-800">
+      <section className="py-20 bg-linear-to-br from-blue-50 to-purple-50 dark:from-neutral-900 dark:to-neutral-800">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h1 className="text-4xl md:text-6xl font-bold text-gray-900 dark:text-neutral-100 mb-6">
             Get in Touch
