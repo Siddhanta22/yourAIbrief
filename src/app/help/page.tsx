@@ -8,25 +8,33 @@ export const metadata: Metadata = {
 
 const FAQS = [
   {
-    q: 'How often do you send newsletters?',
-    a: 'You choose - daily, weekly, or monthly - along with a preferred delivery time, from your dashboard.',
+    q: 'How often does it come?',
+    a: 'As often as you like: daily, weekly or monthly, at the hour you pick. Change it any time.',
   },
   {
-    q: 'Is the newsletter free?',
-    a: 'Yes, YourAIbrief is completely free to subscribe to.',
+    q: 'Is it free?',
+    a: 'Yes. Completely.',
   },
   {
     q: 'How do I change my topics or delivery time?',
-    a: 'Use “Manage preferences” at the bottom of any brief, or sign in and choose “Manage your brief”. You can set each topic to More, Normal or Less, switch sections off, and change your level, length and delivery time.',
+    a: 'Tap “Manage preferences” at the bottom of any brief, or sign in and choose “Manage your brief”. Turn topics up or down, switch sections off, and change how long it runs and when it lands.',
+  },
+  {
+    q: 'What’s the difference between “I build with it” and “I’m just keeping up”?',
+    a: 'Builders get more on new models, tools, research and startups, explained for people who build. Keeping up gets the AI news everyone’s talking about, and what it means for you. Switch any time.',
+  },
+  {
+    q: 'My brief didn’t arrive.',
+    a: 'Check spam and Promotions, and add the address your brief comes from to your contacts so it lands where it should. Still nothing? Get in touch below.',
   },
   {
     q: 'How do I sign in?',
-    a: "Enter your email on the sign-in page and we'll email you a 6-digit code. No password needed.",
+    a: 'Enter your email and we’ll send you a 6-digit code. No password to remember.',
   },
   {
     id: 'unsubscribe',
     q: 'Can I unsubscribe anytime?',
-    a: 'Yes - click “Unsubscribe” at the bottom of any brief. It takes effect immediately. Signed in? Choose “Manage your brief” on your dashboard to pause or leave.',
+    a: 'Yes. Tap “Unsubscribe” at the bottom of any brief and it stops right away. Want a break instead? Sign in, choose “Manage your brief”, and pause it.',
   },
 ];
 
