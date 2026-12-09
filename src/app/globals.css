@@ -9,6 +9,62 @@ layer(base);
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+  Newspaper look (PR3a). Day edition on :root, night edition on .dark.
+  New names on purpose: the homepage and account page keep the old
+  primary/secondary scales until PR3b and PR3c rebuild them.
+*/
+:root {
+  --paper: #f5f0e3;
+  --paper-2: #ebe4d2;
+  --ink: #16130e;
+  --ink-2: #3b362c;
+  --muted: #5f584a;
+  --rule: #d3cab5;
+  --accent: #a3261b;
+  --accent-hover: #861e15;
+  --on-accent: #ffffff;
+  --good: #2f6b3a;
+  --highlight: #f1d36b;
+
+  --toast-bg: var(--paper);
+  --toast-color: var(--ink);
+  --toast-border: var(--ink);
+}
+
+.dark {
+  --paper: #15130f;
+  --paper-2: #1f1c16;
+  --ink: #f1ebdd;
+  --ink-2: #d6cfbf;
+  --muted: #aaa190;
+  --rule: #3a352b;
+  --accent: #ef6f5e;
+  --accent-hover: #f48a7b;
+  --on-accent: #15130f;
+  --good: #8cc79a;
+  --highlight: #5c4a12;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-good: var(--good);
+  --color-highlight: var(--highlight);
+
+  /* Headlines and the nameplate. Swap here to change the headline face everywhere. */
+  --font-display: var(--font-fraunces), Georgia, 'Times New Roman', serif;
+  /* Reading text. */
+  --font-serif: var(--font-newsreader), Georgia, 'Times New Roman', serif;
+}
+
 @theme {
   --color-primary-50: #f0f9ff;
   --color-primary-100: #e0f2fe;
@@ -250,3 +306,40 @@ layer(base);
     content: '...';
   }
 } 
+/* ---------- Newspaper look: shared pieces (PR3a) ---------- */
+
+/* The red action: one per screen at most. Square corners, like print. */
+@utility btn-red {
+  @apply inline-flex items-center justify-center gap-2 min-h-11 px-5 bg-accent text-on-accent font-semibold transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+/* Everything else that is a button: ink outline. */
+@utility btn-line {
+  @apply inline-flex items-center justify-center gap-2 min-h-11 px-5 border border-ink text-ink font-semibold transition-colors duration-150 hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+@utility field {
+  @apply w-full min-h-11 px-3 py-2 bg-paper text-ink border border-ink/40 placeholder:text-muted transition-colors duration-150 hover:border-ink focus:border-ink focus:ring-0 focus:ring-offset-0 focus:shadow-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:opacity-60 read-only:bg-paper-2;
+}
+
+@utility link-ink {
+  @apply underline decoration-1 underline-offset-[3px] decoration-ink/40 hover:decoration-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+}
+
+/* Long reading text: legal pages, About, Help. */
+@utility prose-paper {
+  @apply font-serif text-[19px] leading-[1.6] text-ink-2;
+
+  & h2 {
+    @apply font-display font-bold text-2xl leading-tight text-ink mt-10 mb-3;
+  }
+  & h2:first-child {
+    @apply mt-0;
+  }
+  & p + p {
+    @apply mt-4;
+  }
+  & a {
+    @apply text-ink underline decoration-1 underline-offset-[3px] decoration-ink/40 hover:decoration-accent hover:text-accent;
+  }
+}
