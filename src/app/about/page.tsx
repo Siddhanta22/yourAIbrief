@@ -1,51 +1,40 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { PaperPage } from '@/components/paper/Paper';
 
 export const metadata: Metadata = { title: 'About · YourAIbrief' };
 
 export default function AboutPage() {
   return (
-    <main className="min-h-screen dark:bg-neutral-900">
-      {/* Hero Section */}
-      <section className="py-20 bg-linear-to-br from-blue-50 to-purple-50 dark:from-neutral-900 dark:to-neutral-800">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-4xl md:text-6xl font-bold text-gray-900 dark:text-neutral-100 mb-6">
-            About YourAIbrief
-          </h1>
-          <p className="text-xl text-gray-600 dark:text-neutral-400 mb-8 max-w-3xl mx-auto">
-            Claude reads the day’s AI news from trusted outlets so you don’t have to, and every story links to the original reporting. Written for builders and for anyone keeping up with AI.
-          </p>
-        </div>
-      </section>
+    <PaperPage
+      title="We read the AI news, so you can read what matters."
+      standfirst="We read the day’s AI news from trusted outlets so you don’t have to, and every story links to the original reporting. Written for builders and for anyone keeping up with AI."
+    >
+      <div className="prose-paper">
+        <h2>How we pick the stories</h2>
+        <p>
+          When several outlets report the same thing, we merge them into one story and rank it higher: the more outlets
+          covering it, the more it probably matters. Every story links to the original reporting, so you can always read
+          the source.
+        </p>
+        <h2>Written for you</h2>
+        <p>
+          Pick <strong className="text-ink">I build with it</strong> to hear what each story means for the things you
+          make, or <strong className="text-ink">I’m just keeping up</strong> for what it means for everyone else. Choose
+          your topics, how long your brief is and the hour it arrives, and change them whenever you like.
+        </p>
+        <h2>Free, and easy to leave</h2>
+        <p>YourAIbrief is free. Every brief has a one-click unsubscribe link at the bottom.</p>
+      </div>
 
-      {/* Mission Section */}
-      <section className="py-20 bg-white dark:bg-neutral-900">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
-            <div>
-              <h2 className="text-3xl font-bold text-gray-900 dark:text-neutral-100 mb-6">Our Mission</h2>
-              <p className="text-lg text-gray-600 dark:text-neutral-400 mb-6">
-                To democratize access to AI knowledge by curating the most important developments,
-                breakthroughs, and insights from the world of artificial intelligence.
-              </p>
-              <p className="text-lg text-gray-600 dark:text-neutral-400">
-                We believe that staying informed about AI developments shouldn't be overwhelming.
-                Our newsletter distills complex information into digestible, actionable insights.
-              </p>
-            </div>
-            <div className="bg-linear-to-br from-blue-100 to-purple-100 dark:from-primary-900/30 dark:to-secondary-900/30 rounded-2xl p-8">
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-neutral-100 mb-4">What We Cover</h3>
-              <ul className="space-y-3 text-gray-700 dark:text-neutral-300">
-                <li>• Latest AI research and breakthroughs</li>
-                <li>• Industry news and analysis</li>
-                <li>• Practical AI applications</li>
-                <li>• Expert insights and opinions</li>
-                <li>• Emerging trends and technologies</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-    </main>
+      <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-4">
+        <Link href="/#subscribe" className="btn-red">
+          Start my brief
+        </Link>
+        <Link href="/brief" className="link-ink text-[15px] font-semibold">
+          Read today’s brief first
+        </Link>
+      </div>
+    </PaperPage>
   );
 }

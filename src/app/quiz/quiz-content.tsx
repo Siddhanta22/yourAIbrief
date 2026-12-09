@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { PaperNotice, NoticeTitle, NoticeText, Spinner } from '@/components/paper/Paper';
 
 interface Question {
   question: string;
@@ -16,10 +16,9 @@ interface QuizState {
 }
 
 const LETTERS = ['A', 'B', 'C'];
-const card = 'bg-white dark:bg-neutral-800 rounded-2xl shadow-xs border border-gray-200 dark:border-neutral-700 p-8 max-w-md w-full';
 const choiceButton =
-  'w-full text-left px-4 py-3 rounded-lg border border-blue-200 dark:border-neutral-600 text-blue-700 dark:text-blue-300 font-medium hover:bg-blue-50 dark:hover:bg-neutral-700 disabled:opacity-50';
-const pickedButton = `${choiceButton} ring-2 ring-blue-500 bg-blue-50 dark:bg-neutral-700`;
+  'w-full text-left px-4 py-3 min-h-11 border border-ink/40 text-ink font-serif text-lg leading-snug transition-colors duration-150 hover:border-ink hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50';
+const pickedButton = `${choiceButton} border-ink border-2 bg-paper-2`;
 
 function cheer(score: number, outOf: number): string {
   if (score === outOf) return 'Perfect score. You really do read the brief.';
@@ -73,21 +72,19 @@ export default function QuizContent() {
 
   if (!state) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-neutral-900 flex items-center justify-center p-4">
-        <div className={`${card} text-center`}>
-          {error ? (
-            <>
-              <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-3" />
-              <p className="text-gray-700 dark:text-neutral-300 mb-5">{error}</p>
-              <button className={choiceButton} onClick={() => load()}>
-                Try again
-              </button>
-            </>
-          ) : (
-            <Loader2 className="w-8 h-8 animate-spin text-blue-600 mx-auto" />
-          )}
-        </div>
-      </div>
+      <PaperNotice>
+        {error ? (
+          <>
+            <NoticeTitle>That didn’t go through.</NoticeTitle>
+            <NoticeText>{error}</NoticeText>
+            <button className="btn-line mt-6" onClick={() => load()}>
+              Try again
+            </button>
+          </>
+        ) : (
+          <Spinner label="Loading the quiz…" />
+        )}
+      </PaperNotice>
     );
   }
 
@@ -100,57 +97,56 @@ export default function QuizContent() {
   const next = nextIndex >= 0 ? state.questions[nextIndex] : null;
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-neutral-900 flex items-center justify-center p-4">
-      <div className={card}>
-        <p className="text-xs font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-4">🧠 Quiz time</p>
+    <PaperNotice>
+      <p className="text-sm font-semibold text-accent mb-4">Quiz time</p>
 
-        {just?.answered && (
-          <div className="mb-6">
-            <div className="text-4xl mb-2">{just.answered.correct ? '✅' : '❌'}</div>
-            <h1 className="text-xl font-extrabold text-gray-900 dark:text-neutral-100 mb-1">{just.answered.correct ? 'Right!' : 'Not quite.'}</h1>
-            <p className="text-sm text-gray-500 dark:text-neutral-400 mb-2">{just.question}</p>
-            <p className="text-gray-700 dark:text-neutral-300 mb-2">
-              The answer: <strong>{just.choices[just.answered.answer]}</strong>. {just.answered.explanation}
-            </p>
-            <a href={just.answered.readUrl} className="text-blue-600 dark:text-blue-400 font-semibold">
-              Read the story →
-            </a>
+      {just?.answered && (
+        <section className="mb-8">
+          <NoticeTitle>{just.answered.correct ? 'Right!' : 'Not quite.'}</NoticeTitle>
+          <p className="text-[15px] text-muted mt-2">{just.question}</p>
+          <NoticeText>
+            The answer: <strong className="text-ink">{just.choices[just.answered.answer]}</strong>. {just.answered.explanation}
+          </NoticeText>
+          <a href={just.answered.readUrl} className="link-ink inline-block mt-3 font-semibold">
+            Read the story
+          </a>
+        </section>
+      )}
+
+      {next && (
+        <section className={just?.answered ? 'pt-8 border-t border-rule' : ''}>
+          <p className="text-sm text-muted mb-1">
+            Question {nextIndex + 1} of {state.questions.length}
+          </p>
+          <h2 className="font-display font-bold text-2xl leading-snug mb-4">{next.question}</h2>
+          {arrived && <p className="text-[15px] text-muted mb-3">Tap your answer to lock it in.</p>}
+          <div className="grid gap-2">
+            {next.choices.map((c, j) => (
+              <button key={j} className={arrived?.a === j ? pickedButton : choiceButton} disabled={busy} onClick={() => load({ q: nextIndex, a: j })}>
+                <span className="font-sans font-semibold text-muted mr-2">{LETTERS[j]}</span>
+                {c}
+              </button>
+            ))}
           </div>
-        )}
+        </section>
+      )}
 
-        {next && (
-          <div>
-            <p className="text-sm text-gray-500 dark:text-neutral-400 mb-1">
-              Question {nextIndex + 1} of {state.questions.length}
-            </p>
-            <h2 className="text-lg font-bold text-gray-900 dark:text-neutral-100 mb-3">{next.question}</h2>
-            {arrived && <p className="text-sm text-gray-500 dark:text-neutral-400 mb-3">Tap your answer to lock it in.</p>}
-            <div className="grid gap-2">
-              {next.choices.map((c, j) => (
-                <button key={j} className={arrived?.a === j ? pickedButton : choiceButton} disabled={busy} onClick={() => load({ q: nextIndex, a: j })}>
-                  {LETTERS[j]}) {c}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+      {state.result && (
+        <section className="mt-8 pt-8 border-t-[3px] border-ink">
+          <p className="font-display font-extrabold text-5xl leading-none">
+            {state.result.score}
+            <span className="text-muted">/{state.result.outOf}</span>
+          </p>
+          <NoticeText>{cheer(state.result.score, state.result.outOf)}</NoticeText>
+          <p className="text-[15px] text-muted mt-1">
+            {state.result.betterThan !== null
+              ? `Better than ${state.result.betterThan}% of readers.`
+              : 'You’re one of the first to finish this one.'}
+          </p>
+        </section>
+      )}
 
-        {state.result && (
-          <div className="text-center border-t border-gray-200 dark:border-neutral-700 pt-6">
-            <p className="text-3xl font-extrabold text-gray-900 dark:text-neutral-100 mb-1">
-              {state.result.score}/{state.result.outOf} 🧠
-            </p>
-            <p className="text-gray-700 dark:text-neutral-300 mb-1">{cheer(state.result.score, state.result.outOf)}</p>
-            <p className="text-sm text-gray-500 dark:text-neutral-400">
-              {state.result.betterThan !== null
-                ? `Better than ${state.result.betterThan}% of readers.`
-                : 'You’re one of the first to finish this one.'}
-            </p>
-          </div>
-        )}
-
-        {error && <p className="text-sm text-red-600 mt-4">{error}</p>}
-      </div>
-    </div>
+      {error && <p role="alert" className="text-[15px] text-accent mt-4">{error}</p>}
+    </PaperNotice>
   );
 }

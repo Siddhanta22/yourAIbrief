@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { PaperNotice, NoticeTitle, NoticeText, Spinner } from '@/components/paper/Paper';
 import { STORY_TOPICS } from '@/lib/taxonomy';
 
 type Reason = 'not_my_topic' | 'knew_it' | 'not_interesting' | 'low_quality';
@@ -24,9 +24,6 @@ const THANKS: Record<Reason, string> = {
 // Older issues filed stories under topics that no longer exist: no name for those.
 const topicName = (id: string) => STORY_TOPICS.find((t) => t.id === id)?.label ?? null;
 
-const card = 'bg-white dark:bg-neutral-800 rounded-2xl shadow-xs border border-gray-200 dark:border-neutral-700 p-8 max-w-md w-full text-center';
-const secondary =
-  'px-4 py-2.5 rounded-lg border border-blue-200 dark:border-neutral-600 text-blue-700 dark:text-blue-300 font-medium hover:bg-blue-50 dark:hover:bg-neutral-700 disabled:opacity-50';
 
 // Opened from 👍 / 👎 under a story. The vote is sent from here (not by the link
 // itself), so mail scanners that open every link don't vote.
@@ -72,43 +69,41 @@ export default function FeedbackContent() {
   const up = link.v === 'up';
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-neutral-900 flex items-center justify-center p-4">
-      <div className={card}>
-        {state === 'sending' && <Loader2 className="w-8 h-8 animate-spin text-blue-600 mx-auto" />}
+    <PaperNotice>
+      {state === 'sending' && <Spinner label="Saving your vote…" />}
 
-        {state === 'failed' && (
-          <>
-            <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-3" />
-            <p className="text-gray-700 dark:text-neutral-300 mb-5">{error}</p>
-            <button className={secondary} onClick={() => send()}>
-              Try again
-            </button>
-          </>
-        )}
+      {state === 'failed' && (
+        <>
+          <NoticeTitle>That didn’t go through.</NoticeTitle>
+          <NoticeText>{error}</NoticeText>
+          <button className="btn-line mt-6" onClick={() => send()}>
+            Try again
+          </button>
+        </>
+      )}
 
-        {state === 'saved' && (
-          <>
-            <div className="text-5xl mb-3">{up ? '👍' : '👎'}</div>
-            <h1 className="text-2xl font-extrabold text-gray-900 dark:text-neutral-100 mb-2">
-              {up ? (topic ? `Got it, more ${topic} stories like this.` : 'Got it, more stories like this.') : reason ? 'Thanks, noted.' : 'Got it, less like this. What was off?'}
-            </h1>
-            {title && <p className="text-sm text-gray-500 dark:text-neutral-400 mb-5">“{title}”</p>}
-            {up && <p className="text-gray-700 dark:text-neutral-300">Your brief will lean toward stories like this one.</p>}
-            {!up && !reason && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {REASONS.map((r) => (
-                  <button key={r.id} className={secondary} onClick={() => send(r.id)}>
-                    {r.label}
-                  </button>
-                ))}
-              </div>
-            )}
-            {!up && reason && <p className="text-gray-700 dark:text-neutral-300">{THANKS[reason]}</p>}
-            {error && <p className="text-sm text-red-600 mt-4">{error}</p>}
-            <p className="text-sm text-gray-500 dark:text-neutral-400 mt-6">You can close this tab.</p>
-          </>
-        )}
-      </div>
-    </div>
+      {state === 'saved' && (
+        <>
+          <p className="text-sm font-semibold text-accent mb-2">{up ? 'More like this' : 'Less like this'}</p>
+          <NoticeTitle>
+            {up ? (topic ? `Got it, more ${topic} stories like this.` : 'Got it, more stories like this.') : reason ? 'Thanks, noted.' : 'Got it. What was off?'}
+          </NoticeTitle>
+          {title && <p className="font-serif italic text-lg text-muted mt-3">“{title}”</p>}
+          {up && <NoticeText>Your brief will lean toward stories like this one.</NoticeText>}
+          {!up && !reason && (
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {REASONS.map((r) => (
+                <button key={r.id} className="btn-line" onClick={() => send(r.id)}>
+                  {r.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {!up && reason && <NoticeText>{THANKS[reason]}</NoticeText>}
+          {error && <p role="alert" className="text-[15px] text-accent mt-4">{error}</p>}
+          <p className="text-sm text-muted mt-8">You can close this tab.</p>
+        </>
+      )}
+    </PaperNotice>
   );
 }

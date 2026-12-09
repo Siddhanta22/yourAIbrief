@@ -1,29 +1,22 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PaperNotice, NoticeTitle, NoticeText } from '@/components/paper/Paper';
 
 export const metadata: Metadata = { title: 'Page not found · YourAIbrief', robots: { index: false } };
 
 export default function NotFound() {
   return (
-    <main className="min-h-[70vh] flex items-center justify-center px-4 py-20 dark:bg-neutral-900">
-      <div className="max-w-lg text-center">
-        <p className="text-sm font-semibold text-primary-600 dark:text-primary-400 mb-3">404</p>
-        <h1 className="text-3xl sm:text-4xl font-bold text-neutral-900 dark:text-neutral-100 mb-4">
-          This page doesn’t exist.
-        </h1>
-        <p className="text-lg text-neutral-600 dark:text-neutral-400 mb-8">The link may be old or mistyped.</p>
-        <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <Link href="/brief" className="btn-primary">
-            Read today’s brief
-          </Link>
-          <Link href="/" className="btn-secondary">
-            Go to the homepage
-          </Link>
-          <Link href="/auth/signin" className="btn-secondary">
-            Sign in
-          </Link>
-        </div>
+    <PaperNotice>
+      <p className="text-sm font-semibold text-accent mb-2">Page not found</p>
+      <NoticeTitle>This page doesn’t exist.</NoticeTitle>
+      <NoticeText>The link may be old or mistyped.</NoticeText>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Link href="/brief" className="btn-red">Read today’s brief</Link>
+        <Link href="/" className="btn-line">Go to the homepage</Link>
       </div>
-    </main>
+      <p className="mt-6 text-[15px] text-muted">
+        Looking for your account? <Link href="/auth/signin" className="link-ink">Sign in</Link>
+      </p>
+    </PaperNotice>
   );
 }

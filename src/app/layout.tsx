@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Fraunces, Inter, Newsreader } from 'next/font/google';
 import './globals.css';
 import { Providers } from '@/components/providers/Providers';
 import { Navigation } from '@/components/layout/Navigation';
@@ -10,6 +10,9 @@ import { siteUrl } from '@/lib/siteUrl';
 // (removed) explicit styled-jsx import; not needed and breaks server build
 
 const inter = Inter({ subsets: ['latin'] });
+// Newspaper look: Fraunces for headlines, Newsreader for reading (tokens in globals.css).
+const fraunces = Fraunces({ subsets: ['latin'], axes: ['opsz'], variable: '--font-fraunces', display: 'swap' });
+const newsreader = Newsreader({ subsets: ['latin'], axes: ['opsz'], style: ['normal', 'italic'], variable: '--font-newsreader', display: 'swap' });
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -63,8 +66,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="h-full" suppressHydrationWarning>
-      <body className={`${inter.className} h-full antialiased`}>
+    <html lang="en" className={`h-full ${fraunces.variable} ${newsreader.variable}`} suppressHydrationWarning>
+      <body className={`${inter.className} min-h-full antialiased`}>
         <Providers>
           <Navigation />
           {children}
