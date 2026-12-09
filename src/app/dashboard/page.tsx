@@ -135,7 +135,7 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 dark:from-neutral-900 dark:to-neutral-800 flex items-center justify-center">
+      <div className="min-h-screen bg-linear-to-br from-blue-50 to-purple-50 dark:from-neutral-900 dark:to-neutral-800 flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 dark:border-primary-400"></div>
       </div>
     );
@@ -159,9 +159,9 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 dark:from-neutral-900 dark:to-neutral-800">
+    <div className="min-h-screen bg-linear-to-br from-blue-50 to-purple-50 dark:from-neutral-900 dark:to-neutral-800">
       {/* Header */}
-      <header className="bg-white dark:bg-neutral-900 shadow-sm border-b dark:border-neutral-700">
+      <header className="bg-white dark:bg-neutral-900 shadow-xs border-b dark:border-neutral-700">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-center items-center h-16">
             <div className="flex items-center">
@@ -175,7 +175,7 @@ export default function DashboardPage() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Welcome Section */}
-        <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-sm p-6 mb-8">
+        <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-xs p-6 mb-8">
           <h2 className="text-2xl font-bold text-gray-900 dark:text-neutral-100 mb-2">
             Welcome back, {user.name || user.email?.split('@')[0] || 'User'}! 👋
           </h2>
@@ -203,7 +203,7 @@ export default function DashboardPage() {
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-sm p-6">
+          <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-xs p-6">
             <div className="flex items-center">
               <Send className="w-8 h-8 text-blue-600 dark:text-primary-400 mr-3" />
               <div>
@@ -213,7 +213,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-sm p-6">
+          <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-xs p-6">
             <div className="flex items-center">
               <CalendarDays className="w-8 h-8 text-green-600 dark:text-green-400 mr-3" />
               <div>
@@ -223,7 +223,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-sm p-6">
+          <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-xs p-6">
             <div className="flex items-center">
               <Clock className="w-8 h-8 text-purple-600 dark:text-secondary-400 mr-3" />
               <div>
@@ -236,7 +236,7 @@ export default function DashboardPage() {
 
         {/* User Info */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-sm p-6">
+          <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-xs p-6">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-neutral-100 mb-4 flex items-center">
               <User className="w-5 h-5 mr-2" />
               Account Information
@@ -259,7 +259,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-sm p-6">
+          <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-xs p-6">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-neutral-100 mb-4 flex items-center">
               <Settings className="w-5 h-5 mr-2" />
               Your brief
@@ -290,7 +290,7 @@ export default function DashboardPage() {
 
         {/* Past Issues */}
         {pastIssues.length > 0 && (
-          <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-sm p-6 mt-6">
+          <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-xs p-6 mt-6">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-neutral-100 mb-4 flex items-center">
               <Send className="w-5 h-5 mr-2" />
               Past Issues

@@ -162,7 +162,7 @@ export function CodeEntry({ email, onChangeEmail, onResend, next, heading = 'Che
               autoComplete={i === 0 ? 'one-time-code' : 'off'}
               maxLength={i === 0 ? LENGTH : 1}
               aria-label={`Digit ${i + 1}`}
-              className="w-11 h-14 sm:w-12 text-center text-2xl font-semibold rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/40 outline-none disabled:opacity-60"
+              className="w-11 h-14 sm:w-12 text-center text-2xl font-semibold rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/40 outline-hidden disabled:opacity-60"
             />
           ))}
         </fieldset>
@@ -173,7 +173,7 @@ export function CodeEntry({ email, onChangeEmail, onResend, next, heading = 'Che
         )}
       </form>
 
-      <div aria-live="polite" className="min-h-[1.25rem] text-sm">
+      <div aria-live="polite" className="min-h-5 text-sm">
         {error && <p className="text-red-600 dark:text-red-400">{error}</p>}
         {notice && <p className="text-green-700 dark:text-green-400">{notice}</p>}
       </div>

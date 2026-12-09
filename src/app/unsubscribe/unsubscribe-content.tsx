@@ -115,7 +115,7 @@ export default function UnsubscribePage() {
 
   if (breakTaken) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-white dark:from-neutral-900 dark:via-neutral-800 dark:to-neutral-900 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-linear-to-br from-blue-50 via-purple-50 to-white dark:from-neutral-900 dark:via-neutral-800 dark:to-neutral-900 flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white dark:bg-neutral-800 rounded-2xl shadow-xl p-8 text-center">
           <CheckCircle className="w-16 h-16 text-green-500 dark:text-green-400 mx-auto mb-4" />
           <h1 className="text-2xl font-bold text-gray-800 dark:text-neutral-100 mb-2">Done 👍</h1>
@@ -130,7 +130,7 @@ export default function UnsubscribePage() {
 
   if (submitted) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-white dark:from-neutral-900 dark:via-neutral-800 dark:to-neutral-900 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-linear-to-br from-blue-50 via-purple-50 to-white dark:from-neutral-900 dark:via-neutral-800 dark:to-neutral-900 flex items-center justify-center p-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -163,7 +163,7 @@ export default function UnsubscribePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-white dark:from-neutral-900 dark:via-neutral-800 dark:to-neutral-900 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-linear-to-br from-blue-50 via-purple-50 to-white dark:from-neutral-900 dark:via-neutral-800 dark:to-neutral-900 flex items-center justify-center p-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -210,7 +210,7 @@ export default function UnsubscribePage() {
             </label>
             <input
               type="email"
-              className="w-full border border-gray-300 dark:border-neutral-600 rounded-lg px-4 py-2.5 bg-white dark:bg-neutral-700 text-gray-900 dark:text-neutral-100 placeholder-gray-400 dark:placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-red-500 dark:focus:ring-red-400 focus:border-transparent transition-colors"
+              className="w-full border border-gray-300 dark:border-neutral-600 rounded-lg px-4 py-2.5 bg-white dark:bg-neutral-700 text-gray-900 dark:text-neutral-100 placeholder-gray-400 dark:placeholder-neutral-400 focus:outline-hidden focus:ring-2 focus:ring-red-500 dark:focus:ring-red-400 focus:border-transparent transition-colors"
               value={email}
               onChange={e => setEmail(e.target.value)}
               placeholder="your.email@example.com"
@@ -236,7 +236,7 @@ export default function UnsubscribePage() {
               Why are you leaving? <span className="font-normal text-gray-500">(optional)</span>
             </label>
             <select
-              className="w-full border border-gray-300 dark:border-neutral-600 rounded-lg px-4 py-2.5 bg-white dark:bg-neutral-700 text-gray-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-red-500 dark:focus:ring-red-400 focus:border-transparent transition-colors"
+              className="w-full border border-gray-300 dark:border-neutral-600 rounded-lg px-4 py-2.5 bg-white dark:bg-neutral-700 text-gray-900 dark:text-neutral-100 focus:outline-hidden focus:ring-2 focus:ring-red-500 dark:focus:ring-red-400 focus:border-transparent transition-colors"
               value={reason}
               onChange={e => setReason(e.target.value)}
               disabled={isSubmitting || isChecking}
@@ -249,7 +249,7 @@ export default function UnsubscribePage() {
             {reason === 'Other' && (
               <input
                 type="text"
-                className="w-full border border-gray-300 dark:border-neutral-600 rounded-lg px-4 py-2.5 mt-2 bg-white dark:bg-neutral-700 text-gray-900 dark:text-neutral-100 placeholder-gray-400 dark:placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-red-500 dark:focus:ring-red-400 focus:border-transparent transition-colors"
+                className="w-full border border-gray-300 dark:border-neutral-600 rounded-lg px-4 py-2.5 mt-2 bg-white dark:bg-neutral-700 text-gray-900 dark:text-neutral-100 placeholder-gray-400 dark:placeholder-neutral-400 focus:outline-hidden focus:ring-2 focus:ring-red-500 dark:focus:ring-red-400 focus:border-transparent transition-colors"
                 placeholder="Please specify your reason"
                 value={otherReason}
                 onChange={e => setOtherReason(e.target.value)}
@@ -260,7 +260,7 @@ export default function UnsubscribePage() {
           
           {error && (
             <div className="flex items-start text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 p-3 rounded-lg border border-red-200 dark:border-red-800">
-              <AlertCircle className="w-5 h-5 mr-2 flex-shrink-0 mt-0.5" />
+              <AlertCircle className="w-5 h-5 mr-2 shrink-0 mt-0.5" />
               <span className="font-medium text-sm">{error}</span>
             </div>
           )}

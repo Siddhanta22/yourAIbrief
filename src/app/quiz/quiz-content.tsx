@@ -16,7 +16,7 @@ interface QuizState {
 }
 
 const LETTERS = ['A', 'B', 'C'];
-const card = 'bg-white dark:bg-neutral-800 rounded-2xl shadow-sm border border-gray-200 dark:border-neutral-700 p-8 max-w-md w-full';
+const card = 'bg-white dark:bg-neutral-800 rounded-2xl shadow-xs border border-gray-200 dark:border-neutral-700 p-8 max-w-md w-full';
 const choiceButton =
   'w-full text-left px-4 py-3 rounded-lg border border-blue-200 dark:border-neutral-600 text-blue-700 dark:text-blue-300 font-medium hover:bg-blue-50 dark:hover:bg-neutral-700 disabled:opacity-50';
 const pickedButton = `${choiceButton} ring-2 ring-blue-500 bg-blue-50 dark:bg-neutral-700`;

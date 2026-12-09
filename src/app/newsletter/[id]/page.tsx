@@ -56,7 +56,7 @@ export default function NewsletterDetailPage() {
 
   if (loading || status === 'loading') {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 dark:from-neutral-900 dark:to-neutral-800 flex items-center justify-center">
+      <div className="min-h-screen bg-linear-to-br from-blue-50 to-purple-50 dark:from-neutral-900 dark:to-neutral-800 flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 dark:border-primary-400" />
       </div>
     );
@@ -64,7 +64,7 @@ export default function NewsletterDetailPage() {
 
   if (error || !newsletter) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 dark:from-neutral-900 dark:to-neutral-800 flex items-center justify-center px-4">
+      <div className="min-h-screen bg-linear-to-br from-blue-50 to-purple-50 dark:from-neutral-900 dark:to-neutral-800 flex items-center justify-center px-4">
         <div className="max-w-md w-full bg-white dark:bg-neutral-800 rounded-2xl shadow-lg p-8 text-center">
           <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-100 mb-2">
             {error || 'Newsletter not found'}

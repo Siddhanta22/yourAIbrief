@@ -24,7 +24,7 @@ const THANKS: Record<Reason, string> = {
 // Older issues filed stories under topics that no longer exist: no name for those.
 const topicName = (id: string) => STORY_TOPICS.find((t) => t.id === id)?.label ?? null;
 
-const card = 'bg-white dark:bg-neutral-800 rounded-2xl shadow-sm border border-gray-200 dark:border-neutral-700 p-8 max-w-md w-full text-center';
+const card = 'bg-white dark:bg-neutral-800 rounded-2xl shadow-xs border border-gray-200 dark:border-neutral-700 p-8 max-w-md w-full text-center';
 const secondary =
   'px-4 py-2.5 rounded-lg border border-blue-200 dark:border-neutral-600 text-blue-700 dark:text-blue-300 font-medium hover:bg-blue-50 dark:hover:bg-neutral-700 disabled:opacity-50';
 

@@ -6,7 +6,7 @@ export default function AboutPage() {
   return (
     <main className="min-h-screen dark:bg-neutral-900">
       {/* Hero Section */}
-      <section className="py-20 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-neutral-900 dark:to-neutral-800">
+      <section className="py-20 bg-linear-to-br from-blue-50 to-purple-50 dark:from-neutral-900 dark:to-neutral-800">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h1 className="text-4xl md:text-6xl font-bold text-gray-900 dark:text-neutral-100 mb-6">
             About YourAIbrief
@@ -32,7 +32,7 @@ export default function AboutPage() {
                 Our newsletter distills complex information into digestible, actionable insights.
               </p>
             </div>
-            <div className="bg-gradient-to-br from-blue-100 to-purple-100 dark:from-primary-900/30 dark:to-secondary-900/30 rounded-2xl p-8">
+            <div className="bg-linear-to-br from-blue-100 to-purple-100 dark:from-primary-900/30 dark:to-secondary-900/30 rounded-2xl p-8">
               <h3 className="text-xl font-semibold text-gray-900 dark:text-neutral-100 mb-4">What We Cover</h3>
               <ul className="space-y-3 text-gray-700 dark:text-neutral-300">
                 <li>• Latest AI research and breakthroughs</li>
