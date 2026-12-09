@@ -80,7 +80,7 @@ export const authOptions = {
         session.user.id = token.sub;
         const dbUser = await prisma.user.findUnique({ where: { id: token.sub }, select: { role: true, isActive: true, preferredSendTime: true } });
         session.user.role = dbUser?.role;
-        // Whether they get a brief now: only they skip the homepage for the dashboard.
+        // Whether they get a brief now (scheduled and switched on).
         session.user.isReader = !!dbUser?.isActive && !!dbUser.preferredSendTime;
       }
       return session;

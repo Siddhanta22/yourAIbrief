@@ -5,20 +5,33 @@ import Link from 'next/link';
 export interface MyBrief {
   level: 'curious' | 'builder';
   length: 'quick' | 'standard' | 'deep';
-  state: 'on' | 'paused' | 'off';
+  state: 'none' | 'on' | 'paused' | 'off';
   pausedUntil: string | null;
   nextBriefAt: string | null;
   timezone: string;
   latestIssueId: string | null;
 }
 
-function when(iso: string, timeZone: string): string {
+// "today at 8:00 AM", "Tuesday at 8:00 AM" within the week, else "Dec 15 at 8:00 AM".
+function when(iso: string, zone: string): string {
+  // The browser may not know a zone the server does: fall back to its own.
+  const timeZone = knownHere(zone) ? zone : undefined;
   const d = new Date(iso);
-  const opts = { timeZone } as const;
-  const day = d.toLocaleDateString('en-US', { ...opts, weekday: 'long' });
-  const time = d.toLocaleTimeString('en-US', { ...opts, hour: 'numeric', minute: '2-digit' });
-  const today = new Date().toLocaleDateString('en-US', { ...opts, weekday: 'long' });
-  return `${day === today ? 'today' : day} at ${time}`;
+  const time = d.toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' });
+  const date = (x: Date) => x.toLocaleDateString('en-CA', { timeZone });
+  if (date(d) === date(new Date())) return `today at ${time}`;
+  const soon = d.getTime() - Date.now() < 6 * 24 * 3600 * 1000;
+  const day = d.toLocaleDateString('en-US', soon ? { timeZone, weekday: 'long' } : { timeZone, month: 'short', day: 'numeric' });
+  return `${day} at ${time}`;
+}
+
+function knownHere(zone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // For signed-in readers, above the edition: their own brief at a glance.
@@ -33,7 +46,7 @@ export function BriefBar({ brief }: { brief: MyBrief }) {
           <p className="text-ink-2">
             Your brief is paused until{' '}
             <strong className="text-ink">
-              {new Date(brief.pausedUntil!).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: brief.timezone })}
+              {new Date(brief.pausedUntil!).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: knownHere(brief.timezone) ? brief.timezone : undefined })}
             </strong>
             .
           </p>

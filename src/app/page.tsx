@@ -11,7 +11,10 @@ const utcToday = () => new Date().toISOString().slice(0, 10);
 
 export default async function Home() {
   const [edition, extras] = await Promise.all([
+    // A failed read throws, so the cache keeps serving the last good page; only
+    // a build without the database falls back to the empty page.
     readHomeEdition().catch((error) => {
+      if (process.env.NEXT_PHASE !== 'phase-production-build') throw error;
       console.error('[Home] could not read the edition:', error);
       return null;
     }),

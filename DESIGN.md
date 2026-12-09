@@ -86,7 +86,7 @@ The homepage and `/brief/<day>` (components in `src/components/edition/`, layout
   reading time (the red underline marks the chosen one). First-time visitors start on Keeping
   up and Read; the choice is kept in the browser and sent with sign-up.
 - **Body (left, max 48rem):** The Big One (label, big headline, outlet, then a large picture, the
-  summary, "Why it matters" under a 3px ink bar, "The other side · by Claude" in a `paper-2` box,
+  summary, "Why it matters" under a 3px ink bar, "The other side · written by AI" in a `paper-2` box,
   "Also covered by" with each outlet a link). Then the sections in the brief's order, each a red
   label over an ink rule, stories split by thin rules; the first three stories with pictures get
   a thumbnail on the right. Then Lightning Round (one line each), Try This, the quiz, and the

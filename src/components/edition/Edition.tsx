@@ -141,6 +141,7 @@ export function Edition({ day, stories, extras, fillingUp, previous, next, isTod
       .then((data) => {
         if (!data?.success) return;
         setMine(data);
+        if (data.state === 'none') return;
         setLevel(data.level);
         setLength(data.length);
       })
@@ -162,7 +163,8 @@ export function Edition({ day, stories, extras, fillingUp, previous, next, isTod
   const layout = useMemo(() => layEdition(stories, level, length), [stories, level, length]);
   const minutes = useMemo(() => readingMinutes(stories, level), [stories, level]);
   const boxes = extrasForLevel(extras, level);
-  const signedIn = status === 'authenticated';
+  // Signed-out visitors, and people who signed in but never finished signing up.
+  const offerSignup = status !== 'authenticated' || mine?.state === 'none';
   const toggleHelp = useCallback(() => setHelp((h) => !h), []);
   useShortcuts(toggleHelp);
 
@@ -177,7 +179,7 @@ export function Edition({ day, stories, extras, fillingUp, previous, next, isTod
 
   return (
     <main className="bg-paper text-ink">
-      {mine && <BriefBar brief={mine} />}
+      {mine && mine.state !== 'none' && <BriefBar brief={mine} />}
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         {/* The edition's masthead line: date, where it sits among the days, and the switches. */}
@@ -254,7 +256,7 @@ export function Edition({ day, stories, extras, fillingUp, previous, next, isTod
               </div>
             )}
 
-            {!signedIn && (
+            {offerSignup && (
               <div className="mt-10">
                 <SignupSlip level={level} length={length} />
               </div>
@@ -301,7 +303,7 @@ export function Edition({ day, stories, extras, fillingUp, previous, next, isTod
               </p>
             </div>
 
-            {!signedIn && (
+            {offerSignup && (
               <div className="mt-12">
                 <SignupSlip id="subscribe" big level={level} length={length} />
               </div>
@@ -316,7 +318,7 @@ export function Edition({ day, stories, extras, fillingUp, previous, next, isTod
         </div>
       </div>
 
-      {!signedIn && <StartBar after="the-big-one" />}
+      {offerSignup && <StartBar after="the-big-one" />}
       {help && <ShortcutHelp onClose={() => setHelp(false)} />}
     </main>
   );

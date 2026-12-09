@@ -28,7 +28,8 @@ export interface EditionLayout {
 }
 
 // The stories a reader at this level is shown, best first: Under the Hood is
-// for builders only, as in the brief.
+// for builders only, as in the brief by default (a reader's own section
+// switches don't apply to the public edition).
 const forLevel = (stories: DailyStory[], level: Level) => stories.filter((s) => level === 'builder' || s.section !== 'hood');
 
 // A day's stories (ranked by coverage) as the brief at this level and length

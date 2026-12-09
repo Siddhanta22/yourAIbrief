@@ -13,7 +13,11 @@ const short = (day: string) => {
 };
 
 export default async function PastEditions() {
-  const editions = await listEditions().catch(() => []);
+  // As on the homepage: a failed read keeps the last good page, except at build.
+  const editions = await listEditions().catch((error) => {
+    if (process.env.NEXT_PHASE !== 'phase-production-build') throw error;
+    return [];
+  });
   const months = new Map<string, typeof editions>();
   for (const e of editions) months.set(month(e.day), [...(months.get(month(e.day)) ?? []), e]);
 
@@ -21,8 +25,8 @@ export default async function PastEditions() {
     <PaperPage title="Past editions" standfirst="Every day’s AI news, as it was that day. Newest first.">
       {editions.length === 0 && <p className="font-serif text-lg text-ink-2">The first edition is on its way.</p>}
       {[...months].map(([name, days]) => (
-        <section key={name} aria-labelledby={`m-${name}`} className="mb-10">
-          <h2 id={`m-${name}`} className="text-[15px] font-semibold text-accent border-b border-ink pb-2">
+        <section key={name} aria-labelledby={`m-${days[0].day.slice(0, 7)}`} className="mb-10">
+          <h2 id={`m-${days[0].day.slice(0, 7)}`} className="text-[15px] font-semibold text-accent border-b border-ink pb-2">
             {name}
           </h2>
           <ul className="divide-y divide-rule">

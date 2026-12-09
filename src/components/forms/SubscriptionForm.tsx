@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { STORY_TOPICS } from '@/core/taxonomy';
 import { LEVEL_OPTIONS, type Length, type Level } from '@/core/readerPrefs';
@@ -77,6 +77,8 @@ interface SubscriptionFormProps {
 
 // The four steps: email, how close to AI, topics (optional), when. Then the code.
 export function SubscriptionForm({ email: startEmail = '', level: startLevel, length }: SubscriptionFormProps) {
+  // The edition can hold two forms at once: each needs its own field ids.
+  const uid = useId();
   const [name, setName] = useState('');
   const [email, setEmail] = useState(startEmail);
   const [level, setLevel] = useState<Level | null>(startLevel ?? null);
@@ -150,10 +152,10 @@ export function SubscriptionForm({ email: startEmail = '', level: startLevel, le
       >
         <StepLine step={1} title="Where should we send it?" />
         <div>
-          <label htmlFor="signup-email" className="sr-only">
+          <label htmlFor={`${uid}-email`} className="sr-only">
             Email address
           </label>
-          <input id="signup-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="field" maxLength={254} required />
+          <input id={`${uid}-email`} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="field" maxLength={254} required />
         </div>
         <button type="submit" disabled={!email.includes('@')} className="btn-red w-full">
           Next
@@ -178,10 +180,10 @@ export function SubscriptionForm({ email: startEmail = '', level: startLevel, le
           ))}
         </div>
         <div>
-          <label htmlFor="signup-name" className={label}>
+          <label htmlFor={`${uid}-name`} className={label}>
             Your name <span className="font-normal text-muted">(optional)</span>
           </label>
-          <input id="signup-name" type="text" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} className="field" />
+          <input id={`${uid}-name`} type="text" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} className="field" />
         </div>
         <button type="button" disabled={!level} onClick={() => setStep(3)} className="btn-red w-full">
           Next
@@ -232,8 +234,8 @@ export function SubscriptionForm({ email: startEmail = '', level: startLevel, le
     <form onSubmit={finish} className="space-y-4">
       <StepLine step={4} title="When should it arrive?" hint={`${schedule}. Change it any time.`} />
       <div>
-        <label htmlFor="signup-frequency" className={label}>How often</label>
-        <select id="signup-frequency" className="field" value={frequency} onChange={(e) => setFrequency(e.target.value)}>
+        <label htmlFor={`${uid}-frequency`} className={label}>How often</label>
+        <select id={`${uid}-frequency`} className="field" value={frequency} onChange={(e) => setFrequency(e.target.value)}>
           <option value="daily">Daily</option>
           <option value="weekly">Weekly</option>
           <option value="monthly">Monthly</option>
@@ -241,8 +243,8 @@ export function SubscriptionForm({ email: startEmail = '', level: startLevel, le
       </div>
       {frequency === 'weekly' && (
         <div>
-          <label htmlFor="signup-weekday" className={label}>Day of the week</label>
-          <select id="signup-weekday" className="field" value={dayOfWeek} onChange={(e) => setDayOfWeek(e.target.value)}>
+          <label htmlFor={`${uid}-weekday`} className={label}>Day of the week</label>
+          <select id={`${uid}-weekday`} className="field" value={dayOfWeek} onChange={(e) => setDayOfWeek(e.target.value)}>
             {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => (
               <option key={day} value={day}>{day}</option>
             ))}
@@ -251,8 +253,8 @@ export function SubscriptionForm({ email: startEmail = '', level: startLevel, le
       )}
       {frequency === 'monthly' && (
         <div>
-          <label htmlFor="signup-monthday" className={label}>Day of the month</label>
-          <select id="signup-monthday" className="field" value={dayOfMonth} onChange={(e) => setDayOfMonth(e.target.value)}>
+          <label htmlFor={`${uid}-monthday`} className={label}>Day of the month</label>
+          <select id={`${uid}-monthday`} className="field" value={dayOfMonth} onChange={(e) => setDayOfMonth(e.target.value)}>
             {Array.from({ length: 28 }, (_, i) => String(i + 1)).map((day) => (
               <option key={day} value={day}>{day}</option>
             ))}
@@ -260,8 +262,8 @@ export function SubscriptionForm({ email: startEmail = '', level: startLevel, le
         </div>
       )}
       <div>
-        <label htmlFor="signup-time" className={label}>Time (your time)</label>
-        <select id="signup-time" className="field" value={timeOfDay} onChange={(e) => setTimeOfDay(e.target.value)}>
+        <label htmlFor={`${uid}-time`} className={label}>Time (your time)</label>
+        <select id={`${uid}-time`} className="field" value={timeOfDay} onChange={(e) => setTimeOfDay(e.target.value)}>
           {SEND_HOURS.map((h) => (
             <option key={h.value} value={h.value}>{h.label}</option>
           ))}

@@ -35,8 +35,8 @@ current: a new or renamed term updates it in the same pull request. How things l
 - **The Big One**: the lead story.
 - **Lightning Round**: one-liners.
 - **Why it matters**: the note under a story. Builders get the builder version.
-- **The other side**: an opposing view on an opinion piece, written by Claude and labelled
-  "by Claude". The only part of a brief labelled as AI-written.
+- **The other side**: an opposing view on an opinion piece, written by AI and labelled
+  "written by AI" (no model named). The only part of a brief labelled as AI-written.
 - **Also covered by**: the other outlets that reported the same story.
 - **Coverage**: how many outlets reported a story; stories with more coverage rank higher.
 - **Extras**: the term, tool and quiz shared by everyone on a given day.

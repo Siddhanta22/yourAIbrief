@@ -111,7 +111,7 @@ function Body({ story, level, size }: { story: DailyStory; level: Level; size: '
       {story.otherSide && (
         <div className="mt-3 bg-paper-2 px-4 py-3">
           <p className="text-sm font-semibold">
-            The other side <span className="font-normal text-muted">· by Claude</span>
+            The other side <span className="font-normal text-muted">· written by AI</span>
           </p>
           <p className="font-serif text-lg leading-relaxed mt-0.5 text-ink-2">{story.otherSide}</p>
         </div>

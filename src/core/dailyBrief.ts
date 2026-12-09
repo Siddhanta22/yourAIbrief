@@ -18,7 +18,7 @@ export interface DailyStory {
   builderWhy?: string | null; // "why it matters" for builders
   section?: string; // see taxonomy STORY_SECTIONS
   image?: string | null;
-  otherSide?: string | null; // opinion pieces only, shown "by Claude"
+  otherSide?: string | null; // opinion pieces only, shown "written by AI"
   figure?: { value: string; label: string } | null; // for the number box
 }
 
