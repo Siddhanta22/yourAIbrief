@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { NewsletterArticle } from '@/types';
 import { storyLabel } from '@/lib/taxonomy';
 
@@ -9,6 +10,8 @@ interface NewsCardProps {
 }
 
 export function NewsCard({ article, className = '' }: NewsCardProps) {
+  // Some outlets block their pictures on other sites; show the source instead.
+  const [broken, setBroken] = useState(false);
   return (
     <a
       href={(article as any).url || '#'}
@@ -18,12 +21,25 @@ export function NewsCard({ article, className = '' }: NewsCardProps) {
     >
       {Boolean((article as any).image) && (
         <div className="h-40 bg-neutral-200 dark:bg-neutral-600 overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={(article as any).image}
-            alt={(article as any).title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
+          {broken ? (
+            <div className="w-full h-full flex items-center justify-center px-6 bg-primary-50 dark:bg-primary-900/30">
+              <span className="text-lg font-semibold text-center text-primary-700 dark:text-primary-300 line-clamp-2">
+                {article.source}
+              </span>
+            </div>
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={(article as any).image}
+              alt={(article as any).title}
+              onError={() => setBroken(true)}
+              ref={(img) => {
+                // A picture that failed before React attached onError.
+                if (img?.complete && img.naturalWidth === 0) setBroken(true);
+              }}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            />
+          )}
         </div>
       )}
       <div className="p-4">
