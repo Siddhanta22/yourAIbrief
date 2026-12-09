@@ -1,69 +1,58 @@
 # YourAIbrief
 
-### Your daily AI news, curated for you and delivered on your schedule.
-
-<img width="1512" height="825" alt="YourAIbrief homepage" src="https://github.com/user-attachments/assets/6ef43728-d4b3-431f-87d7-84db99701312" /><img width="1512" height="826" alt="YourAIbrief topic selection" src="https://github.com/user-attachments/assets/be72b4c4-38a3-4ac2-906c-be1e0377ff5f" /><img width="1512" height="766" alt="YourAIbrief dashboard" src="https://github.com/user-attachments/assets/6d600797-73e5-43cb-abbd-6df2cd48bcee" />
+### The AI news worth knowing, before your coffee cools.
 
 **Live now:** [https://www.youraibrief.com](https://www.youraibrief.com)
 
 ## What is YourAIbrief?
 
-AI moves fast, and keeping up usually means checking a dozen websites, feeds, and newsletters, then wading through the noise. YourAIbrief fixes that. You pick the topics you care about and the time you want your brief, and a clean, ad free digest lands in your inbox. No searching, no scrolling, no FOMO.
+AI moves fast, and keeping up usually means checking a dozen sites and newsletters. YourAIbrief reads them for you and sends one short, ad-free brief at the hour you pick, explained for people who build with AI or who just want to keep up.
 
 ## What you get
 
-**News that matches your interests**
-Choose from 10 topics: AI News, Research Breakthroughs, Startups and Funding, Crypto and Blockchain, Fintech and Business, EdTech and Learning, Autonomous and Robotics, HealthTech and BioAI, Policy and Ethics, and Opinion and Analysis.
+**Today's edition, free on the site**
+The homepage is the day's edition, laid out like a newspaper front page: The Big One, the top stories in sections, a Lightning Round of one-liners, and the term, tool and quiz of the day. Switch between **Keeping up** and **Builders**, and between **Skim**, **Read** and **Dive** lengths. Every past day stays at `/brief/YYYY-MM-DD`, listed under Past editions.
 
-**Delivery on your terms**
-Pick the exact hour you want your brief, and choose daily, weekly, or monthly delivery. It arrives automatically, right when you want it.
+**A brief that fits you**
+Pick who it is written for, how long it is (Skim, Read or Dive), which topics you want more or less of, and the hour it lands, daily, weekly or monthly, in your own timezone.
 
 **Trusted sources, less noise**
-Stories come from more than 50 reputable outlets like TechCrunch, MIT Technology Review, Nature, and Bloomberg. Sponsored posts, press release fluff, and spam are filtered out before anything reaches you.
+Stories come from about 30 outlets and lab blogs, such as TechCrunch, The Verge, MIT Technology Review, Ars Technica, OpenAI and Google DeepMind, plus well-voted Hacker News stories. Sponsored posts are filtered out, and a story covered by several outlets names them under "Also covered by".
 
-**A live preview before you sign up**
-Browse a page by page feed of current stories right on the homepage, so you can see exactly what you would be getting.
+**Short lines that say why it matters**
+Each story gets a one-line "Why it matters", with a builder's version for Builders. Opinion pieces can carry "The other side", the only part labelled as written by AI.
 
-**Sign in without a password**
-Enter your email and click a one time link, or continue with Google. There is nothing to remember and nothing to leak.
+**Sign in with a code**
+Enter your email and type the six-digit code we send. There is no password to remember.
 
-**Your own dashboard**
-Revisit every past issue, update your topics and delivery time whenever you like, and see how you engage with your briefs.
+**Your brief, on one page**
+Change any setting and it saves as you go. Take a break, read past briefs, change your email address or delete your account. Unsubscribe and the one-tap links in each email work without signing in.
 
-**A polished experience**
-Responsive on every screen, with a light and dark theme and smooth animations throughout.
+**A newspaper look, day or night**
+Warm newsprint, ink and one red, with a night edition that follows your device. A link to a day shared in a chat app shows that day's front page.
 
 ## How it works
 
-1. You subscribe, choose your topics and delivery time, and confirm your email.
-2. A scheduled job checks every hour to see whose delivery time has arrived in their own timezone.
-3. For each of those readers, the app gathers fresh articles, filters out the noise, and builds a personalized brief.
-4. The brief is saved to your archive and emailed to you.
-5. Opens and clicks are tracked per issue, so the dashboard shows real engagement.
+1. A scheduled job runs every hour. It reads the sources, groups headlines that report the same news, and saves today's edition.
+2. Claude writes the short lines (why it matters, the number, the other side) in a batch, and once a day the term, tool and quiz.
+3. Each reader whose hour has come gets a brief built from their settings. It is saved to their past briefs and emailed.
+4. Opens and clicks are counted per brief, and the thumbs-up and thumbs-down links in each email tune the next one.
 
 ## Built with
 
-**Frontend**
-Next.js 15, React, TypeScript, Tailwind CSS, Framer Motion
+- **App:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4
+- **Data:** Prisma 7 and PostgreSQL on Supabase
+- **Sign-in:** NextAuth with emailed codes
+- **Email:** Resend
+- **Writing:** the Claude API (Message Batches)
+- **Scheduling and limits:** Upstash QStash for the hourly run, Upstash Redis for rate limits
+- **Hosting:** Vercel
 
-**Backend**
-Next.js API routes, Prisma ORM, PostgreSQL (hosted on Supabase)
-
-**Authentication**
-NextAuth with Google OAuth and passwordless email links
-
-**Email**
-Resend
-
-**News content**
-The AI sections of outlets like TechCrunch, The Verge and Ars Technica, AI lab blogs, and well-voted Hacker News stories, read from their public RSS feeds and cached in memory for 15 minutes
-
-**Scheduling and hosting**
-Upstash QStash for the hourly delivery check, deployed on Vercel
+The look and its pieces are described in [DESIGN.md](DESIGN.md), and the words the project uses in [GLOSSARY.md](GLOSSARY.md).
 
 ## Run it locally
 
-You will need Node.js 20 or newer, a PostgreSQL database, and a Resend account.
+You will need Node.js 22, a PostgreSQL database and a Resend account.
 
 ```bash
 git clone https://github.com/Siddhanta22/yourAIbrief.git
@@ -72,7 +61,7 @@ npm install
 cp .env.example .env
 ```
 
-Fill in `.env` with your own values (the template lists everything needed), then set up the database and start the app:
+Fill in `.env` with your own values (the template lists everything needed). Point it at a local or test database, never the production one. Then set up the database and start the app:
 
 ```bash
 npx prisma generate
@@ -80,7 +69,7 @@ npx prisma db push
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) and you are in.
+Open [http://localhost:3000](http://localhost:3000).
 
 Checks (the same ones CI runs on every pull request):
 
@@ -96,7 +85,7 @@ Production runs on Vercel at `https://www.youraibrief.com`, with the database on
 
 ### 1. Environment variables
 
-Add every variable from `.env.example` in Vercel for Production (and Preview), then redeploy; Vercel only gives a variable to deployments made after it was saved. Use `https://www.youraibrief.com` for `NEXTAUTH_URL` and `NEXT_PUBLIC_APP_URL` (canonical links and the sitemap use it). Without `ANTHROPIC_API_KEY` the briefs still go out, just without Claude's lines and the extra boxes.
+Add every variable from `.env.example` in Vercel for Production (and Preview), then redeploy; Vercel only gives a variable to deployments made after it was saved. Use `https://www.youraibrief.com` for `NEXTAUTH_URL` and `NEXT_PUBLIC_APP_URL` (canonical links and the sitemap use it). Without `ANTHROPIC_API_KEY` the briefs still go out, just without Claude's lines and the extra boxes. Google sign-in is not set up yet; leave its two variables empty.
 
 ### 2. Database
 
@@ -135,7 +124,7 @@ A working run answers `{"ok":true,...}`. Once Claude is set up it also shows `"n
 
 - Sends each confirmed reader their issue when it is their chosen hour (and day, for weekly and monthly) in their timezone. Each send is claimed first, so a retry never sends twice.
 - Saves what Claude wrote in the previous run's batch, then sends a new batch to Claude (Message Batches API): a "Why it matters" line and a striking number for each new story, a grouping of headlines that report the same news, and once a day the AI term, tool of the week and quiz. Expect roughly $7–10 a month.
-- Saves today's and yesterday's top stories as the public "Today in AI" pages at `/brief/YYYY-MM-DD`, listed in `/sitemap.xml`.
+- Saves today's and yesterday's editions at `/brief/YYYY-MM-DD` (the homepage shows the newest one with at least 15 stories), listed in `/sitemap.xml`.
 
 Daily readers get the tool on Mondays (only in a week with a real launch), the term on Wednesdays and the quiz on Fridays; weekly readers get the quiz and monthly readers the term.
 
