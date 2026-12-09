@@ -100,12 +100,9 @@ function AccountMenu({ email }: { email: string }) {
       {open && (
         <div className="absolute right-0 mt-1 w-64 bg-paper border border-ink shadow-[4px_4px_0_var(--rule)] py-1 z-50">
           <p className="px-4 py-2 text-sm text-muted truncate">{email}</p>
-          <Link href="/dashboard" onClick={() => setOpen(false)} className={item}>
+          <Link href="/preferences" onClick={() => setOpen(false)} className={item}>
             Your brief
           </Link>
-          <a href="/api/user/manage" className={item}>
-            Manage your brief
-          </a>
           <div className="border-t border-rule my-1" />
           <button type="button" onClick={logout} className={item}>
             Sign out

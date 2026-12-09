@@ -1,9 +1,6 @@
-import { LENGTH_NAMES, LEVEL_NAMES, readerPrefs } from './readerPrefs';
-import { chosenSettings } from './feedback';
-import { STORY_TOPICS } from './taxonomy';
 import { hourLabel } from './subscribeInput';
 
-// A reader's settings in their own words, for the dashboard.
+// A reader's schedule in their own words, for the welcome email and sign-up.
 
 export interface Schedule {
   frequency: string;
@@ -38,36 +35,4 @@ export function describeSchedule(d: Schedule): string {
         : `Every day ${at}`;
   const zone = d.timezone && d.timezone !== 'UTC' ? `${d.timezone.split('/').pop()!.replace(/_/g, ' ')} time` : 'UTC';
   return `${when} (${zone})`;
-}
-
-export interface ReaderSummary {
-  level: string;
-  more: string[]; // topic names set to More, in the brief's topic order
-  less: string[];
-  length: string;
-  schedule: string;
-}
-
-export function readerSummary(user: {
-  preferences: unknown;
-  preferredSendTime: string | null;
-  timezone: string | null;
-  userInterests: { category: string; weight: number }[];
-}): ReaderSummary {
-  const prefs = readerPrefs(user.preferences);
-  const settings = chosenSettings(user.userInterests);
-  const named = (setting: 'more' | 'less') => STORY_TOPICS.filter((t) => settings[t.id] === setting).map((t) => t.label);
-  return {
-    level: LEVEL_NAMES[prefs.level],
-    more: named('more'),
-    less: named('less'),
-    length: LENGTH_NAMES[prefs.length],
-    schedule: describeSchedule({
-      frequency: prefs.frequency,
-      preferredSendTime: user.preferredSendTime ?? '08:00',
-      dayOfWeek: prefs.dayOfWeek,
-      dayOfMonth: prefs.dayOfMonth,
-      timezone: user.timezone ?? 'UTC',
-    }),
-  };
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { briefDay, briefWhen } from '@/core/briefTime';
 
 export interface MyBrief {
   level: 'curious' | 'builder';
@@ -10,28 +11,6 @@ export interface MyBrief {
   nextBriefAt: string | null;
   timezone: string;
   latestIssueId: string | null;
-}
-
-// "today at 8:00 AM", "Tuesday at 8:00 AM" within the week, else "Dec 15 at 8:00 AM".
-function when(iso: string, zone: string): string {
-  // The browser may not know a zone the server does: fall back to its own.
-  const timeZone = knownHere(zone) ? zone : undefined;
-  const d = new Date(iso);
-  const time = d.toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' });
-  const date = (x: Date) => x.toLocaleDateString('en-CA', { timeZone });
-  if (date(d) === date(new Date())) return `today at ${time}`;
-  const soon = d.getTime() - Date.now() < 6 * 24 * 3600 * 1000;
-  const day = d.toLocaleDateString('en-US', soon ? { timeZone, weekday: 'long' } : { timeZone, month: 'short', day: 'numeric' });
-  return `${day} at ${time}`;
-}
-
-function knownHere(zone: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: zone });
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 // For signed-in readers, above the edition: their own brief at a glance.
@@ -46,14 +25,14 @@ export function BriefBar({ brief }: { brief: MyBrief }) {
           <p className="text-ink-2">
             Your brief is paused until{' '}
             <strong className="text-ink">
-              {new Date(brief.pausedUntil!).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: knownHere(brief.timezone) ? brief.timezone : undefined })}
+              {briefDay(brief.pausedUntil!, brief.timezone)}
             </strong>
             .
           </p>
         ) : (
           brief.nextBriefAt && (
             <p className="text-ink-2">
-              Your next brief: <strong className="text-ink">{when(brief.nextBriefAt, brief.timezone)}</strong>
+              Your next brief: <strong className="text-ink">{briefWhen(brief.nextBriefAt, brief.timezone)}</strong>
             </p>
           )
         )}
@@ -62,15 +41,9 @@ export function BriefBar({ brief }: { brief: MyBrief }) {
             Open your latest brief
           </Link>
         )}
-        {brief.state === 'on' ? (
-          <a href="/api/user/manage" className={link}>
-            Settings
-          </a>
-        ) : (
-          <a href={brief.state === 'off' ? '/dashboard' : '/api/user/manage'} className={link}>
-            {brief.state === 'off' ? 'Restart it' : 'Resume'}
-          </a>
-        )}
+        <Link href="/preferences" className={link}>
+          {brief.state === 'on' ? 'Your brief' : brief.state === 'off' ? 'Start it again' : 'Resume'}
+        </Link>
       </div>
     </div>
   );

@@ -33,10 +33,13 @@ export default function PrivacyPage() {
         </p>
         <h2>Your choices</h2>
         <p>
-          Change your settings any time from “Manage preferences” in any brief, or after signing in. Unsubscribe
-          instantly from the link in any brief or on our <Link href="/unsubscribe">unsubscribe page</Link>; that stops
-          your briefs and switches your account off, and you can start again whenever you like. To have your data
-          deleted, email <a href="mailto:hello@youraibrief.com">hello@youraibrief.com</a> and we’ll remove it.
+          Change your settings any time on <Link href="/preferences">Your brief</Link>, reached from “Manage
+          preferences” in any brief or from your account once signed in. Unsubscribe instantly from the link in any
+          brief or on our <Link href="/unsubscribe">unsubscribe page</Link>; that stops your briefs and switches your
+          account off, and you can start again whenever you like. To erase your account and everything we hold about
+          you, choose “Delete my account” at the bottom of Your brief: we email you a code to confirm it’s you, and
+          once you enter it everything is deleted straight away. You can also email{' '}
+          <a href="mailto:hello@youraibrief.com">hello@youraibrief.com</a> and we’ll do it for you.
         </p>
         <h2>Contact us</h2>
         <p>

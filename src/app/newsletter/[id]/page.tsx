@@ -66,7 +66,7 @@ export default function NewsletterDetailPage() {
     return (
       <PaperNotice>
         <NoticeTitle>{error || 'We couldn’t find this issue.'}</NoticeTitle>
-        <Link href="/dashboard" className="btn-line mt-8">
+        <Link href="/preferences" className="btn-line mt-8">
           Back to your brief
         </Link>
       </PaperNotice>
@@ -78,7 +78,7 @@ export default function NewsletterDetailPage() {
   return (
     <main className="bg-paper text-ink min-h-[70vh]">
       <div className="max-w-3xl mx-auto px-5 sm:px-8 pt-8 pb-20">
-        <Link href="/dashboard" className="link-ink text-[15px] text-muted">
+        <Link href="/preferences" className="link-ink text-[15px] text-muted">
           Back to your brief
         </Link>
 

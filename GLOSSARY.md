@@ -8,7 +8,7 @@ current: a new or renamed term updates it in the same pull request. How things l
 
 - **Brief**: what a reader receives. Used for the emailed newsletter as a whole.
 - **Issue**: one reader's personal brief for one send, built from their topics, level and
-  length. Opened in a browser at `/issue/<id>` (signed link) and listed on the dashboard.
+  length. Opened in a browser at `/issue/<id>` (signed link) and listed under Your past briefs.
 - **Edition**: the public brief for one day, the same for everyone: up to 30 stories ranked by
   coverage, refreshed hourly during the day and then frozen at `/brief/<day>`. The homepage
   shows the newest edition with at least 15 stories. Not to be confused with an issue.
@@ -20,6 +20,23 @@ current: a new or renamed term updates it in the same pull request. How things l
 - **Day edition / night edition**: the site's light and dark looks. The moon in the header
   switches between them.
 - **Nameplate**: the "YourAIbrief" title at the top of every page.
+
+## A reader's account
+
+- **Your brief**: the one page where a reader sees and changes everything about their brief, at
+  `/preferences`. Replaces the old dashboard and preferences pages. Needs the device signed in.
+- **Manage preferences**: the link at the bottom of every email; it opens Your brief.
+- **One-tap action**: a button in an email that makes one small change without signing in: stay,
+  weekly, pause 2 weeks or a month, Skim, Dive, builder, more or fewer of a topic. Everything else
+  on Your brief needs the reader signed in, so a forwarded email shows nobody their settings.
+- **Offer**: an email link that brings a reader to Your brief with one one-tap action waiting in a
+  box at the top. The link alone changes nothing; the reader taps to confirm.
+- **Paused / switched off**: paused stops the brief until a date and it restarts on its own;
+  switched off (unsubscribed) stops it until the reader starts it again.
+- **Changing email**: a code to the current address, then one to the new address; the old address
+  gets a notice, and links in old emails stop working. An address another reader has is refused.
+- **Deleting an account**: from Your brief, confirmed with an emailed code; erases the account and
+  the record of every brief sent to it.
 
 ## Reader choices
 
