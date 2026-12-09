@@ -17,7 +17,7 @@ const FAQS = [
   },
   {
     q: 'How do I change my topics or delivery time?',
-    a: 'Tap “Manage preferences” at the bottom of any brief, or sign in and choose “Manage your brief”. Turn topics up or down, switch sections off, and change how long it runs and when it lands.',
+    a: 'Tap “Manage preferences” at the bottom of any brief, or sign in and choose “Your brief”. Turn topics up or down, switch sections off, and change how long it runs and when it lands. Every change saves as you make it.',
   },
   {
     q: 'What’s the difference between “I build with it” and “I’m just keeping up”?',
@@ -34,7 +34,11 @@ const FAQS = [
   {
     id: 'unsubscribe',
     q: 'Can I unsubscribe anytime?',
-    a: 'Yes. Tap “Unsubscribe” at the bottom of any brief and it stops right away. Want a break instead? Sign in, choose “Manage your brief”, and pause it.',
+    a: 'Yes. Tap “Unsubscribe” at the bottom of any brief and it stops right away. Want a break instead? Sign in, choose “Your brief”, and pause it for two weeks or a month.',
+  },
+  {
+    q: 'How do I change my email or delete my account?',
+    a: 'Both live on Your brief. To move your brief to a new address, we send a code to your current one, then one to the new one. To delete everything, choose “Delete my account” at the very bottom and enter the code we email you.',
   },
 ];
 

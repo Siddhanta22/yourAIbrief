@@ -131,7 +131,7 @@ export function SubscriptionForm({ email: startEmail = '', level: startLevel, le
       <CodeEntry
         email={email.trim().toLowerCase()}
         heading="One last step: your code"
-        next="/dashboard"
+        next="/preferences"
         onResend={resend}
         onChangeEmail={() => {
           setCodeSent(false);

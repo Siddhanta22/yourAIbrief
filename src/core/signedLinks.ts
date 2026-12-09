@@ -54,9 +54,10 @@ export function verifyClick(newsletterId: string, articleUrl: string, sig: strin
   return matches(sign('click', newsletterId, articleUrl), sig);
 }
 
-// A reader's own settings page, no sign-in needed. `offer` highlights one change
-// for the reader to confirm (security scanners open every link in an email, so a
-// link alone never changes anything).
+// Your brief, from an email. The signed link lets the reader take its `offer`
+// (one one-tap change, confirmed with a tap: security scanners open every link
+// in an email, so a link alone never changes anything); seeing or changing the
+// rest of their settings needs the device signed in.
 export type PreferencesOffer = 'quick' | 'deep' | 'pause' | 'less' | 'builder' | 'add' | 'stay' | 'weekly';
 
 export function buildPreferencesUrl(baseUrl: string, email: string, offer?: PreferencesOffer, topic?: string): string {

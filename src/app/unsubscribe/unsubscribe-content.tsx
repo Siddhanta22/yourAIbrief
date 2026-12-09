@@ -1,7 +1,7 @@
 "use client";
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { PaperNotice, NoticeTitle, NoticeText, Callout, Spinner } from '@/components/paper/Paper';
+import { PaperNotice, NoticeTitle, NoticeText, Callout } from '@/components/paper/Paper';
 import Link from 'next/link';
 
 const REASONS = [
@@ -14,7 +14,7 @@ const REASONS = [
 
 export default function UnsubscribePage() {
   const searchParams = useSearchParams();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => searchParams?.get('email') ?? ''); // pre-filled from the link
   // Signature from the email's unsubscribe link; the server rejects requests without it.
   const sig = searchParams?.get('sig') ?? '';
   const [reason, setReason] = useState('');
@@ -22,47 +22,30 @@ export default function UnsubscribePage() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isChecking, setIsChecking] = useState(false);
   const [breakTaken, setBreakTaken] = useState('');
   const [breakBusy, setBreakBusy] = useState(false);
 
   // Gentler alternatives to leaving, offered only from a signed email link.
-  const takeBreak = async (change: Record<string, unknown>, done: (reader: { dayOfWeek: string }) => string) => {
+  // Each is one of the email's one-tap buttons, so no sign-in is needed.
+  const takeBreak = async (action: 'pause14' | 'pause30' | 'weekly') => {
     setError('');
     setBreakBusy(true);
     try {
       const res = await fetch('/api/preferences', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, sig, change }),
+        body: JSON.stringify({ email, sig, action }),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 409) return setSubmitted(true); // already unsubscribed: nothing to pause
       if (!res.ok || !data.success) throw new Error(data.message || 'That didn’t go through. Try again in a minute.');
-      setBreakTaken(done(data.reader));
+      setBreakTaken(data.done);
     } catch (err) {
       setError(err instanceof Error && !(err instanceof TypeError) ? err.message : 'That didn’t go through. Try again in a minute.');
     } finally {
       setBreakBusy(false);
     }
   };
-
-  // Pre-fill the email from the link. A signed link may also say whether that
-  // address is already unsubscribed; nothing is looked up without one.
-  useEffect(() => {
-    const emailParam = searchParams?.get('email');
-    if (!emailParam) return;
-    setEmail(emailParam);
-    if (!sig) return;
-
-    setIsChecking(true);
-    fetch(`/api/preferences?email=${encodeURIComponent(emailParam)}&sig=${encodeURIComponent(sig)}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.reader && !data.reader.isActive) setSubmitted(true);
-      })
-      .catch(() => {})
-      .finally(() => setIsChecking(false));
-  }, [searchParams, sig]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,7 +100,7 @@ export default function UnsubscribePage() {
   if (breakTaken) {
     return (
       <PaperNotice>
-        <NoticeTitle>Done.</NoticeTitle>
+        <NoticeTitle>You’re staying. Nice.</NoticeTitle>
         <NoticeText>{breakTaken}</NoticeText>
         <Link href="/" className="btn-line mt-8">Back to the homepage</Link>
       </PaperNotice>
@@ -146,16 +129,18 @@ export default function UnsubscribePage() {
         <section className="mt-8 bg-paper-2 p-5">
           <h2 className="font-display font-bold text-xl">Taking a break instead?</h2>
           <div className="mt-3 flex flex-wrap gap-2">
-            {[
-              { label: 'Pause 2 weeks', change: { pauseDays: 14 }, done: () => 'Your brief is paused for 2 weeks. It starts again on its own after that.' },
-              { label: 'Pause 1 month', change: { pauseDays: 30 }, done: () => 'Your brief is paused for a month. It starts again on its own after that.' },
-              { label: 'Switch to weekly', change: { frequency: 'weekly' }, done: (r: { dayOfWeek: string }) => `You'll now get one brief a week, on ${r.dayOfWeek}s.` },
-            ].map((option) => (
+            {(
+              [
+                { label: 'Pause 2 weeks', action: 'pause14' },
+                { label: 'Pause a month', action: 'pause30' },
+                { label: 'Switch to weekly', action: 'weekly' },
+              ] as const
+            ).map((option) => (
               <button
                 key={option.label}
                 type="button"
                 disabled={breakBusy || isSubmitting}
-                onClick={() => takeBreak(option.change, option.done)}
+                onClick={() => takeBreak(option.action)}
                 className="btn-line bg-paper"
               >
                 {option.label}
@@ -184,14 +169,13 @@ export default function UnsubscribePage() {
               Use the unsubscribe link at the bottom of any email from us, or sign in first and unsubscribe here.
             </p>
           )}
-          {isChecking && <p className="mt-2"><Spinner label="Checking your subscription…" /></p>}
         </div>
 
         <div>
           <label htmlFor="unsub-reason" className={label}>
             Why are you leaving? <span className="font-normal text-muted">(optional)</span>
           </label>
-          <select id="unsub-reason" className="field" value={reason} onChange={e => setReason(e.target.value)} disabled={isSubmitting || isChecking}>
+          <select id="unsub-reason" className="field" value={reason} onChange={e => setReason(e.target.value)} disabled={isSubmitting}>
             <option value="">Prefer not to say</option>
             {REASONS.map(r => (
               <option key={r} value={r}>{r}</option>
@@ -205,14 +189,14 @@ export default function UnsubscribePage() {
               placeholder="Tell us in a few words"
               value={otherReason}
               onChange={e => setOtherReason(e.target.value)}
-              disabled={isSubmitting || isChecking}
+              disabled={isSubmitting}
             />
           )}
         </div>
 
         {error && <Callout tone="error">{error}</Callout>}
 
-        <button type="submit" disabled={isSubmitting || isChecking} className="btn-red w-full">
+        <button type="submit" disabled={isSubmitting} className="btn-red w-full">
           {isSubmitting ? 'Unsubscribing…' : 'Unsubscribe'}
         </button>
 

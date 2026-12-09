@@ -218,6 +218,88 @@ export class SimpleEmailService {
     }
   }
 
+  // Codes for the Your brief page: confirming an email change (to the address
+  // they have now, then to the new one) and deleting the account.
+  public async sendAccountCode(toEmail: string, code: string, kind: 'confirm-email-change' | 'new-email' | 'delete'): Promise<boolean> {
+    const config = this.validateConfiguration();
+    if (!config.valid) {
+      console.error(`[SimpleEmailService] Failed to send account code: ${config.error}`);
+      return false;
+    }
+    const shown = formatCode(code);
+    const copy = {
+      'confirm-email-change': {
+        subject: `${shown} confirms your email change`,
+        heading: 'Moving your brief to a new address?',
+        body: 'Enter this code on the Your brief page to confirm it’s you. Next, we’ll send a second code to the new address.',
+        ignore: 'Didn’t ask for this? Ignore it and nothing changes. Nobody can move your brief without this code.',
+      },
+      'new-email': {
+        subject: `${shown} is the code for your new address`,
+        heading: 'One more step',
+        body: 'Enter this code on the Your brief page and your brief moves to this address.',
+        ignore: 'Didn’t ask for this? Ignore it and nothing changes.',
+      },
+      delete: {
+        subject: `${shown} confirms deleting your account`,
+        heading: 'Deleting your account?',
+        body: 'Enter this code on the Your brief page to delete your account, settings and history for good.',
+        ignore: 'Didn’t ask for this? Ignore it and nothing is deleted. Nobody can delete your account without this code.',
+      },
+    }[kind];
+    try {
+      const html = emailShell({
+        title: copy.subject,
+        preheader: 'It works once, for 10 minutes.',
+        content: `
+          ${h1(copy.heading)}
+          ${p(copy.body)}
+          ${codeBox(code)}
+          ${small('It works once, for 10 minutes.', 'text-align:center;')}
+        `,
+        footer: `<p style="margin:0;">${copy.ignore}</p>`,
+      });
+      const text = [copy.heading, '', copy.body, '', `    ${shown}`, '', 'It works once, for 10 minutes.', copy.ignore].join('\n');
+      await this.send({ kind: 'account', to: toEmail, subject: copy.subject, html, text });
+      return true;
+    } catch (error) {
+      console.error('[SimpleEmailService] Error sending account code:', error);
+      return false;
+    }
+  }
+
+  // To the old address once the brief has moved, so the owner hears of it if it wasn't them.
+  public async sendEmailChanged(oldEmail: string, newEmail: string): Promise<boolean> {
+    const config = this.validateConfiguration();
+    if (!config.valid) {
+      console.error(`[SimpleEmailService] Failed to send email-changed notice: ${config.error}`);
+      return false;
+    }
+    try {
+      const subject = 'Your brief has moved to a new address';
+      const html = emailShell({
+        title: subject,
+        preheader: `From now on it goes to ${newEmail}.`,
+        content: `
+          ${h1('Your brief has moved')}
+          ${p(`From now on your brief, and your sign-in codes, go to <strong style="color:${C.ink};">${escapeHtml(newEmail)}</strong>. This is the last email to this address.`)}
+          ${p(`Wasn’t you? ${link(this.url('/contact'), 'Write to us')} straight away and we’ll put it back.`)}
+        `,
+      });
+      const text = [
+        'Your brief has moved',
+        '',
+        `From now on your brief, and your sign-in codes, go to ${newEmail}. This is the last email to this address.`,
+        `Wasn't you? Write to us straight away and we'll put it back: ${this.url('/contact')}`,
+      ].join('\n');
+      await this.send({ kind: 'account', to: oldEmail, subject, html, text });
+      return true;
+    } catch (error) {
+      console.error('[SimpleEmailService] Error sending email-changed notice:', error);
+      return false;
+    }
+  }
+
   public async sendUnsubscribeConfirmation(toEmail: string, userName: string = ''): Promise<boolean> {
     const config = this.validateConfiguration();
     if (!config.valid) {

@@ -16,10 +16,9 @@ Rolled out in stages:
 | --- | --- |
 | PR3a (done) | Header, footer, About, Help, Contact, Terms, Privacy, Cookies, Sign in, Signed out, Unsubscribe, Feedback, Quiz, a past issue (`/newsletter/<id>`), Year in review, not-found |
 | PR3b (done) | Homepage as the edition, `/brief/<day>`, Past editions (`/brief/past`), sign-up |
-| PR3c | Dashboard and preferences |
+| PR3c (done) | Your brief (`/preferences`, which `/dashboard` now redirects to), Account deleted (`/goodbye`) |
 
-Until PR3c, the dashboard and preferences keep the old blue look and the old `primary` /
-`secondary` colour scales. Delete those scales once nothing uses them.
+The old blue look and its `primary` / `secondary` colour scales are gone.
 
 ## Colour
 
@@ -115,6 +114,33 @@ list of every other saved story, so the count in Past editions holds), Try This,
   their latest issue and settings (or "paused until" / "switched off").
 - **Keyboard:** `j` / `k` next and previous story, `o` opens it, `?` lists the shortcuts.
 
+## Your brief
+
+One page, `/preferences`, for everything about a reader's brief (mockup: the `YourBrief` board
+on the design canvas). A 760px column:
+
+- **Headline** saying where the brief stands, in the reader's time zone: "Hi Sam. Your next brief
+  lands tomorrow at 8:00 AM.", "Your brief is paused until Dec 20." with **Resume now**, or
+  "Your brief is switched off." with **Start it again** (both red). Under it a serif standfirst
+  and two links: Open your latest brief, Pause it.
+- **Settings**, each under a thick ink rule with a small red label: Written for and Length (cards;
+  the chosen one has a 2px ink border on `paper-2`), Topics (Less / Normal / More segments, the
+  chosen one solid ink; five at first, then "Show all 11 topics"), What's in it (checkboxes in two
+  columns; the last two on can't be switched off), When it lands (selects). Every change saves as
+  it's made; a small "Saving…" / "Saved" note shows bottom right and fades. A refused change is
+  put back and the note says why.
+- **Your details**: the name (saves when you leave the field) and the email with **Change**.
+- **Your past briefs**: date and lead headline, ten at a time, **Show more**.
+- **Need a break?** on `paper-2`: Pause 2 weeks, Pause a month, and a quiet Unsubscribe link.
+- **Delete my account**: a small muted link at the very bottom. It opens an explanation, then a
+  code, then the red **Delete everything**.
+- **Offer box**: when a reader arrives from an email's offer link ("Too long? Switch to Skim"),
+  a `paper-2` box with a red top rule sits above everything, with the one change as a red
+  button. It works without signing in.
+- **Signed out**: "Sign in to see your brief" and a code to the address the email link was for.
+  When an offer box is on screen, its button is the red one and the code button is outlined.
+- Settings are hidden while the brief is switched off or was never set up.
+
 ## Header and footer
 
 - **Wide screens:** one row: the nameplate, Today, Past editions, About, then the moon, Sign in and the red
@@ -123,7 +149,7 @@ list of every other saved story, so the count in Past editions holds), Try This,
   Row 2: Today, Past editions, About, Sign in, and the moon at the right end. Row 2 slides under row 1 when
   scrolling down and returns when scrolling up (instantly with reduced motion). The switch is by
   screen width (`md`, 768px), not by device.
-- **Account menu:** Your brief, Manage your brief, Sign out.
+- **Account menu:** Your brief, Sign out.
 - **Footer:** nameplate, the line "The AI news worth knowing, before your coffee cools.", page
   links and the hello@ address, then © and the legal links. No social links. Taglines avoid
   times of day, because readers choose the hour their brief arrives.

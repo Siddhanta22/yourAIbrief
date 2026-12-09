@@ -10,13 +10,13 @@ import { CodeEntry } from '@/components/auth/CodeEntry';
 // Only pages on this site, so a crafted link can't send people elsewhere after
 // signing in. Browsers read "/\\evil.com" as "//evil.com", so parse, don't pattern-match.
 function safeNext(raw: string | null): string {
-  if (!raw) return '/dashboard';
+  if (!raw) return '/preferences';
   try {
     const here = window.location.origin;
     const url = new URL(raw, here);
-    return url.origin === here ? `${url.pathname}${url.search}${url.hash}` : '/dashboard';
+    return url.origin === here ? `${url.pathname}${url.search}${url.hash}` : '/preferences';
   } catch {
-    return '/dashboard';
+    return '/preferences';
   }
 }
 

@@ -1,6 +1,7 @@
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import GoogleProvider from 'next-auth/providers/google';
 import CredentialsProvider from 'next-auth/providers/credentials';
+import { z } from 'zod';
 import { SessionStrategy } from 'next-auth';
 import { prisma } from './prisma';
 import { sendYoureIn } from './lifecycleSend';
@@ -33,6 +34,9 @@ export const authOptions = {
         }
 
         const email = (credentials.email as string).trim().toLowerCase();
+        // Only an address signs in: the codes for changing email or deleting an
+        // account share the code store, under identifiers that aren't addresses.
+        if (!z.email().safeParse(email).success) return null;
         const ip = clientIp(new Headers((req?.headers ?? {}) as Record<string, string>));
         const result = await signInCodes().redeem(email, credentials.code as string, ip);
         if (result === 'locked') throw new Error(TOO_MANY_TRIES);
@@ -78,7 +82,13 @@ export const authOptions = {
     async session({ session, token }: { session: any; token?: any }) {
       if (session.user && token?.sub) {
         session.user.id = token.sub;
-        const dbUser = await prisma.user.findUnique({ where: { id: token.sub }, select: { role: true, isActive: true, preferredSendTime: true } });
+        const dbUser = await prisma.user.findUnique({ where: { id: token.sub }, select: { email: true, name: true, role: true, isActive: true, preferredSendTime: true } });
+        // From the database, not the token: the reader may have changed their
+        // email or name since signing in on this device.
+        if (dbUser) {
+          session.user.email = dbUser.email;
+          session.user.name = dbUser.name;
+        }
         session.user.role = dbUser?.role;
         // Whether they get a brief now (scheduled and switched on).
         session.user.isReader = !!dbUser?.isActive && !!dbUser.preferredSendTime;

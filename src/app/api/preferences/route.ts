@@ -1,68 +1,46 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { prisma } from '@/core/prisma';
-import { buildUnsubscribeUrl, verifyPreferences, verifyUnsubscribe } from '@/core/signedLinks';
-import { PreferenceError, applyPreferenceChange, preferenceChangeSchema, readerPrefs } from '@/core/readerPrefs';
-import { SETTING_WEIGHT, TOPIC_SETTINGS } from '@/core/feedback';
-import { readerTaste } from '@/core/readerTaste';
+import { verifyPreferences, verifyUnsubscribe } from '@/core/signedLinks';
+import { PreferenceError, preferenceChangeSchema, readerPrefs } from '@/core/readerPrefs';
+import { TOPIC_SETTINGS } from '@/core/feedback';
 import { STORY_TOPIC_IDS, type StoryTopicId } from '@/core/taxonomy';
 import { isKnownTimezone, sendHour } from '@/core/subscribeInput';
-import { parsePreferredHour } from '@/core/deliveryTime';
+import { ONE_TAP_ACTIONS, oneTap } from '@/core/oneTap';
+import { signedInReader } from '@/core/session';
+import { readerByEmail, readerView, saveReader, type ReaderChange, type StoredReader } from '@/core/readerStore';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-// A reader's settings, reached from the signed links in our emails (no sign-in).
-// The preferences link or the unsubscribe link both work: whoever holds the
-// unsubscribe link can already stop all mail, so pausing or changing settings
-// gives them nothing more.
+// The Your brief page's settings. Seeing or changing them needs the reader
+// signed in, so a forwarded email shows a friend nothing. The one exception:
+// the buttons in our emails ("Switch to weekly", "Pause 2 weeks"…) work from
+// the signed link alone, and each does one small thing (see oneTap).
 
-function authorized(email: string, sig: string | null): boolean {
-  return !!email && (verifyPreferences(email, sig) || verifyUnsubscribe(email, sig));
-}
-
-async function findReader(email: string) {
-  return prisma.user.findFirst({
-    where: { email: { equals: email, mode: 'insensitive' } },
-    include: { userInterests: true },
-  });
-}
-
-// Each topic's setting, whether the reader chose it, and which way their votes
-// have nudged it (for the "Tuned from your votes" note).
-async function view(user: NonNullable<Awaited<ReturnType<typeof findReader>>>) {
-  const prefs = readerPrefs(user.preferences);
-  const { taste } = await readerTaste(user, { level: prefs.level, now: new Date() });
-  return {
-    email: user.email,
-    name: user.name,
-    isActive: user.isActive,
-    topics: Object.fromEntries(
-      Object.entries(taste).map(([id, t]) => [id, { setting: t.setting, byHand: t.byHand, tuned: t.byHand || t.weight === 0 ? null : t.weight > 0 ? 'up' : 'down' }])
-    ),
-    preferredSendTime: `${String(parsePreferredHour(user.preferredSendTime) ?? 8).padStart(2, '0')}:00`, // the hour it really goes out
-    timezone: user.timezone ?? 'UTC',
-    ...prefs,
-    unsubscribeUrl: buildUnsubscribeUrl(process.env.NEXTAUTH_URL || 'http://localhost:3000', user.email),
-  };
-}
-
+const SIGN_IN = { success: false, signIn: true };
 const LINK_PROBLEM = 'This link doesn’t work any more. Use “Manage preferences” at the bottom of your latest brief.';
+const TRY_AGAIN = 'That didn’t go through. Try again in a minute.';
+
+const fail = (message: string, status: number) => NextResponse.json({ success: false, message }, { status });
 
 export async function GET(request: NextRequest) {
-  const email = request.nextUrl.searchParams.get('email') ?? '';
-  if (!authorized(email, request.nextUrl.searchParams.get('sig'))) {
-    return NextResponse.json({ success: false, message: LINK_PROBLEM }, { status: 403 });
-  }
-  const user = await findReader(email);
-  if (!user) return NextResponse.json({ success: false, message: 'We couldn’t find that subscription.' }, { status: 404 });
-  return NextResponse.json({ success: true, reader: await view(user) });
+  const reader = await signedInReader();
+  if (!reader) return NextResponse.json(SIGN_IN, { status: 401 });
+  // "Show more" asks for a longer list of past briefs; anything odd gets the usual ten.
+  const asked = Number(request.nextUrl.searchParams.get('past'));
+  const past = Number.isInteger(asked) && asked > 0 ? asked : undefined;
+  return NextResponse.json({ success: true, reader: await readerView(reader, { past }) });
 }
 
-const updateSchema = z
+const tapSchema = z.object({
+  email: z.string(),
+  sig: z.string(),
+  action: z.string(),
+  topic: z.string().optional(),
+});
+
+const settingsSchema = z
   .object({
-    email: z.string(),
-    sig: z.string(),
     change: preferenceChangeSchema.optional(),
     // Topics the reader sets by hand: theirs from then on, whatever their votes say.
     topicSettings: z.partialRecord(z.enum(STORY_TOPIC_IDS as unknown as [StoryTopicId, ...StoryTopicId[]]), z.enum(TOPIC_SETTINGS)).optional(),
@@ -72,53 +50,47 @@ const updateSchema = z
   })
   .strict();
 
-export async function POST(request: NextRequest) {
-  const parsed = updateSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) {
-    return NextResponse.json({ success: false, message: 'That didn’t go through. Try again in a minute.' }, { status: 400 });
-  }
-  const { email, sig, change, topicSettings, preferredSendTime, timezone, name } = parsed.data;
-  if (!authorized(email, sig)) return NextResponse.json({ success: false, message: LINK_PROBLEM }, { status: 403 });
-
-  const user = await findReader(email);
-  if (!user) return NextResponse.json({ success: false, message: 'We couldn’t find that subscription.' }, { status: 404 });
-  if (!user.isActive) {
-    return NextResponse.json(
-      { success: false, message: 'This address is unsubscribed. Subscribe again from the homepage to choose new settings.' },
-      { status: 409 }
-    );
-  }
-
-  let preferences: Record<string, unknown> | undefined;
+async function save(reader: StoredReader, change: ReaderChange) {
   try {
-    preferences = change ? applyPreferenceChange(user.preferences, change, new Date()) : undefined;
+    await saveReader(reader, change);
+    return null;
   } catch (error) {
-    if (error instanceof PreferenceError) return NextResponse.json({ success: false, message: error.message }, { status: 400 });
+    if (error instanceof PreferenceError) return fail(error.message, 400);
     throw error;
   }
+}
 
-  await prisma.$transaction(async (tx) => {
-    await tx.user.update({
-      where: { id: user.id },
-      data: {
-        ...(preferences ? { preferences: preferences as any } : {}),
-        ...(preferredSendTime ? { preferredSendTime } : {}),
-        ...(timezone ? { timezone } : {}),
-        ...(name !== undefined ? { name: name || null } : {}),
-      },
-    });
-    for (const [category, setting] of Object.entries(topicSettings ?? {})) {
-      const weight = SETTING_WEIGHT[setting];
-      await tx.userInterest.upsert({
-        where: { userId_category: { userId: user.id, category } },
-        create: { userId: user.id, category, weight },
-        update: { weight },
-      });
-    }
-  });
-  await prisma.userAnalytics
-    .create({ data: { userId: user.id, eventType: 'preferences_changed', eventData: { change: change ?? null, topicSettings: topicSettings ?? null } as any } })
-    .catch(() => {});
+export async function POST(request: NextRequest) {
+  const body = await request.json().catch(() => null);
 
-  return NextResponse.json({ success: true, reader: await view((await findReader(email))!) });
+  // A button in an email: the signed link is enough, for that one change.
+  if (body && typeof body === 'object' && 'action' in body) {
+    const tap = tapSchema.safeParse(body);
+    if (!tap.success || !(ONE_TAP_ACTIONS as readonly string[]).includes(tap.data.action)) return fail(TRY_AGAIN, 400);
+    const { email, sig, action, topic } = tap.data;
+    // The unsubscribe link works too: whoever holds it can already stop all mail.
+    if (!email || !(verifyPreferences(email, sig) || verifyUnsubscribe(email, sig))) return fail(LINK_PROBLEM, 403);
+
+    const reader = await readerByEmail(email);
+    if (!reader) return fail('We couldn’t find that subscription.', 404);
+    if (!reader.isActive) return fail('This address is unsubscribed. Subscribe again from the homepage to start it back up.', 409);
+
+    const done = oneTap(action, topic ?? null, readerPrefs(reader.preferences));
+    if (!done) return fail(TRY_AGAIN, 400);
+    const problem = await save(reader, { change: done.change, topicSettings: done.topicSettings });
+    return problem ?? NextResponse.json({ success: true, done: done.done });
+  }
+
+  // Anything else is the page itself, for the signed-in reader only.
+  const reader = await signedInReader();
+  if (!reader) return NextResponse.json(SIGN_IN, { status: 401 });
+  const parsed = settingsSchema.safeParse(body);
+  if (!parsed.success) return fail(TRY_AGAIN, 400);
+  if (!reader.isActive && parsed.data.change) {
+    return fail('Your brief is switched off. Start it again first, then change how it comes.', 409);
+  }
+  const problem = await save(reader, parsed.data);
+  if (problem) return problem;
+  const fresh = (await readerByEmail(reader.email)) ?? reader;
+  return NextResponse.json({ success: true, reader: await readerView(fresh) });
 }
