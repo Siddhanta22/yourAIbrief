@@ -1,0 +1,41 @@
+import { NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/authOptions';
+import { prisma } from '@/lib/prisma';
+import { isPaused, readerPrefs } from '@/lib/readerPrefs';
+import { nextBriefAt } from '@/lib/deliveryTime';
+
+export const dynamic = 'force-dynamic';
+
+// The signed-in reader's brief, for the bar on the edition: when the next one
+// comes, the latest one, and the level and length to open the edition at.
+export async function GET() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.email) return NextResponse.json({ success: false }, { status: 401 });
+
+  const user = await prisma.user.findUnique({
+    where: { email: session.user.email },
+    select: { id: true, isActive: true, preferences: true, preferredSendTime: true, timezone: true },
+  });
+  if (!user) return NextResponse.json({ success: false }, { status: 404 });
+
+  const now = new Date();
+  const prefs = readerPrefs(user.preferences);
+  const paused = isPaused(user.preferences, now);
+  const latest = await prisma.newsletterSubscription.findFirst({
+    where: { userId: user.id },
+    orderBy: { createdAt: 'desc' },
+    select: { newsletterId: true },
+  });
+
+  return NextResponse.json({
+    success: true,
+    level: prefs.level,
+    length: prefs.length,
+    state: !user.isActive ? 'off' : paused ? 'paused' : 'on',
+    pausedUntil: paused ? prefs.pausedUntil : null,
+    nextBriefAt: user.isActive && !paused ? nextBriefAt(user, now)?.toISOString() ?? null : null,
+    timezone: user.timezone ?? 'UTC',
+    latestIssueId: latest?.newsletterId ?? null,
+  });
+}
