@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { PaperPage } from '@/components/paper/Paper';
 
 export const metadata: Metadata = {
-  title: 'Help Center · YourAIbrief',
+  title: 'Help · YourAIbrief',
 };
 
 const FAQS = [
@@ -30,44 +32,22 @@ const FAQS = [
 
 export default function HelpPage() {
   return (
-    <main className="min-h-screen dark:bg-neutral-900">
-      <section className="py-20 bg-linear-to-br from-blue-50 to-purple-50 dark:from-neutral-900 dark:to-neutral-800">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-neutral-100 mb-4">
-            Help Center
-          </h1>
-          <p className="text-xl text-gray-600 dark:text-neutral-400">
-            Answers to common questions about YourAIbrief.
-          </p>
-        </div>
-      </section>
+    <PaperPage title="Help" standfirst="Answers to common questions about YourAIbrief.">
+      <div className="divide-y divide-rule">
+        {FAQS.map((item) => (
+          <section key={item.q} id={'id' in item ? item.id : undefined} className="py-6 first:pt-0 scroll-mt-32">
+            <h2 className="font-display font-bold text-[22px] leading-snug">{item.q}</h2>
+            <p className="font-serif text-lg leading-relaxed text-ink-2 mt-2">{item.a}</p>
+          </section>
+        ))}
+      </div>
 
-      <section className="py-16 bg-white dark:bg-neutral-900">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="space-y-6">
-            {FAQS.map((item) => (
-              <div key={item.q} id={'id' in item ? item.id : undefined} className="bg-gray-50 dark:bg-neutral-800 rounded-lg p-6 scroll-mt-24">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-neutral-100 mb-2">
-                  {item.q}
-                </h3>
-                <p className="text-gray-600 dark:text-neutral-400">{item.a}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-10 text-center">
-            <p className="text-gray-600 dark:text-neutral-400 mb-4">
-              Still need help?
-            </p>
-            <a
-              href="/contact"
-              className="inline-block bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors"
-            >
-              Contact Us
-            </a>
-          </div>
-        </div>
-      </section>
-    </main>
+      <div className="mt-10 pt-8 border-t border-ink flex flex-wrap items-center gap-x-6 gap-y-4">
+        <p className="font-serif text-lg text-ink-2">Still need help?</p>
+        <Link href="/contact" className="btn-line">
+          Contact us
+        </Link>
+      </div>
+    </PaperPage>
   );
 }

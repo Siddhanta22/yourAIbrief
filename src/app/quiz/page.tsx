@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Quiz time · YourAIbrief', robots: {
 
 export default function QuizPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen" />}>
+    <Suspense fallback={<main className="bg-paper min-h-[70vh]" />}>
       <QuizContent />
     </Suspense>
   );

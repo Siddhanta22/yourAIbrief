@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { ArrowLeft } from 'lucide-react';
-import { NewsCard } from '@/components/ui/NewsCard';
+import Link from 'next/link';
+import { PaperNotice, NoticeTitle, Spinner } from '@/components/paper/Paper';
 
 interface NewsletterSection {
   id: string;
@@ -56,68 +56,69 @@ export default function NewsletterDetailPage() {
 
   if (loading || status === 'loading') {
     return (
-      <div className="min-h-screen bg-linear-to-br from-blue-50 to-purple-50 dark:from-neutral-900 dark:to-neutral-800 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 dark:border-primary-400" />
-      </div>
+      <PaperNotice>
+        <Spinner label="Loading this issue…" />
+      </PaperNotice>
     );
   }
 
   if (error || !newsletter) {
     return (
-      <div className="min-h-screen bg-linear-to-br from-blue-50 to-purple-50 dark:from-neutral-900 dark:to-neutral-800 flex items-center justify-center px-4">
-        <div className="max-w-md w-full bg-white dark:bg-neutral-800 rounded-2xl shadow-lg p-8 text-center">
-          <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-100 mb-2">
-            {error || 'Newsletter not found'}
-          </h1>
-          <button onClick={() => router.push('/dashboard')} className="btn-primary mt-4">
-            Back to Dashboard
-          </button>
-        </div>
-      </div>
+      <PaperNotice>
+        <NoticeTitle>{error || 'We couldn’t find this issue.'}</NoticeTitle>
+        <Link href="/dashboard" className="btn-line mt-8">
+          Back to your brief
+        </Link>
+      </PaperNotice>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-900">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <button
-          onClick={() => router.push('/dashboard')}
-          className="flex items-center text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 mb-6 text-sm"
-        >
-          <ArrowLeft className="w-4 h-4 mr-1" />
-          Back to Dashboard
-        </button>
+  const date = new Date(newsletter.publishedAt).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 
-        <div className="mb-8">
-          <p className="text-sm text-neutral-500 dark:text-neutral-400 mb-1">
-            {new Date(newsletter.publishedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-          </p>
-          <h1 className="text-3xl font-bold text-neutral-900 dark:text-neutral-100 mb-3">
+  return (
+    <main className="bg-paper text-ink min-h-[70vh]">
+      <div className="max-w-3xl mx-auto px-5 sm:px-8 pt-8 pb-20">
+        <Link href="/dashboard" className="link-ink text-[15px] text-muted">
+          Back to your brief
+        </Link>
+
+        <header className="mt-6 pb-8 border-b-[3px] border-ink">
+          <p className="text-[15px] text-muted">{date}</p>
+          <h1 className="font-display font-bold text-[38px] sm:text-[48px] leading-[1.05] tracking-[-0.02em] mt-2 text-balance [overflow-wrap:break-word]">
             {newsletter.title}
           </h1>
-          {newsletter.summary && (
-            <p className="text-neutral-600 dark:text-neutral-400">{newsletter.summary}</p>
-          )}
-        </div>
+          {newsletter.summary && <p className="font-serif text-xl leading-normal text-ink-2 mt-4">{newsletter.summary}</p>}
+        </header>
 
-        <div className="space-y-10">
-          {newsletter.sections?.map((section) => (
-            <div key={section.id}>
-              <h2 className="text-xl font-semibold text-neutral-900 dark:text-neutral-100 mb-1">
-                {section.title}
-              </h2>
-              {section.description && (
-                <p className="text-sm text-neutral-500 dark:text-neutral-400 mb-4">{section.description}</p>
-              )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                {section.articles?.map((article: any) => (
-                  <NewsCard key={article.id || article.url} article={article} />
-                ))}
-              </div>
+        {newsletter.sections?.map((section) => (
+          <section key={section.id} className="pt-10">
+            <h2 className="text-[15px] font-semibold text-accent">{section.title}</h2>
+            {section.description && <p className="text-[15px] text-muted mt-1">{section.description}</p>}
+            <div className="mt-2 divide-y divide-rule">
+              {section.articles?.map((article: any) => (
+                <article key={article.id || article.url} className="py-6">
+                  <p className="text-sm text-muted">
+                    <span className="font-semibold text-ink-2">{article.source}</span>
+                    {article.publishedAt && (
+                      <span className="ml-3">{new Date(article.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+                    )}
+                  </p>
+                  <h3 className="font-display font-bold text-2xl leading-snug mt-1 [overflow-wrap:break-word]">
+                    {article.url ? (
+                      <a href={article.url} target="_blank" rel="noopener noreferrer" className="hover:text-accent focus-visible:outline-2 focus-visible:outline-accent">
+                        {article.title}
+                      </a>
+                    ) : (
+                      article.title
+                    )}
+                  </h3>
+                  {article.summary && <p className="font-serif text-lg leading-relaxed text-ink-2 mt-2">{article.summary}</p>}
+                </article>
+              ))}
             </div>
-          ))}
-        </div>
+          </section>
+        ))}
       </div>
-    </div>
+    </main>
   );
 }

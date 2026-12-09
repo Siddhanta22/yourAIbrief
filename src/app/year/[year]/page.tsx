@@ -42,47 +42,49 @@ export default async function YearPage(props: Props) {
   const { year, query, recap } = await load(props);
   const pageUrl = `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/year/${year}?${query.toString()}`;
   return (
-    <div className="min-h-screen bg-linear-to-br from-blue-50 via-indigo-50 to-white dark:from-neutral-900 dark:via-neutral-900 dark:to-neutral-800 flex items-center justify-center p-6">
-      <div className="max-w-lg w-full text-center">
+    <main className="bg-paper text-ink min-h-[70vh] px-5 py-14 sm:py-20">
+      <div className="max-w-xl mx-auto">
         {recap ? (
-          <div className="rounded-3xl bg-white dark:bg-neutral-800 shadow-xl p-8">
-            <p className="text-sm font-extrabold tracking-widest uppercase text-blue-600">🎁 My {year} in AI</p>
-            <div className="grid grid-cols-2 gap-3 my-6">
-              <div className="rounded-2xl bg-blue-50 dark:bg-neutral-700 p-5">
-                <div className="text-4xl font-extrabold text-blue-700 dark:text-blue-300">{recap.briefs.toLocaleString('en-US')}</div>
-                <div className="text-sm text-gray-500 dark:text-neutral-400">AI briefs received</div>
+          <section className="border-t-[3px] border-b-[3px] border-ink py-8">
+            <p className="text-sm font-semibold text-accent">My {year} in AI</p>
+            <div className="grid grid-cols-2 mt-6 divide-x divide-rule">
+              <div className="pr-6">
+                <div className="font-display font-extrabold text-6xl leading-none">{recap.briefs.toLocaleString('en-US')}</div>
+                <div className="text-[15px] text-muted mt-2">AI briefs received</div>
               </div>
-              <div className="rounded-2xl bg-blue-50 dark:bg-neutral-700 p-5">
-                <div className="text-4xl font-extrabold text-blue-700 dark:text-blue-300">~{recap.linksOpened.toLocaleString('en-US')}</div>
-                <div className="text-sm text-gray-500 dark:text-neutral-400">stories opened</div>
+              <div className="pl-6">
+                <div className="font-display font-extrabold text-6xl leading-none">~{recap.linksOpened.toLocaleString('en-US')}</div>
+                <div className="text-[15px] text-muted mt-2">stories opened</div>
               </div>
             </div>
             {recap.topTopic && (
-              <p className="text-gray-700 dark:text-neutral-300">
-                Mostly <strong>{topicLabel(recap.topTopic)}</strong>
+              <p className="font-serif text-xl text-ink-2 mt-8">
+                Mostly <strong className="text-ink">{topicLabel(recap.topTopic)}</strong>.
               </p>
             )}
-          </div>
+          </section>
         ) : (
-          <div className="rounded-3xl bg-white dark:bg-neutral-800 shadow-xl p-8">
-            <h1 className="text-2xl font-extrabold text-gray-900 dark:text-neutral-100">A year in AI</h1>
-            <p className="text-gray-600 dark:text-neutral-400 mt-2">This recap link isn’t valid, but you can start your own.</p>
-          </div>
+          <section className="border-t-[3px] border-ink pt-8">
+            <h1 className="font-display font-bold text-[34px] leading-tight">A year in AI</h1>
+            <p className="font-serif text-lg text-ink-2 mt-3">This recap link isn’t valid, but you can start your own.</p>
+          </section>
         )}
         {recap && (
-          <div className="mt-6 flex justify-center gap-2 flex-wrap">
+          <div className="mt-6 flex flex-wrap gap-2">
             {shareLinks(pageUrl, `My ${year} in AI: ${recap.briefs} briefs and ~${recap.linksOpened} stories opened 🤖`).map((l) => (
-              <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="px-4 py-2 rounded-lg border border-blue-200 dark:border-neutral-600 text-blue-700 dark:text-blue-300 font-medium hover:bg-blue-50 dark:hover:bg-neutral-700">
+              <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="btn-line min-h-10 px-4 text-sm">
                 Share on {l.label}
               </a>
             ))}
           </div>
         )}
-        <p className="mt-8 text-gray-700 dark:text-neutral-300">The AI news worth knowing, on your topics, in a few minutes.</p>
-        <Link href="/" className="inline-block mt-4 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold">
-          Get your own AI brief, free
-        </Link>
+        <div className="mt-12">
+          <p className="font-serif text-lg text-ink-2">The AI news worth knowing, on your topics, in a few minutes.</p>
+          <Link href="/#subscribe" className="btn-red mt-4">
+            Get your own AI brief, free
+          </Link>
+        </div>
       </div>
-    </div>
+    </main>
   );
 }

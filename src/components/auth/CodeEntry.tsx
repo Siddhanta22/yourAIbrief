@@ -29,9 +29,44 @@ interface CodeEntryProps {
   // Where to go once signed in.
   next: string;
   heading?: string;
+  // Newspaper look (sign-in page). The homepage keeps the old look until PR3b.
+  paper?: boolean;
 }
 
-export function CodeEntry({ email, onChangeEmail, onResend, next, heading = 'Check your inbox' }: CodeEntryProps) {
+const OLD = {
+  wrap: 'w-full text-center space-y-5',
+  row: 'flex justify-center gap-2',
+  icon: 'w-10 h-10 text-primary-600 mx-auto',
+  heading: 'text-xl font-semibold text-neutral-900 dark:text-neutral-100',
+  text: 'text-sm text-neutral-600 dark:text-neutral-400',
+  strong: 'text-neutral-900 dark:text-neutral-100 break-all',
+  link: 'text-primary-600 dark:text-primary-400 underline',
+  box: 'w-11 h-14 sm:w-12 text-center text-2xl font-semibold rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/40 outline-hidden disabled:opacity-60',
+  busy: 'mt-3 text-sm text-neutral-500 flex items-center justify-center gap-2',
+  error: 'text-red-600 dark:text-red-400',
+  notice: 'text-green-700 dark:text-green-400',
+  app: 'px-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 text-sm font-medium text-neutral-800 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800',
+  small: 'text-xs text-neutral-500 dark:text-neutral-400',
+};
+
+const PAPER: typeof OLD = {
+  wrap: 'w-full space-y-6',
+  row: 'flex gap-2',
+  icon: 'hidden',
+  heading: 'font-display font-bold text-[34px] leading-tight text-ink',
+  text: 'font-serif text-lg text-ink-2',
+  strong: 'text-ink break-all',
+  link: 'link-ink font-sans text-[15px] font-semibold',
+  box: 'w-11 h-14 sm:w-12 text-center text-2xl font-semibold border border-ink/40 bg-paper text-ink hover:border-ink focus:border-ink focus:ring-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:opacity-60',
+  busy: 'mt-3 text-sm text-muted flex items-center justify-center gap-2',
+  error: 'text-accent',
+  notice: 'text-good',
+  app: 'btn-line min-h-10 px-4 text-sm',
+  small: 'text-sm text-muted',
+};
+
+export function CodeEntry({ email, onChangeEmail, onResend, next, heading = 'Check your inbox', paper = false }: CodeEntryProps) {
+  const c = paper ? PAPER : OLD;
   const router = useRouter();
   const [digits, setDigits] = useState<string[]>(Array(LENGTH).fill(''));
   const [busy, setBusy] = useState(false);
@@ -124,13 +159,13 @@ export function CodeEntry({ email, onChangeEmail, onResend, next, heading = 'Che
   };
 
   return (
-    <div className="w-full text-center space-y-5">
+    <div className={c.wrap}>
       <div className="space-y-2">
-        <Mail className="w-10 h-10 text-primary-600 mx-auto" aria-hidden="true" />
-        <h2 className="text-xl font-semibold text-neutral-900 dark:text-neutral-100">{heading}</h2>
-        <p className="text-sm text-neutral-600 dark:text-neutral-400">
-          We sent a 6-digit code to <strong className="text-neutral-900 dark:text-neutral-100 break-all">{email}</strong>.{' '}
-          <button type="button" onClick={onChangeEmail} className="text-primary-600 dark:text-primary-400 underline">
+        <Mail className={c.icon} aria-hidden="true" />
+        <h2 className={c.heading}>{heading}</h2>
+        <p className={c.text}>
+          We sent a 6-digit code to <strong className={c.strong}>{email}</strong>.{' '}
+          <button type="button" onClick={onChangeEmail} className={c.link}>
             Change
           </button>
         </p>
@@ -142,7 +177,7 @@ export function CodeEntry({ email, onChangeEmail, onResend, next, heading = 'Che
           if (digits.every((d) => d)) submit(digits.join(''));
         }}
       >
-        <fieldset disabled={busy} className="flex justify-center gap-2">
+        <fieldset disabled={busy} className={c.row}>
           <legend className="sr-only">6-digit code</legend>
           {digits.map((d, i) => (
             <input
@@ -162,43 +197,43 @@ export function CodeEntry({ email, onChangeEmail, onResend, next, heading = 'Che
               autoComplete={i === 0 ? 'one-time-code' : 'off'}
               maxLength={i === 0 ? LENGTH : 1}
               aria-label={`Digit ${i + 1}`}
-              className="w-11 h-14 sm:w-12 text-center text-2xl font-semibold rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/40 outline-hidden disabled:opacity-60"
+              className={c.box}
             />
           ))}
         </fieldset>
         {busy && (
-          <p className="mt-3 text-sm text-neutral-500 flex items-center justify-center gap-2">
+          <p className={c.busy}>
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Checking…
           </p>
         )}
       </form>
 
       <div aria-live="polite" className="min-h-5 text-sm">
-        {error && <p className="text-red-600 dark:text-red-400">{error}</p>}
-        {notice && <p className="text-green-700 dark:text-green-400">{notice}</p>}
+        {error && <p className={c.error}>{error}</p>}
+        {notice && <p className={c.notice}>{notice}</p>}
       </div>
 
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className={`flex flex-wrap gap-2 ${paper ? '' : 'justify-center'}`}>
         {mailAppsFor(email).map((app) => (
           <a
             key={app.name}
             href={app.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-4 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 text-sm font-medium text-neutral-800 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800"
+            className={c.app}
           >
             Open {app.name}
           </a>
         ))}
       </div>
 
-      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+      <p className={c.small}>
         The code works for 10 minutes. Not there? Check spam or promotions.
         <br />
         {wait > 0 ? (
           <span>You can send a new code in {wait}s.</span>
         ) : (
-          <button type="button" onClick={resend} disabled={sending} className="text-primary-600 dark:text-primary-400 underline disabled:opacity-50">
+          <button type="button" onClick={resend} disabled={sending} className={`${c.link} disabled:opacity-50`}>
             {sending ? 'Sending…' : 'Send a new code'}
           </button>
         )}

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Thanks for the feedback · YourAIbri
 
 export default function FeedbackPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen" />}>
+    <Suspense fallback={<main className="bg-paper min-h-[70vh]" />}>
       <FeedbackContent />
     </Suspense>
   );
