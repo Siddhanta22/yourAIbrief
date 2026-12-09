@@ -181,10 +181,3 @@ function extrasFromRow(row: { id: string; term: unknown; tool: unknown; quiz: un
     builderTool: (row.builderTool as Extras['builderTool']) ?? null,
   };
 }
-
-// Stories Claude judged to be the same news as an earlier one: url -> first report.
-export async function sameAsMap(urls: string[]): Promise<Map<string, string>> {
-  if (urls.length === 0) return new Map();
-  const rows = await prisma.story.findMany({ where: { url: { in: urls }, sameAs: { not: null } }, select: { url: true, sameAs: true } });
-  return new Map(rows.map((r) => [r.url, r.sameAs!]));
-}

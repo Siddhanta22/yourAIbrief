@@ -127,15 +127,6 @@ async function recentStories(now: Date): Promise<LibraryArticle[]> {
 }
 
 export class ContentCurationService {
-  // Homepage preview: one page of the last week's stories that have a picture.
-  async fetchContent(page = 1, pageSize = 6): Promise<{ articles: NewsletterArticle[]; totalResults: number }> {
-    const now = new Date();
-    const weekAgo = now.getTime() - 7 * DAY_MS;
-    const articles = (await recentStories(now)).filter((a) => a.image && new Date(a.firstSeenAt ?? a.publishedAt).getTime() > weekAgo);
-    const start = (page - 1) * pageSize;
-    return { articles: articles.slice(start, start + pageSize), totalResults: articles.length };
-  }
-
   // One issue for one reader: the stories from their window (opts.since),
   // in the fixed sections, shaped by their length and Lightning Round setting.
   async curateContent(now: Date, opts: IssueOptions): Promise<CuratedContent> {

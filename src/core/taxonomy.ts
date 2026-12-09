@@ -40,7 +40,6 @@ export const BIG_ONE = 'big-one';
 export const LIGHTNING = 'lightning';
 export const BUBBLE = 'bubble'; // Outside Your Bubble: one strong story from a topic the reader set to Less
 export const TRY_THIS = 'try';
-export const ISSUE_SECTION_IDS: readonly string[] = [BIG_ONE, ...SECTION_IDS, LIGHTNING, BUBBLE, TRY_THIS];
 // Try This is a tool, not news: it isn't counted, previewed or written up as a story.
 export const isNews = (section: { id: string }) => section.id !== TRY_THIS;
 
@@ -66,12 +65,6 @@ export function sectionGuide(level: Level): { emoji: string; label: string; desc
 export const isSectionId = (v: unknown): v is SectionId => SECTION_IDS.includes(v as SectionId);
 export const isStoryTopicId = (v: unknown): v is StoryTopicId => STORY_TOPIC_IDS.includes(v as StoryTopicId);
 
-// A story's label on the homepage cards: its section's emoji and its topic.
-export function storyLabel(story: { topic?: string | null; section?: string | null }): string {
-  const topic = STORY_TOPICS.find((t) => t.id === story.topic)?.label ?? 'AI';
-  const emoji = story.section ? SECTION_EMOJI[story.section] : undefined;
-  return emoji ? `${emoji} ${topic}` : topic;
-}
 
 // A topic's name for readers.
 export function topicLabel(id: string): string {

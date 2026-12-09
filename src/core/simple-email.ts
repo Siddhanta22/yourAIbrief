@@ -3,7 +3,7 @@ import type { RenderedEmail } from './newsletterEmail';
 import { BRAND_NAME, C, FONT, button, card, chip, codeBox, emailShell, escapeHtml, formatCode, h1, link, p, small } from './emailLayout';
 import { STORY_TOPICS, sectionGuide, topicLabel } from './taxonomy';
 import { LEVEL_NAMES, type Level } from './readerPrefs';
-import { describeSchedule, type Schedule } from './readerSummary';
+import { describeSchedule } from './readerSummary';
 
 export { describeSchedule };
 

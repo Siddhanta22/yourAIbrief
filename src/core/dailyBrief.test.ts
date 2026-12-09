@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { briefDay, dailyStories, dayTopics, mergeDay } from './dailyBrief';
+import { briefDay, dailyStories, mergeDay } from './dailyBrief';
 
 const story = (n: number, publishedAt: string, outlets = 0, topic = 'models') => ({
   url: `https://n.test/${n}`,
@@ -9,24 +9,6 @@ const story = (n: number, publishedAt: string, outlets = 0, topic = 'models') =>
   topic,
   publishedAt: new Date(publishedAt),
   alsoCoveredBy: Array.from({ length: outlets }, (_, i) => ({ source: `Outlet ${i}`, url: `https://o.test/${n}/${i}` })),
-});
-
-describe('dayTopics', () => {
-  it('lists the topics a day’s stories are filed under, in the brief’s own topic order, for the filter buttons', () => {
-    const day = dailyStories(
-      [story(1, '2026-12-07T08:00:00Z', 0, 'robots'), story(2, '2026-12-07T09:00:00Z', 0, 'chips'), story(3, '2026-12-07T10:00:00Z', 0, 'robots')],
-      '2026-12-07',
-      new Map()
-    );
-    expect(dayTopics(day)).toEqual([
-      { id: 'chips', label: 'Chips & Energy' },
-      { id: 'robots', label: 'Robots & Physical AI' },
-    ]);
-  });
-
-  it('leaves out stories saved before they had a topic', () => {
-    expect(dayTopics([{ topic: undefined }, { topic: 'startups' }] as never)).toEqual([]);
-  });
 });
 
 describe('dailyStories', () => {

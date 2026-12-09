@@ -5,7 +5,7 @@ import type { NewsletterArticle, NewsletterSection } from '@/types';
 import { isKnownTimezone } from './subscribeInput';
 import { buildClickUrl, buildOneClickUnsubscribeUrl, buildPreferencesUrl, buildQuizUrl, buildUnsubscribeUrl, buildViewUrl, buildVoteUrl } from './signedLinks';
 import { LENGTH_NAMES, type Length } from './readerPrefs';
-import { BIG_ONE, BUBBLE, LIGHTNING, SECTION_EMOJI, STORY_SECTIONS, STORY_TOPICS, TRY_THIS, isNews, topicLabel } from './taxonomy';
+import { BIG_ONE, LIGHTNING, SECTION_EMOJI, STORY_TOPICS, TRY_THIS, isNews, topicLabel } from './taxonomy';
 import { BRAND_NAME, C, FONT, emailShell, escapeHtml } from './emailLayout';
 
 export { escapeHtml };

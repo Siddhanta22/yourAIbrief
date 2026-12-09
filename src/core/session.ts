@@ -11,4 +11,3 @@ export async function signedInReader() {
   return prisma.user.findUnique({ where: { id }, include: { userInterests: true } });
 }
 
-export type SignedInReader = NonNullable<Awaited<ReturnType<typeof signedInReader>>>;
