@@ -368,11 +368,6 @@ export function inWindow(a: NewsletterArticle, since: Date): boolean {
 // not from each reader's own window, so it is the story everyone shares.
 const BIG_ONE_PERIOD_MS: Record<IssueOptions['frequency'], number> = { daily: DAY_MS, weekly: 7 * DAY_MS, monthly: 30 * DAY_MS };
 
-const BIG_ONE_TITLE: Record<IssueOptions['frequency'], string> = {
-  daily: 'The Big One',
-  weekly: 'Story of the Week',
-  monthly: 'Story of the Month',
-};
 
 const PER_SECTION_CAP = 4;
 // Outside Your Bubble needs a story Claude scored this high: it has to be worth the detour.
@@ -435,7 +430,7 @@ export function planIssue(library: NewsletterArticle[], opts: IssueOptions): New
     opts.demoted,
     opts.level
   );
-  if (bigOne) add(BIG_ONE, BIG_ONE_TITLE[opts.frequency], 'The story everyone will be talking about.', [bigOne]);
+  if (bigOne) add(BIG_ONE, 'The Big One', 'The story everyone will be talking about.', [bigOne]);
 
   // The rest by score plus the reader's weight for the story's topic.
   const ranked = rankFor(pool.filter((a) => a !== bigOne), opts);

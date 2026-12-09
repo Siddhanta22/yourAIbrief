@@ -81,7 +81,7 @@ export default async function YearPage(props: Props) {
         <div className="mt-12">
           <p className="font-serif text-lg text-ink-2">The AI news worth knowing, on your topics, in a few minutes.</p>
           <Link href="/#subscribe" className="btn-red mt-4">
-            Get your own AI brief, free
+            Get your own brief. It’s free.
           </Link>
         </div>
       </div>

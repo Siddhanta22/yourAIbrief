@@ -40,7 +40,7 @@ const FAQS = [
 
 export default function HelpPage() {
   return (
-    <PaperPage title="Help" standfirst="Answers to common questions about YourAIbrief.">
+    <PaperPage title="Help" standfirst="Quick answers. Still stuck? Write to us.">
       <div className="divide-y divide-rule">
         {FAQS.map((item) => (
           <section key={item.q} id={'id' in item ? item.id : undefined} className="py-6 first:pt-0 scroll-mt-32">

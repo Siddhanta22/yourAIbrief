@@ -140,7 +140,7 @@ export default function UnsubscribePage() {
   return (
     <PaperNotice>
       <NoticeTitle>Unsubscribe</NoticeTitle>
-      <NoticeText>We’re sorry to see you go.</NoticeText>
+      <NoticeText>Sorry to see you go. If it’s too much, a break or a weekly brief might suit you better.</NoticeText>
 
       {sig && (
         <section className="mt-8 bg-paper-2 p-5">

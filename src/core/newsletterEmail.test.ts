@@ -200,7 +200,7 @@ const skeleton = {
   id: 'issue-2',
   title: 'Your AI Brief',
   sections: [
-    sec('big-one', 'Story of the Week', 'The story everyone will be talking about.', [art('lead', { image: 'https://img.example/lead.jpg' })]),
+    sec('big-one', 'The Big One', 'The story everyone will be talking about.', [art('lead', { image: 'https://img.example/lead.jpg' })]),
     sec('money', 'Follow the Money', 'Funding, deals, earnings and the business of AI.', [art('deal', { topic: 'business' })]),
   ],
 };
@@ -209,13 +209,13 @@ const renderSkeleton = (over: Partial<Parameters<typeof renderNewsletterEmail>[1
 const plain = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 
 describe('the new email', () => {
-  it('opens with The Big One under its period’s label, with its picture, and leads the subject with it', () => {
+  it('opens with The Big One, with its picture, and leads the subject with it', () => {
     const { subject, html, text } = renderSkeleton();
     expect(subject).toBe('Headline lead (+1 more)');
-    expect(plain(html)).toContain('⭐ Story of the Week Headline lead');
+    expect(plain(html)).toContain('⭐ The Big One Headline lead');
     expect(html).toContain('src="https://img.example/lead.jpg"');
     expect(html.indexOf('Headline lead')).toBeLessThan(html.indexOf('Headline deal'));
-    expect(text).toContain('⭐ STORY OF THE WEEK\n01. Headline lead');
+    expect(text).toContain('⭐ THE BIG ONE\n01. Headline lead');
   });
 
   it('with no Big One, never leads with a one-liner or the tool', () => {
