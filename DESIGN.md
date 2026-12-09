@@ -87,7 +87,8 @@ The homepage and `/brief/<day>` (components in `src/components/edition/`, layout
   up and Read; the choice is kept in the browser and sent with sign-up. Keeping up shows the
   day's ranking without Under the Hood; Builders re-rank the whole day with the builder lean
   (see GLOSSARY.md), so they get their own Big One.
-- **Body (left, max 48rem):** The Big One (label, big headline, outlet, then a large picture, the
+- **Body (left, max 48rem):** The Big One, the best story with a picture like the email's, or the
+  top story when none has one (label, big headline, outlet, then a large picture, the
   summary, "Why it matters" under a 3px ink bar, "The other side · written by AI" in a `paper-2` box,
   "Also covered by" with each outlet a link). Then the sections in the brief's order, each a red
   label over an ink rule, stories split by thin rules; the first three stories with pictures get

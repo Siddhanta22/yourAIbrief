@@ -228,7 +228,7 @@ export default function PreferencesContent() {
     if (offer === 'builder' && reader.level !== 'builder') {
       return {
         title: 'Switch to the builder version?',
-        body: 'Same stories, with technical “why it matters” lines, 🔧 Under the Hood for engineering detail, and a trending model to try.',
+        body: 'More on new models, tools, research and startups, explained for people who build.',
         actions: [{ label: 'Yes, switch me', run: () => save({ change: { level: 'builder' } }, 'Done. You’re on the builder version.') }],
       };
     }

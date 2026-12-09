@@ -5,6 +5,7 @@ import { sortByKeywords } from './storySort';
 import { BIG_ONE, BUBBLE, LIGHTNING, STORY_SECTIONS, TRY_THIS, topicLabel, type SectionId, type StoryTopicId } from './taxonomy';
 import type { Length, Level } from './readerPrefs';
 import { FULL_STORIES, MAX_OTHER_SIDES, ONE_LINERS } from './briefLength';
+import { builderLean } from './builderLean';
 import type { Tool } from './extras';
 
 export interface FeedSource {
@@ -387,19 +388,30 @@ const coverage = (a: NewsletterArticle) => 1 + (a.alsoCoveredBy?.length ?? 0);
 const scoreOf = (a: NewsletterArticle) => a.score ?? MIN_SCORE;
 const newer = (a: NewsletterArticle, b: NewsletterArticle) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime();
 
+// The builder lean (see builderLean.ts) in a builder's brief. In the ranking
+// each step is a tenth of a score point, at most 0.4: less than one More or
+// Less, so a topic a builder set by hand always wins over it. For The Big One
+// each step is 15% of score times coverage, as on the edition.
+const RANK_LEAN_STEP = 0.1;
+const BIG_ONE_LEAN_STEP = 0.15;
+
 // Best first for this reader: flagged outlets last, then Claude's score plus
-// the reader's weight for the topic, then coverage, then the newest.
-function rankFor(stories: NewsletterArticle[], opts: Pick<IssueOptions, 'topicWeights' | 'demoted'>): NewsletterArticle[] {
+// the reader's weight for the topic (and the builder lean), then coverage,
+// then the newest.
+function rankFor(stories: NewsletterArticle[], opts: Pick<IssueOptions, 'topicWeights' | 'demoted' | 'level'>): NewsletterArticle[] {
   const flagged = (a: NewsletterArticle) => (opts.demoted?.has(a.source) ? 1 : 0);
-  const rank = (a: NewsletterArticle) => scoreOf(a) + (opts.topicWeights?.[a.topic ?? ''] ?? 0);
+  const lean = (a: NewsletterArticle) => (opts.level === 'builder' ? RANK_LEAN_STEP * builderLean(a) : 0);
+  const rank = (a: NewsletterArticle) => scoreOf(a) + (opts.topicWeights?.[a.topic ?? ''] ?? 0) + lean(a);
   return [...stories].sort((a, b) => flagged(a) - flagged(b) || rank(b) - rank(a) || coverage(b) - coverage(a) || newer(a, b));
 }
 
 // The most significant story, whatever the reader's taste: flagged outlets
-// last, then score times coverage, then the newest.
-function mostSignificant(stories: NewsletterArticle[], demoted?: Set<string>): NewsletterArticle | undefined {
+// last, then score times coverage (leaned for builders), then the newest.
+function mostSignificant(stories: NewsletterArticle[], demoted?: Set<string>, level?: Level): NewsletterArticle | undefined {
   const flagged = (a: NewsletterArticle) => (demoted?.has(a.source) ? 1 : 0);
-  return [...stories].sort((a, b) => flagged(a) - flagged(b) || scoreOf(b) * coverage(b) - scoreOf(a) * coverage(a) || newer(a, b))[0];
+  const lean = (a: NewsletterArticle) => (level === 'builder' ? 1 + BIG_ONE_LEAN_STEP * builderLean(a) : 1);
+  const weight = (a: NewsletterArticle) => scoreOf(a) * coverage(a) * lean(a);
+  return [...stories].sort((a, b) => flagged(a) - flagged(b) || weight(b) - weight(a) || newer(a, b))[0];
 }
 
 // One issue in the fixed skeleton, from the stories in the reader's window.
@@ -412,15 +424,16 @@ export function planIssue(library: NewsletterArticle[], opts: IssueOptions): New
   };
 
   // The Big One: the most significant, most covered story with a picture from
-  // the shared period, the same for every reader at a level. Topic settings
-  // don't touch it. A reader who already had the top story (it is outside
+  // the shared period, the same for every reader at a level (builders' with
+  // the builder lean). Topic settings don't touch it. A reader who already had the top story (it is outside
   // their window) gets the runner-up instead.
   const periodStart = opts.now.getTime() - BIG_ONE_PERIOD_MS[opts.frequency];
   const bigOne = mostSignificant(
     pool.filter(
       (a) => a.image && new Date(a.firstSeenAt ?? a.publishedAt).getTime() > periodStart && (opts.level === 'builder' || a.section !== BUILDERS_ONLY)
     ),
-    opts.demoted
+    opts.demoted,
+    opts.level
   );
   if (bigOne) add(BIG_ONE, BIG_ONE_TITLE[opts.frequency], 'The story everyone will be talking about.', [bigOne]);
 

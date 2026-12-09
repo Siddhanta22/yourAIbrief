@@ -2,6 +2,7 @@ import type { DailyStory } from './dailyBrief';
 import type { Length, Level } from './readerPrefs';
 import { LENGTHS } from './readerPrefs';
 import { STORY_SECTIONS } from './taxonomy';
+import { builderLean } from './builderLean';
 import { FULL_STORIES, MAX_OTHER_SIDES, ONE_LINERS, WORDS_PER_MINUTE } from './briefLength';
 
 // The edition: a day's public brief (see dailyBrief.ts) laid out like the
@@ -28,27 +29,11 @@ export interface EditionLayout {
   number: { value: string; label: string; url: string } | null;
 }
 
-// The builder lean. Builders make things with AI (engineers, founders, students
-// with projects): models, infrastructure, tools, research and startups move up;
-// consumer features, culture, jobs and general politics move down. A nudge
-// that scales with coverage, not a filter: each step of lean is worth 15% of a
-// story's outlets, so it settles stories covered alike while a story most
-// outlets covered still leads.
-const BUILDER_SECTION: Record<string, number> = { hood: 2, lab: 1, drops: 1, money: 1, rulebook: -1 };
-const BUILDER_TOPIC: Record<string, number> = {
-  models: 2,
-  agents: 2,
-  chips: 1,
-  business: 1,
-  safety: 1,
-  policy: -1,
-  everyday: -2,
-  work: -2,
-  culture: -2,
-};
+// The builder lean (see builderLean.ts) scaled by coverage: each step is worth
+// 15% of a story's outlets, so it settles stories covered alike while a story
+// most outlets covered still leads.
 const outlets = (s: DailyStory) => 1 + s.alsoCoveredBy.length;
 const LEAN_STEP = 0.15;
-const builderLean = (s: DailyStory) => (BUILDER_SECTION[s.section ?? 'drops'] ?? 0) + (BUILDER_TOPIC[s.topic ?? ''] ?? 0);
 const builderScore = (s: DailyStory) => outlets(s) * (1 + LEAN_STEP * builderLean(s));
 
 // The stories a reader at this level is shown, best first. Readers keeping up
@@ -60,13 +45,17 @@ const forLevel = (stories: DailyStory[], level: Level) =>
   level === 'builder' ? [...stories].sort((a, b) => builderScore(b) - builderScore(a)) : stories.filter((s) => s.section !== 'hood');
 
 // A day's stories (ranked by coverage, re-ranked for builders) laid out the
-// way the brief at this length is (the emailed builder brief gets the lean
-// in a later change): the top story leads, the next ones are written up in
-// their sections, and the rest of the length's share are one-liners.
+// way the brief at this length is: The Big One leads, the next ones are
+// written up in their sections, and the rest of the length's share are one-liners.
 export function layEdition(stories: DailyStory[], level: Level, length: Length): EditionLayout {
-  // The other side on the highest-ranked opinion pieces only.
+  const ranked = forLevel(stories, level);
+  // The Big One has a picture, like the email's; with none that day, the top story leads.
+  const lead = ranked.find((s) => s.image) ?? ranked[0] ?? null;
+  // The other side on the first opinion pieces in reading order only, The Big One first.
   let sides = 0;
-  const pool = forLevel(stories, level).map((s) => (s.otherSide && sides++ >= MAX_OTHER_SIDES ? { ...s, otherSide: null } : s));
+  const pool = (lead ? [lead, ...ranked.filter((s) => s !== lead)] : ranked).map((s) =>
+    s.otherSide && sides++ >= MAX_OTHER_SIDES ? { ...s, otherSide: null } : s
+  );
   const [bigOne = null, ...rest] = pool;
   const full = rest.slice(0, FULL_STORIES[length]);
   const lightning = rest.slice(FULL_STORIES[length], FULL_STORIES[length] + ONE_LINERS[length]);

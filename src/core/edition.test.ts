@@ -135,6 +135,28 @@ describe('the builder lean', () => {
     expect(layEdition(day, 'builder', 'standard').bigOne?.title).toBe('ai-law');
   });
 
+  it('leads with the best story that has a picture, as the email does, and keeps the one without in its section', () => {
+    const pictured = (s: DailyStory) => ({ ...s, image: 'https://img.test/1.jpg' });
+    const day = [story('paper', 'lab', 'models', 3), pictured(story('open-model', 'drops', 'models', 2))];
+    for (const level of ['builder', 'curious'] as const) {
+      const e = layEdition(day, level, 'standard');
+      expect(e.bigOne?.title).toBe('open-model');
+      expect(e.sections.flatMap((s) => s.stories).map((s) => s.title)).toEqual(['paper']);
+    }
+  });
+
+  it('gives The Big One its other side first, even when it was ranked below other opinion pieces', () => {
+    const opinion = (s: DailyStory) => ({ ...s, otherSide: 'Critics say otherwise.' });
+    const day = [opinion(story('a', 'lab', 'models', 3)), opinion(story('b', 'lab', 'models', 2)), { ...opinion(story('c', 'drops', 'models', 1)), image: 'https://img.test/c.jpg' }];
+    const e = layEdition(day, 'curious', 'standard');
+    expect(e.bigOne?.title).toBe('c');
+    expect([e.bigOne!, ...e.sections.flatMap((s) => s.stories)].filter((s) => s.otherSide).map((s) => s.title)).toEqual(['c', 'a']);
+  });
+
+  it('leads with the top story when no story has a picture', () => {
+    expect(layEdition([story('a', 'drops', 'models', 2), story('b', 'drops', 'models', 1)], 'builder', 'standard').bigOne?.title).toBe('a');
+  });
+
   it('is a nudge, not a filter: a policy story six outlets covered beats a one-outlet engineering post', () => {
     const day = [story('ai-act', 'rulebook', 'policy', 6), story('kv-cache', 'hood', 'agents', 1)];
     expect(layEdition(day, 'builder', 'standard').bigOne?.title).toBe('ai-act');

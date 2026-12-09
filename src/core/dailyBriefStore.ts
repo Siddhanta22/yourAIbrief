@@ -50,9 +50,20 @@ export async function readHomeEdition(): Promise<{ day: string; stories: DailySt
 
 // Every saved edition for Past editions, newest first: its day, lead headline
 // and story count. Read in the database so the stories themselves stay there.
+// The lead is the one the edition opens with by default (Keeping up, see
+// layEdition): the first story with a picture outside Under the Hood, else the
+// first outside it, else the first.
 export async function listEditions(): Promise<{ day: string; lead: string | null; count: number }[]> {
   const rows = await prisma.$queryRaw<{ day: string; lead: string | null; count: number }[]>`
-    SELECT "day", "stories"->0->>'title' AS "lead", jsonb_array_length("stories")::int AS "count"
+    SELECT "day",
+      COALESCE(
+        (SELECT s->>'title' FROM jsonb_array_elements("stories") WITH ORDINALITY AS e(s, i)
+          WHERE COALESCE(s->>'section', '') <> 'hood' AND COALESCE(s->>'image', '') <> '' ORDER BY i LIMIT 1),
+        (SELECT s->>'title' FROM jsonb_array_elements("stories") WITH ORDINALITY AS e(s, i)
+          WHERE COALESCE(s->>'section', '') <> 'hood' ORDER BY i LIMIT 1),
+        "stories"->0->>'title'
+      ) AS "lead",
+      jsonb_array_length("stories")::int AS "count"
     FROM "DailyBrief"
     WHERE jsonb_typeof("stories") = 'array'
     ORDER BY "day" DESC`;
