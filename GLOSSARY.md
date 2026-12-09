@@ -28,8 +28,10 @@ current: a new or renamed term updates it in the same pull request. How things l
   infrastructure, tools and agents, research, startups and what companies are building, the rules
   that touch shipping, and product security; less so consumer features, culture, jobs commentary
   and general politics.
-- **Builder lean**: how the Builders edition ranks the day: each story's coverage, nudged up or
-  down by its section and topic to suit builders. A nudge, not a filter.
+- **Builder lean**: how builders' stories are ranked, on the edition and in their brief: each
+  story nudged up or down by its section and topic to suit builders. A nudge, not a filter. Inside
+  the sections it is smaller than one More or Less, so a topic a builder set by hand wins; The Big
+  One leans for every builder alike, as topic settings never touch it.
 - **Level**: who a brief is written for. At sign-up readers pick *I build with it* (`builder`)
   or *I'm just keeping up* (`curious`); the edition's switch calls them Builders and Keeping up.
 - **Length**: *Skim* (`quick`), *Read* (`standard`) or *Dive* (`deep`): how many full stories

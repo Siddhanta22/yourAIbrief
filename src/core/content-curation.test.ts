@@ -416,6 +416,45 @@ describe('planIssue', () => {
     });
   });
 
+  describe('the builder lean', () => {
+    it('leads builders with the model launch, and curious readers with the more-covered consumer feature', () => {
+      const pool = [
+        story('phone-feature', { section: 'drops', topic: 'everyday', score: 4, alsoCoveredBy: covered(2) }), // 4 x 3
+        story('model-launch', { section: 'drops', topic: 'models', score: 4, alsoCoveredBy: covered(1) }), // 4 x 2
+      ];
+      expect(ids(planIssue(pool, { ...base, level: 'builder', sections: BUILDER }), 'big-one')).toEqual(['model-launch']);
+      expect(ids(planIssue(pool, base), 'big-one')).toEqual(['phone-feature']);
+    });
+
+    it('still leads builders with a story far more outlets covered, whatever its subject', () => {
+      const pool = [
+        story('ai-act', { section: 'rulebook', topic: 'policy', score: 5, alsoCoveredBy: covered(5) }),
+        story('kv-cache', { section: 'hood', topic: 'models', score: 5 }),
+      ];
+      expect(ids(planIssue(pool, { ...base, level: 'builder', sections: BUILDER }), 'big-one')).toEqual(['ai-act']);
+    });
+
+    it('puts startup news ahead of jobs commentary for builders when they score the same', () => {
+      const pool = [
+        story('lead', { score: 5, alsoCoveredBy: covered(3) }),
+        story('seed-round', { topic: 'business', score: 4, publishedAt: hoursAgo(2) }),
+        story('jobs-report', { topic: 'work', score: 4, publishedAt: hoursAgo(1) }),
+      ];
+      expect(ids(planIssue(pool, base), 'money')).toEqual(['jobs-report', 'seed-round']); // newer first
+      expect(ids(planIssue(pool, { ...base, level: 'builder', sections: BUILDER }), 'money')).toEqual(['seed-round', 'jobs-report']);
+    });
+
+    it('gives way to a builder’s own settings: a topic they set to Less stays down', () => {
+      const pool = [
+        story('lead', { score: 5, alsoCoveredBy: covered(3) }),
+        story('seed-round', { topic: 'business', score: 4 }),
+        story('jobs-report', { topic: 'work', score: 4 }),
+      ];
+      const plan = planIssue(pool, { ...base, level: 'builder', sections: BUILDER, topicWeights: { business: -1 } });
+      expect(ids(plan, 'money')).toEqual(['jobs-report', 'seed-round']);
+    });
+  });
+
   describe('Outside Your Bubble', () => {
     const pool = [
       story('lead', { score: 5, alsoCoveredBy: covered(3) }),
